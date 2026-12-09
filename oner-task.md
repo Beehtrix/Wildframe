@@ -387,6 +387,144 @@ because their Poetry virtualenvs are absent. Both were verified by other means
 coverage, not a known failure — but a human wanting a full local sweep needs to
 `poetry install` in both first.
 
+### 25. Stripe secrets before any billing deploy (#1226)
+
+**Owner: ops (the production Kubernetes Secret and Helm values).**
+
+PR #1226 (open) makes billing honour `ENVIRONMENT=production` and refuse to start without Stripe config. The production Helm render also fails if the key names are empty.
+
+Steps, before the billing deploy:
+1. In the Kubernetes Secret named by the chart's `secrets.existingSecret`, add the keys `STRIPE_API_KEY` (a live `sk_live_` key) and `STRIPE_WEBHOOK_SECRET`.
+2. Confirm both key names exist in that Secret. Do not paste values into git, tickets or chat.
+3. Then deploy billing with #1226 merged.
+
+### 26. One-time `payout_ledger` cleanup (#1230)
+
+**Owner: whoever runs schema changes on existing databases.**
+
+PR #1230 (open) declares `payout_ledger` once so the schema bootstraps (#999). It does not remove the old columns from databases that already have them. Any existing database whose `payout_ledger` still has the 6 leftover columns (`payout_id`, `gross_cents`, `tax_cents`, `net_cents`, `treaty`, `reconciled`) needs the cleanup.
+
+Steps, once per affected database:
+1. Take a backup.
+2. Run the single `BEGIN; ... COMMIT;` block in `docs/DATABASE_SCHEMA.md` (on #1230's branch until it merges). It aborts if the table holds rows. It drops the 6 columns and the index `idx_ledger_creator`, which a plain `DROP COLUMN` does not remove.
+
+### 27. Decide on #717 (treaty tax withholding and payout reconciliation)
+
+**Owner: product and compliance decision.**
+
+`docs/COMPLIANCE_MASTER_PLAN.md` marks #717 DONE and cites `payout_ledger.py` (`treaty`, `tax_cents`, `reconciled`) as the implementation of "Tax withholding per treaty" and "Payout reconciliation". That model was never written to, and #1230 removed it, so neither feature exists.
+
+Steps:
+1. Decide whether treaty withholding and payout reconciliation are real requirements.
+2. If yes, file a new issue for the work and link it from the plan. If no, say so in the plan.
+3. Correct the plan's #717 row either way. Check first which #717 the plan means: GitHub issue #717 is closed under a different title (EU audiovisual compliance), while the plan's #717 is creator payout.
+
+### 28. Wire or delete dead security code
+
+**Owner: backend and security decision.**
+
+Two pieces are unit-tested but never run in production:
+- `services/api-gateway/app/middleware.py`, `AuthenticationMiddleware.__call__`. `app/main.py` creates the instance (line 50) but never adds it as middleware, so `__call__` never runs.
+- `services/streaming-service/app/api/routes/maturity.py`. Its router is not mounted in `app/main.py` and has no auth dependency. `tests/test_unmounted_routers.py` tests it.
+
+For each, decide:
+1. Mount it, with auth, and add a test that calls the mounted route without credentials and expects a rejection; or
+2. Delete it and its tests.
+
+Do not leave the tests in place without one of these, since they pass while the code is unreachable.
+
+### 29. Rotate the leaked key (#788)
+
+**Owner: whoever holds the provider account.**
+
+Issue #788 (open) asks to remove a committed localhost TLS private key and purge it from Git history. Code-scanning alert #531 and item 4 suggest it is the generated dev cert `apps/web/certificates/localhost-key.pem`.
+
+Steps:
+1. Confirm what the key is. If it is a real key, rotate it at the provider now.
+2. Decide separately whether to purge history. That rewrites refs and needs a force-push to protected `main`, so it is the owner's call and is not automated.
+3. If it is the key from item 4, settle item 4's authorization question first.
+
+### 30. Delete 35 merged or stale branches
+
+**Owner: repo admin.** The automation cannot delete branches because the session proxy blocks ref deletes.
+
+The owner approved these deletions on 2026-12-06 (`STATE.md`). The script is in the swarm workspace at `/home/user/swarm/delete-branches.sh`, not in the repo. It deletes each branch only if its tip still matches the SHA checked on 2026-12-06 (`--force-with-lease`), so a branch that has moved since is kept.
+
+```
+dependabot/github_actions/actions/setup-python-7.1.0
+dependabot/npm_and_yarn/axios-1.20.0
+dependabot/npm_and_yarn/hls.js-1.7.3
+dependabot/npm_and_yarn/multi-de36fa8f59
+dependabot/pip/aiokafka-0.15.0
+dependabot/pip/alembic-1.20.1
+dependabot/pip/kafka-python-3.0.12
+dependabot/pip/mypy-2.4.1
+dependabot/pip/pip-a4c152d079
+dependabot/pip/pydantic-2.14.2
+dependabot/pip/pydantic-settings-2.16.2
+dependabot/pip/sqlalchemy-2.1.6
+docs/1125-monitoring-docs-accuracy
+docs/adr-aws-eks-cloudflare-edge
+docs/agents-verified-traps
+fix/1115-auth-consumer-ack-on-failure
+fix/1116-gateway-rate-limit-atomic
+fix/1123-user-service-row-locks
+fix/1136-consent-authz
+fix/1141-media-pipeline-lease-commit
+fix/1142-billing-milestone-race
+fix/1144-billing-refund-savepoint
+fix/1150-remove-expired-trivyignore
+fix/1153-black-format
+fix/1153-moderation-ready-route-test
+fix/1153-watch-page-tests
+fix/1162-event-consumer-mypy
+fix/auth-rate-limit-redis-state
+fix/billing-db-engine-reset
+fix/dev-certs-dynamic-san
+fix/root-lockfile-stale
+fix/user-profile-create-idempotent
+alert-autofix-161
+audit/code-audit-20260918
+docs/verify-all-documentation-2026-09-27
+```
+
+Run it from any clone of the repo: `bash delete-branches.sh`.
+
+### 31. Turn on required status checks
+
+**Owner: repo admin (ruleset `prod`).**
+
+The `prod` ruleset requires no status checks, and admins can bypass it, so nothing stops a merge on red CI.
+
+Steps:
+1. Make these required: Backend Lint, the backend test jobs, Frontend CI and Security Scan.
+2. Optional, from the CI audit: add one aggregator job that `needs` every check and fails if any is not `success`, then require only that job. This stops skipped or renamed matrix legs from passing.
+3. Review the bypass list.
+4. E2E (`.github/workflows/e2e.yml`) stays advisory. Make it required after about 10 clean runs.
+
+### 32. Deploys skip silently (`AWS_DEPLOY_ROLE_ARN`)
+
+**Owner: AWS and CI admin.**
+
+`AWS_DEPLOY_ROLE_ARN` appears unset. The deploy jobs in `ci-cd.yml` have `if: vars.AWS_DEPLOY_ROLE_ARN != ''`, so they are skipped, and a skipped job reads as a pass. The last production deployment was 2026-08-22. The audit could not read Actions variables from the session, so confirm the value directly.
+
+Steps:
+1. Set `AWS_DEPLOY_ROLE_ARN` as an Actions variable (the `if:` reads `vars.`, not secrets).
+2. Run a build on `main`. Confirm Deploy Staging and Deploy Production run and are not skipped, and that `kubectl rollout status` passes.
+3. Decide whether a skipped deploy should fail the run instead of passing. The CI audit recommends failing.
+
+Source: `reports/q1-ci-audit.md`.
+
+### 33. #1108: admin-service `init_schemas` on `admin_db`
+
+**Owner: decision on #1108 before it merges and deploys.**
+
+PR #1108 (open, head `fix/w02-1054-moderation-event-ordering`) adds a transactional outbox table to the admin service. Two things are open:
+1. Run `scripts/init_schemas.py` against `admin_db` before the deploy, to create the `outbox_events` table.
+2. Decide whether the outbox drain (up to 100 events) may run in the request path. This is not in the PR body.
+
+No owner decision is recorded in the swarm reports. `reports/s2-stepup.md` and `STATE.md` (2026-12-06) list both points as decisions needed. `reports/w2-stepup.md` covers CI only.
+
 ## A correction I owe, recorded so it is not re-derived
 
 I reported three "possible runtime defects" on the board — a `call-arg` on
@@ -1242,7 +1380,7 @@ asserting that allowlist only shrinks — **not** gated, because that is a
 production behaviour change and `test_routes.py::TestReindexEndpoints`
 exercises it unauthenticated, so gating it today breaks that suite.
 
-Owner decision: who may trigger a reindex?
+Owner decision: who may trigger a reindex? **Decided: admin-only (owner, 2026-12-06).** search-service already has the real reindex, `POST /api/v1/search/reindex`, which is admin-only through `get_admin_identity` and lock-protected. Draft PR #1172 (#1138) aligns this duplicate content-service stub to the same admin-only rule, returns an honest 501 that points to the search endpoint, and removes the job registry and status route (no callers). If this ever changes, change both endpoints.
 
 ### auth-service: three real test gaps found by mutation testing
 
@@ -1497,7 +1635,7 @@ carousel's dots at 24×2 and the player's volume input at 96×8.
 
 ### Manual deploy steps owed before merging the 2026-11 concurrency/Helm PRs
 
-This repo has no migration tool (#1137), so these schema and Secret steps are not automated. If a PR merges and deploys without its step, the affected routes fail.
+This repo has no migration tool (#1137), so these schema and Secret steps are not automated. If a PR merges and deploys without its step, the affected routes fail. PRs #1169, #1170 and #1171 merged on 2026-12-09, so their steps below are still owed before the next deploy.
 
 - **PR #1169 (#1145, uploads + moderation outbox):** on every populated `uploads_db` and `moderation_db`, first run `python scripts/init_schemas.py --allow-add outbox_events.claimed_by,outbox_events.claimed_at`. Without it, the outbox drain raises `UndefinedColumnError`.
 - **PR #1170 (#1143, analytics dedup):** on every existing `analytics_db`, run `services/analytics-service/sql/0001_client_event_key.sql` with `psql -v ON_ERROR_STOP=1 -f` **before** the new image takes traffic. `init_schemas` refuses this UNIQUE column, even with `--allow-add`. Without it, every query on `events` / `content_view_events` fails. The script can safely be re-run, and the old image keeps working after it, so apply the SQL first and deploy after.

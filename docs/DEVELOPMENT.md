@@ -528,9 +528,7 @@ The auth, search, and user services have direct consumers; their current
 implementations read those environment settings. The isolated first-run stack
 verified these consumers joined their groups. `recommendation-service` still
 logs authorization errors for billing subscription topics it subscribes to;
-the missing grants are tracked in issue #893. Fresh schema bootstrap also
-refuses billing-service because `payout_ledger` is declared in two metadata
-registries; the payout model decision is tracked in issue #999. A healthy
+the missing grants are tracked in issue #893. A healthy
 `/health` response does not prove that every service schema or background
 consumer is ready.
 

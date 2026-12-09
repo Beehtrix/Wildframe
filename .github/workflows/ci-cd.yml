@@ -279,6 +279,7 @@ jobs:
             infrastructure/helm/tests/test_production_external.py \
             infrastructure/helm/tests/test_search_cursor_secret_gate.py \
             infrastructure/helm/tests/test_metrics_token_secret.py \
+            infrastructure/helm/tests/test_billing_stripe_secrets.py \
             infrastructure/helm/tests/test_kafka_topic_cr_names.py \
             --no-cov -q
 

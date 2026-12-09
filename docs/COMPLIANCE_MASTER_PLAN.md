@@ -195,14 +195,14 @@ feature claim. A check that every endpoint named as delivered here resolves in
 - Review helpfulness voting ✅ `helpful_votes`
 - Creator response to reviews ✅ via `review_queue` `reason` text
 
-### #717 COMPLIANCE-CREATOR: Creator Payout Infrastructure — **DONE**
+### #717 COMPLIANCE-CREATOR: Creator Payout Infrastructure — **NEEDS OWNER DECISION** (billing-side treaty withholding and reconciliation not implemented)
 **Service:** creators-service, billing-service
-**Handoff:** coder-payout `creators-service/app/models/payout.py` `CreatorPayout` `schedule net-30/45/60` + `currency` + `stripe_transfer_id` + `tax_withheld_cents` + `billing-service/app/models/payout_ledger.py` `PayoutLedger` `gross/net/tax/treaty/reconciled`
+**Handoff:** coder-payout `creators-service/app/models/payout.py` `CreatorPayout` `schedule net-30/45/60` + `currency` + `stripe_transfer_id` + `tax_withheld_cents` + ~~`billing-service/app/models/payout_ledger.py` `PayoutLedger` `gross/net/tax/treaty/reconciled`~~ (that model was never written to by any code and was removed in #1230, see #999)
 **Components:**
 - Payout schedule (net-30, net-45, net-60) ✅ `schedule` net-30/45/60
 - Multi-currency payouts (Stripe Connect) ✅ `currency` USD + `stripe_transfer_id`
-- Tax withholding per treaty ✅ `tax_withheld_cents` + `PayoutLedger` `treaty` US-IN + `tax_cents`
-- Payout reconciliation + statements ✅ `PayoutLedger` `reconciled` + `gross/net` + `idx_ledger_creator`
+- Tax withholding per treaty: creators-service `tax_withheld_cents` exists; the billing-side `PayoutLedger` `treaty`/`tax_cents` model was removed in #1230 and nothing replaced it. Needs owner decision
+- Payout reconciliation + statements: the `PayoutLedger` `reconciled`/`gross/net` columns were removed in #1230 (never written to); not implemented. Needs owner decision
 - Dispute resolution workflow ✅ `status` pending/paid/failed/disputed
 
 ## Phase 4: Technical & Security (Issues #719, #720, #721, #722, #723, #724, #725, #726, #727, #728, #729, #730, #731, #732) — **ALL BATCHES DONE 2025-09-03**

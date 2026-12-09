@@ -43,6 +43,8 @@ secrets:
   existingSecret: wildframe-runtime
   searchCursorSecretKey: SEARCH_CURSOR_SECRET
   metricsTokenKey: METRICS_TOKEN
+  stripeApiKeyKey: STRIPE_API_KEY
+  stripeWebhookSecretKey: STRIPE_WEBHOOK_SECRET
 
 external:
   postgres:
