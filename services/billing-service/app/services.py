@@ -373,7 +373,10 @@ class BillingService:
           - "active" -> ACTIVE
           - "canceled" / "unpaid" / "incomplete_expired" -> CANCELLED
         """
-        sub = await self.sub_repo.get_by_user(user_id)
+        # Lock the row so the guard below and the write are one atomic step:
+        # a concurrent event for the same user waits here, then re-reads the
+        # committed timestamp, so an older event can never overwrite a newer one.
+        sub = await self.sub_repo.get_by_user_for_update(user_id)
         if not sub:
             return None
         if sub.last_stripe_event_ts is not None and event_created < sub.last_stripe_event_ts:

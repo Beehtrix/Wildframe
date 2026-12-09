@@ -767,14 +767,14 @@ class TestFetchContentDetails:
 class TestSyncSubscriptionFromStripe:
     async def test_returns_none_when_the_user_has_no_subscription(self):
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=None)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=None)
         assert await svc.sync_subscription_from_stripe(uuid4(), "active", 100) is None
         svc.sub_repo.session.flush.assert_not_awaited()
 
     async def test_active_status_activates_the_subscription(self):
         sub = _sub(status=SubscriptionStatus.CANCELLED, is_active=False, tier=RevenueTier.AVOD)
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         result = await svc.sync_subscription_from_stripe(uuid4(), "active", 200)
         assert result is sub
         assert sub.status == SubscriptionStatus.ACTIVE
@@ -789,7 +789,7 @@ class TestSyncSubscriptionFromStripe:
     async def test_terminal_stripe_statuses_revert_to_free_avod(self, stripe_status):
         sub = _sub(status=SubscriptionStatus.ACTIVE, is_active=True, tier=RevenueTier.SVOD)
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         await svc.sync_subscription_from_stripe(uuid4(), stripe_status, 200)
         assert sub.status == SubscriptionStatus.CANCELLED
         assert sub.is_active is False
@@ -801,7 +801,7 @@ class TestSyncSubscriptionFromStripe:
     async def test_unmapped_statuses_leave_the_state_untouched(self, stripe_status):
         sub = _sub(status=SubscriptionStatus.ACTIVE, is_active=True)
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         result = await svc.sync_subscription_from_stripe(uuid4(), stripe_status, 200)
         # past_due etc. are not in the mapping, so nothing may be reconciled —
         # and critically the monotonic timestamp must not advance either.
@@ -817,7 +817,7 @@ class TestSyncSubscriptionFromStripe:
             last_stripe_event_ts=1000,
         )
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         result = await svc.sync_subscription_from_stripe(uuid4(), "active", 999)
         assert result is sub
         assert sub.status == SubscriptionStatus.CANCELLED
@@ -827,7 +827,7 @@ class TestSyncSubscriptionFromStripe:
     async def test_equal_timestamp_is_not_stale(self):
         sub = _sub(status=SubscriptionStatus.ACTIVE, last_stripe_event_ts=1000)
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         await svc.sync_subscription_from_stripe(uuid4(), "canceled", 1000)
         assert sub.status == SubscriptionStatus.CANCELLED
         assert sub.last_stripe_event_ts == 1000
@@ -836,14 +836,14 @@ class TestSyncSubscriptionFromStripe:
     async def test_newer_event_advances_the_timestamp(self):
         sub = _sub(status=SubscriptionStatus.ACTIVE, last_stripe_event_ts=1000)
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         await svc.sync_subscription_from_stripe(uuid4(), "active", 1001)
         assert sub.last_stripe_event_ts == 1001
 
     async def test_redelivery_of_the_same_event_is_idempotent(self):
         sub = _sub(status=SubscriptionStatus.CANCELLED, is_active=False, tier=RevenueTier.AVOD)
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         first = await svc.sync_subscription_from_stripe(uuid4(), "canceled", 2000)
         first_cancelled_at = first.cancelled_at
         second = await svc.sync_subscription_from_stripe(uuid4(), "canceled", 2000)
@@ -853,7 +853,7 @@ class TestSyncSubscriptionFromStripe:
     async def test_status_already_at_target_does_not_mutate(self):
         sub = _sub(status=SubscriptionStatus.ACTIVE, is_active=True, last_stripe_event_ts=None)
         svc = _service()
-        svc.sub_repo.get_by_user = AsyncMock(return_value=sub)
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
         await svc.sync_subscription_from_stripe(uuid4(), "active", 500)
         assert sub.status == SubscriptionStatus.ACTIVE
         assert sub.is_active is True
@@ -1379,3 +1379,24 @@ class TestProcessRefundDeadBranch:
         await self._resolve_and_assert(
             payment_intent_id="pi_1", purchase=_purchase(), expect_processed=False
         )
+
+
+class TestSyncSubscriptionTakesTheRowLock:
+    """The guard and the write must run under a row lock (Stripe event ordering)."""
+
+    async def test_sync_reads_through_the_locking_getter(self):
+        sub = _sub(status=SubscriptionStatus.ACTIVE, last_stripe_event_ts=1000)
+        svc = _service()
+        svc.sub_repo.get_by_user = AsyncMock(side_effect=AssertionError("plain SELECT"))
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
+        await svc.sync_subscription_from_stripe(uuid4(), "canceled", 2000)
+        svc.sub_repo.get_by_user_for_update.assert_awaited_once()
+
+    async def test_older_event_never_moves_the_watermark_back(self):
+        sub = _sub(status=SubscriptionStatus.CANCELLED, is_active=False, last_stripe_event_ts=2000)
+        svc = _service()
+        svc.sub_repo.get_by_user_for_update = AsyncMock(return_value=sub)
+        await svc.sync_subscription_from_stripe(uuid4(), "active", 1000)
+        assert sub.status == SubscriptionStatus.CANCELLED
+        assert sub.is_active is False
+        assert sub.last_stripe_event_ts == 2000

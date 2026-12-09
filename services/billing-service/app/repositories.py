@@ -212,6 +212,25 @@ class SubscriptionRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_by_user_for_update(self, user_id: UUID) -> Subscription | None:
+        """Read the subscription and lock its row until the transaction ends.
+
+        Stripe webhooks for different events of one subscription can run on
+        different workers (READ COMMITTED). With a plain SELECT both read the
+        same pre-update row, both pass the monotonic ``last_stripe_event_ts``
+        guard, and a stale event can overwrite a newer one.
+        ``populate_existing`` makes a row already in the identity map reflect
+        what was committed while we waited for the lock.
+        """
+        stmt = (
+            select(Subscription)
+            .where(Subscription.user_id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create(
         self, user_id: UUID, tier: RevenueTier, monthly_price: Decimal
     ) -> Subscription:
