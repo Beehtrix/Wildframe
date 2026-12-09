@@ -64,15 +64,13 @@ def test_search_cursor_secret_is_scoped_to_search_service():
                 if line.startswith("  name: ")
             )
             carriers.append(name)
-    assert carriers == ["search-service"], (
-        f"SEARCH_CURSOR_SECRET must be scoped to search-service only, got {carriers}"
-    )
+    assert carriers == [
+        "search-service"
+    ], f"SEARCH_CURSOR_SECRET must be scoped to search-service only, got {carriers}"
 
 
 def test_prod_fails_when_kafka_tls_verification_is_disabled():
-    res = helm_template(
-        "wildframe-production", PROD, [("kafka.sasl.insecureSkipVerify", "true")]
-    )
+    res = helm_template("wildframe-production", PROD, [("kafka.sasl.insecureSkipVerify", "true")])
     assert_fail(res, "prod with Kafka TLS verification disabled")
 
 
@@ -107,9 +105,7 @@ def test_prod_fails_with_empty_postgresHost():
 
 
 def test_prod_fails_with_empty_search_cursor_secret_key():
-    res = helm_template(
-        "wildframe-production", PROD, [("secrets.searchCursorSecretKey", "")]
-    )
+    res = helm_template("wildframe-production", PROD, [("secrets.searchCursorSecretKey", "")])
     assert_fail(res, "prod with empty search cursor secret key")
 
 

@@ -106,15 +106,18 @@ KNOWN_FRONTEND_ONLY_PATHS: set[tuple[str, str]] = {
     ("streaming", "/streaming/api/v1/playback-sessions/{}/end"),
 }
 
+
 def _normalize(path: str) -> str:
     path = PARAM_RE.sub("{}", path)
     return path.rstrip("/")
+
 
 def gateway_services() -> dict[str, str]:
     """Registry key -> upstream service host, parsed from the gateway."""
     middleware = (REPO / "services/api-gateway/app/middleware.py").read_text()
     services = dict(GATEWAY_SERVICES_RE.findall(middleware))
     return {key: host for key, host in services.items() if key != "gateway"}
+
 
 def backend_paths_for(service_key: str) -> set[str]:
     """Full gateway-visible paths registered by one backend service."""
@@ -147,6 +150,7 @@ def backend_paths_for(service_key: str) -> set[str]:
         paths.add(_normalize(f"/{service_key}{mount}{prefix}{route_path}"))
     return paths
 
+
 def frontend_paths() -> list[tuple[str, str, str]]:
     """(service key, file, normalized path) for every API URL literal."""
     found: list[tuple[str, str, str]] = []
@@ -155,13 +159,16 @@ def frontend_paths() -> list[tuple[str, str, str]]:
             continue
         # Test fixtures legitimately reference endpoints that no route serves.
         # Scanning them turns this into a false alarm, so exclude them.
-        if "__tests__" in path.parts or path.name.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")):
+        if "__tests__" in path.parts or path.name.endswith(
+            (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")
+        ):
             continue
         text = path.read_text(errors="ignore")
         for literal in FRONTEND_URL_RE.findall(text):
             parts = literal.strip("/").split("/")
             found.append((parts[0], str(path.relative_to(REPO)), _normalize(literal)))
     return found
+
 
 @pytest.mark.parametrize("service_key", sorted(SERVICE_DIR_MAP))
 def test_gateway_registry_matches_service_dirs(service_key: str) -> None:
@@ -173,14 +180,14 @@ def test_gateway_registry_matches_service_dirs(service_key: str) -> None:
         f"to /{service_key}/... return 'Service not found'"
     )
 
+
 def test_all_registered_services_have_dirs() -> None:
     for key in gateway_services():
         assert key in SERVICE_DIR_MAP, f"gateway routes {key} but no mapping exists"
 
+
 def test_frontend_paths_resolve_to_backend_routes() -> None:
-    backend: dict[str, set[str]] = {
-        key: backend_paths_for(key) for key in SERVICE_DIR_MAP
-    }
+    backend: dict[str, set[str]] = {key: backend_paths_for(key) for key in SERVICE_DIR_MAP}
     unresolved: list[tuple[str, str, str]] = []
     for service_key, src, path in frontend_paths():
         if service_key not in SERVICE_DIR_MAP:

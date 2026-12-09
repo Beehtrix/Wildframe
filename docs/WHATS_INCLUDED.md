@@ -107,7 +107,6 @@ Coverage targets: 75–85% per backend service, 70% on frontend components.
 |---|---|
 | `INDEX.md` | This index |
 | `QUICKSTART.md` | 10-minute local setup |
-| `QUICK_LOCAL_SETUP.md` | Checklist variant of QUICKSTART |
 | `ARCHITECTURE.md` | System design |
 | `SERVICE_ARCHITECTURE_PATTERN.md` | Per-service layout & conventions |
 | `DATABASE_SCHEMA.md` | Schema per service |

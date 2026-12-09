@@ -91,7 +91,9 @@ class TestTopicClass:
         assert len(all_topics()) == 24
 
     def test_all_topics_is_a_set_of_the_class_constants(self):
-        assert all_topics() == {getattr(Topic, a) for a in _public_attr_names() if a != "DLQ_SUFFIX"}
+        assert all_topics() == {
+            getattr(Topic, a) for a in _public_attr_names() if a != "DLQ_SUFFIX"
+        }
 
 
 # ---------------------------------------------------------------------------

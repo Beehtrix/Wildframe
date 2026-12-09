@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
+  <title id="t">Wild Frame</title>
+  <desc id="d">Wild Frame: an OTT streaming platform built from 15 FastAPI services and a Next.js frontend.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0f1a"/>
+      <stop offset="0.55" stop-color="#1a1240"/>
+      <stop offset="1" stop-color="#3b1450"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.5" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#f472b6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.25" r="0.6">
+      <stop offset="0" stop-color="#f472b6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#f472b6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="320" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="20" fill="url(#glow)"/>
+  <!-- film-frame corner brackets -->
+  <g fill="none" stroke="url(#accent)" stroke-width="4" stroke-linecap="round" opacity="0.9">
+    <path d="M48 96 V48 H96"/>
+    <path d="M1232 96 V48 H1184"/>
+    <path d="M48 224 V272 H96"/>
+    <path d="M1232 224 V272 H1184"/>
+  </g>
+  <g transform="translate(150 0)">
+  <!-- play glyph -->
+  <path d="M168 120 L168 200 L232 160 Z" fill="url(#accent)"/>
+  <g font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="start">
+    <text x="272" y="176" font-size="88" font-weight="800" letter-spacing="2" fill="#ffffff">Wild <tspan fill="url(#accent)">Frame</tspan></text>
+    <text x="276" y="220" font-size="26" font-weight="400" fill="#c7d2fe">Streaming platform, built from small services.</text>
+  </g>
+  <rect x="276" y="244" width="220" height="4" rx="2" fill="url(#accent)"/>
+  </g>
+</svg>

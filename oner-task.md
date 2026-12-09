@@ -80,11 +80,13 @@ exploitable secrets in a public issue or PR.
 
 ---
 
-## REVIEW REQUIRED — nothing is merged
+## Review items — all resolved (PR #938 merged)
 
-### 6. PR #938 has no review decision yet
+### 6. ~~PR #938 has no review decision yet~~ Resolved: PR #938 merged
 
-All the outage fixes are on the branch and unmerged. Reviewers should look hardest at:
+**Resolved: PR #938 merged** on 2026-10-18 (merge commit `7cfefe98` on `main`).
+No approving review was recorded before the merge, so the points below were
+not signed off; they now describe code on `main`. Reviewers should look hardest at:
 
 - `apps/web/src/app/layout.tsx` — `force-dynamic` makes **every** route dynamic.
   This fixes the blank page, but it also means no static optimization anywhere and
@@ -1389,17 +1391,15 @@ Two further points, both mine to record and not to fix unilaterally:
 
 ### `Compose Runtime Smoke (advisory)` has a 15-minute budget for a 16-image stack
 
-The same PR's other red check. The job is `timeout-minutes: 15` and it has to
-build 16 Docker images, start 16 services, wait for health, probe, and tear
-down. On PR #1032 it failed after 13m40s because `elasticsearch-1` never
-became healthy — its own logs show it starting normally (JVM up, heap
-allocated, node elected as the health node) and simply not passing its
-healthcheck in time, while kafka, redis and postgres were all `Healthy`. On
-the re-run it was cancelled by the 15-minute timeout (started 06:37:47,
-cancelled 06:53:29).
+**The budget half of this is fixed; the advisory half is still your call.**
 
-It is marked "(advisory)" with `continue-on-error: true`, so the authors
-already treat it as non-blocking, but it still reports as a failing check.
+The same PR's other red check. The job was `timeout-minutes: 15` and it has to build
+16 Docker images, start 16 services, wait for health, probe, and tear down. On PR
+#1032 it failed after 13m40s because `elasticsearch-1` never became healthy — its own
+logs show it starting normally (JVM up, heap allocated, node elected as the health
+node) and simply not passing its healthcheck in time, while kafka, redis and
+postgres were all `Healthy`. On the re-run it was cancelled by the 15-minute timeout
+(started 06:37:47, cancelled 06:53:29).
 
 **The budget is structurally impossible, and now it is measured rather than
 guessed.** The job's own log on the UI pass shows:
@@ -1409,19 +1409,39 @@ guessed.** The job's own log on the UI pass shows:
 [12:44:51Z] Waiting up to 420s for every Compose service
 ```
 
-`compose up -d --build --remove-orphans` for 16 images took **14m32s of the
-15-minute budget**, so the 420-second health wait never got to run and the job
-was killed at 15m18s. In the earlier attempt the build was faster and the
-stack came up, but `elasticsearch-1` did not pass its healthcheck in time
-while kafka, redis and postgres were all `Healthy`.
+Run `39422598539` measures the budget defect directly: `compose up -d --build` for the
+16 images took **14m32s of the 15-minute budget**, so the 420s health wait had 28
+seconds left and the job was killed before it could judge anything. The stack was one
+service short of ready (`search-service` still `starting`) when it was killed, and the
+check reported "the stack did not come up clean" — a failure mode and a reason that
+were both wrong. In the earlier attempt the build was faster and the stack came up,
+but `elasticsearch-1` did not pass its healthcheck in time while kafka, redis and
+postgres were all `Healthy`.
 
-So the one-line fix is `timeout-minutes: 15` -> something that leaves room
-for the build, but the right value is a judgement about runner capacity and
-CI minutes, and it is the owner's call. I have not opened a PR for it
-because I cannot demonstrate the job going green from a timeout change
-alone: whether Elasticsearch then passes its healthcheck is a separate
-question, and shipping an unverifiable change is how the earlier
-`actions: read` attempt went wrong.
+The right value for the new budget is a judgement about runner capacity and CI
+minutes, and it is the owner's call: the measurement above is what the evidence
+gives, the number below is the value that measurement supports, and whether
+Elasticsearch then passes its healthcheck is a separate question that this change
+does not claim to answer.
+
+Fixed in `fix/ci-compose-smoke-budget` (issue #1045):
+
+- The job's budget is 40 minutes and the step that runs the stack has its own
+  35-minute deadline, derived from the measured 14m32s build plus the 420s health
+  wait, the schema bootstrap, the probes and the teardown.
+- The verdict now distinguishes "the stack did not come up" (`FAIL`) from "the run ran
+  out of time" (`TIMEOUT`), and a run killed before it could report is reported as a
+  timeout with the last stage it reached, so nobody is sent after Elasticsearch
+  because the build ate the clock.
+- `scripts/compose-smoke.sh` bounds the image build separately
+  (`COMPOSE_SMOKE_BUILD_TIMEOUT_SECONDS`, default 1200s) and reports an overrun as a
+  timeout rather than as a broken service.
+
+**Still open, and deliberately not changed here:** the job remains
+`continue-on-error: true`, so it reports as a failing check without blocking a merge.
+That is the gating decision recorded above and in issue #979, and changing it is a
+policy call rather than a bug fix. The Elasticsearch healthcheck's own timing was not
+touched either: nothing in the evidence says Elasticsearch is broken.
 
 This is **not** the certificate change: the same job's log shows the new
 script working on the CI runner, generating a certificate with the runner's

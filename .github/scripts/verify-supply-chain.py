@@ -6,7 +6,9 @@ import sys
 from datetime import date
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-WORKFLOWS = list((REPO / ".github" / "workflows").glob("*.yml")) + list((REPO / ".github" / "workflows").glob("*.yaml"))
+WORKFLOWS = list((REPO / ".github" / "workflows").glob("*.yml")) + list(
+    (REPO / ".github" / "workflows").glob("*.yaml")
+)
 TRIVY_YAML = REPO / ".trivy.yaml"
 TRIVYIGNORE = REPO / ".trivyignore"
 
@@ -14,7 +16,19 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 USES_RE = re.compile(r"uses:\s*([^\s#@]+)@([^\s#]+)")
 
 SENSITIVE_EXTS = (".pem", ".key", ".p12", ".pfx", ".crt", ".cer", ".jks")
-SENSITIVE_GRAPH_KEYWORDS = (".pem", ".key", ".p12", ".pfx", ".crt", ".cer", ".jks", "localhost-key", "localhost.pem", "apps/web/certificates")
+SENSITIVE_GRAPH_KEYWORDS = (
+    ".pem",
+    ".key",
+    ".p12",
+    ".pfx",
+    ".crt",
+    ".cer",
+    ".jks",
+    "localhost-key",
+    "localhost.pem",
+    "apps/web/certificates",
+)
+
 
 def check_action_pinning(paths):
     violations = []
@@ -39,6 +53,7 @@ def check_action_pinning(paths):
                 violations.append(f"{disp}:{idx}: {action}@{raw_ref} is not pinned to 40-char SHA")
     return violations
 
+
 def parse_inline_skip_list(line):
     parts = []
     m = re.search(r'"([^"]+)"', line)
@@ -59,11 +74,13 @@ def parse_inline_skip_list(line):
         return parts
     return []
 
+
 def _disp(p):
     try:
         return str(p.relative_to(REPO))
     except ValueError:
         return str(p)
+
 
 def collect_skip_patterns():
     patterns = []
@@ -116,6 +133,7 @@ def collect_skip_patterns():
                         in_skip = None
     return patterns, sources
 
+
 def check_suppressions():
     violations = []
     patterns, sources = collect_skip_patterns()
@@ -124,7 +142,14 @@ def check_suppressions():
         is_sensitive = False
         if low.endswith(SENSITIVE_EXTS):
             is_sensitive = True
-        elif ".pem" in low or ".key" in low or ".p12" in low or ".pfx" in low or ".crt" in low or ".cer" in low:
+        elif (
+            ".pem" in low
+            or ".key" in low
+            or ".p12" in low
+            or ".pfx" in low
+            or ".crt" in low
+            or ".cer" in low
+        ):
             if "*" in low or "/" in low:
                 is_sensitive = True
         elif "localhost-key" in low or "localhost.pem" in low:
@@ -132,23 +157,32 @@ def check_suppressions():
         elif low in (".pem", ".key"):
             is_sensitive = True
         if is_sensitive:
-            violations.append(f"{src}:{idx}: suppression pattern '{pat}' suppresses sensitive private-key/certificate artifact")
+            violations.append(
+                f"{src}:{idx}: suppression pattern '{pat}' suppresses sensitive private-key/certificate artifact"
+            )
     committed = get_committed_sensitive_files()
     if committed:
         for src, idx, pat in patterns:
             for f in committed:
                 norm_pat = pat.replace("*", "")
                 if norm_pat and norm_pat in f:
-                    violations.append(f"{src}:{idx}: committed sensitive file '{f}' is suppressed by pattern '{pat}'")
-        if committed and not any(v.startswith(tuple(patterns[0][0] if patterns else "")) for v in violations):
+                    violations.append(
+                        f"{src}:{idx}: committed sensitive file '{f}' is suppressed by pattern '{pat}'"
+                    )
+        if committed and not any(
+            v.startswith(tuple(patterns[0][0] if patterns else "")) for v in violations
+        ):
             for f in committed:
                 if f not in [p for _, _, p in patterns]:
                     pass
     return violations, sources, patterns
 
+
 def get_committed_sensitive_files():
     try:
-        result = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=False)
+        result = subprocess.run(
+            ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=False
+        )
         if result.returncode != 0:
             return []
         files = result.stdout.splitlines()
@@ -162,6 +196,7 @@ def get_committed_sensitive_files():
         elif "localhost-key.pem" in low or "localhost.pem" in low:
             sensitive.append(f)
     return sensitive
+
 
 def check_trivyignore():
     violations = []
@@ -208,6 +243,7 @@ def check_trivyignore():
             )
     return violations, active
 
+
 def report_active_suppressions():
     lines = []
     lines.append("Active scanner suppressions:")
@@ -243,6 +279,7 @@ def report_active_suppressions():
         lines.append(f"  workflow: {p.relative_to(REPO)}")
     return "\n".join(lines)
 
+
 def main():
     ok = True
     out = []
@@ -271,7 +308,9 @@ def main():
             out.append(f"  {v}")
     else:
         if active:
-            out.append(f"PASS: .trivyignore entries have justification/owner/expiry ({len(active)} active)")
+            out.append(
+                f"PASS: .trivyignore entries have justification/owner/expiry ({len(active)} active)"
+            )
         else:
             out.append("PASS: no .trivyignore active suppressions")
     committed = get_committed_sensitive_files()
@@ -291,6 +330,7 @@ def main():
     else:
         print("\nGuard PASSED", file=sys.stderr)
         sys.exit(0)
+
 
 if __name__ == "__main__":
     main()

@@ -389,7 +389,6 @@ docker compose -f deployments/docker-compose.dev.yml up -d
 
 ## Related
 
-- [HOW_TO_RUN_TESTS.md](../HOW_TO_RUN_TESTS.md) — Cheat sheet
-- [TESTING_GUIDE.md](../TESTING_GUIDE.md) — Manual API testing with curl
+- [HOW_TO_RUN_TESTS.md](../HOW_TO_RUN_TESTS.md) — Commands for every suite, and the dated test counts
 - [SERVICE_ARCHITECTURE_PATTERN.md](SERVICE_ARCHITECTURE_PATTERN.md) — Why the test layout looks the way it does
 - [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) — Frontend structure and conventions

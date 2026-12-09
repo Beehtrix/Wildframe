@@ -2,7 +2,6 @@
 
 import pytest
 from unittest.mock import AsyncMock, patch
-from uuid import uuid4
 
 from wildframe_compliance.events import ComplianceEventType
 from wildframe_compliance.jurisdiction import Jurisdiction
@@ -117,6 +116,7 @@ async def test_publish_emits_to_the_policy_topic_keyed_by_jurisdiction():
 async def test_publish_accepts_a_raw_jurisdiction_string():
     """``jurisdiction`` is coerced from str to the enum, so a policy-like object
     carrying a string jurisdiction still produces a valid event."""
+
     class StringJurisdictionPolicy:
         jurisdiction = "US-CA"
         version = "2.1.0"

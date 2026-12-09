@@ -2,7 +2,7 @@
 
 > **Updated Aug 9, 2026**: the backlog below is the original pre-audit list.
 > Everything under Priority 1/2 has landed in the current codebase (verified
-> by 551 passing backend tests + 43 frontend tests; see AUDIT_FIX_SUMMARY.md):
+> by 551 passing backend tests + 43 frontend tests; see docs/archive/AUDIT_FIX_SUMMARY.md):
 > dead routers included, duplicate models removed, JWT auth wired, netflix_backend
 > deleted, empty `-service` dirs renamed to canonical names, orphans
 > (creators/moderation/uploads) added to compose, rate limiting enforced

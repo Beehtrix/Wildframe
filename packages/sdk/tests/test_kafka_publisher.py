@@ -28,7 +28,6 @@ from wildframe_events.publisher import (
     KafkaEventPublisher,
 )
 
-
 # ---------------------------------------------------------------------------
 # Fakes
 # ---------------------------------------------------------------------------
@@ -150,7 +149,9 @@ def _clean_kafka_env(monkeypatch):
 
 def evt(**kw: Any) -> DomainEvent:
     payload = kw.pop("payload", {"n": 1})
-    return DomainEvent(topic=kw.pop("topic", "content.uploaded"), key=kw.pop("key", "k-1"), payload=payload, **kw)
+    return DomainEvent(
+        topic=kw.pop("topic", "content.uploaded"), key=kw.pop("key", "k-1"), payload=payload, **kw
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +181,10 @@ class TestConstruction:
 
     def test_explicit_security_protocol_beats_env(self, monkeypatch):
         monkeypatch.setenv("KAFKA_SECURITY_PROTOCOL", "SSL")
-        assert KafkaEventPublisher("kafka:9092", security_protocol="PLAINTEXT").security_protocol == "PLAINTEXT"
+        assert (
+            KafkaEventPublisher("kafka:9092", security_protocol="PLAINTEXT").security_protocol
+            == "PLAINTEXT"
+        )
 
     def test_sasl_credentials_from_env(self, monkeypatch):
         monkeypatch.setenv("KAFKA_SASL_MECHANISM", "PLAIN")
@@ -234,20 +238,25 @@ class TestSSLContextResolution:
         calls: list[str] = []
         monkeypatch.setenv("KAFKA_SSL_CA_LOCATION", "/etc/ssl/ca.pem")
         monkeypatch.setattr(
-            ssl, "create_default_context",
+            ssl,
+            "create_default_context",
             lambda *, cafile=None: calls.append(cafile) or ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT),
         )
         # KAFKA_SSL_CA_LOCATION takes priority over the protocol check, so a
         # context is still built — documented because the precedence is
         # cafile-first (see the branch order at publisher.py:165).
-        assert KafkaEventPublisher("kafka:9092", security_protocol="PLAINTEXT").ssl_context is not None
+        assert (
+            KafkaEventPublisher("kafka:9092", security_protocol="PLAINTEXT").ssl_context is not None
+        )
 
     @pytest.mark.parametrize("protocol", ["SSL", "SASL_SSL"])
     def test_ssl_protocol_insecure_branch(self, monkeypatch, protocol):
         """KAFKA_SSL_INSECURE=true builds a no-verification context (the local
         dev-broker escape hatch)."""
         monkeypatch.setenv("KAFKA_SSL_INSECURE", "true")
-        monkeypatch.setattr(ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT))
+        monkeypatch.setattr(
+            ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        )
         pub = KafkaEventPublisher("kafka:9092", security_protocol=protocol)
         assert pub.ssl_context is not None
         assert pub.ssl_context.check_hostname is False
@@ -264,7 +273,8 @@ class TestSSLContextResolution:
         calls: list[int] = []
         monkeypatch.setenv("KAFKA_SSL_INSECURE", value)
         monkeypatch.setattr(
-            ssl, "create_default_context",
+            ssl,
+            "create_default_context",
             lambda: calls.append(1) or ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT),
         )
         pub = KafkaEventPublisher("kafka:9092", security_protocol="SSL")
@@ -274,7 +284,9 @@ class TestSSLContextResolution:
     @pytest.mark.parametrize("value", ["true", "yes", "1", "anything-else"])
     def test_insecure_env_truthy_values(self, monkeypatch, value):
         monkeypatch.setenv("KAFKA_SSL_INSECURE", value)
-        monkeypatch.setattr(ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT))
+        monkeypatch.setattr(
+            ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        )
         assert KafkaEventPublisher("kafka:9092", security_protocol="SSL").ssl_context is not None
 
     def test_plaintext_protocol_yields_no_context(self):
@@ -513,9 +525,7 @@ class TestPublish:
         pub = KafkaEventPublisher("kafka:9092")
         with caplog.at_level(logging.INFO, logger="wildframe_events.publisher"):
             await pub.publish(evt(key="creator-1"))
-        assert any(
-            "event published (kafka)" in r.getMessage() for r in caplog.records
-        )
+        assert any("event published (kafka)" in r.getMessage() for r in caplog.records)
         assert "creator-1" in caplog.records[-1].getMessage()
         assert created[0].sent[0]["key"] == "creator-1"
 

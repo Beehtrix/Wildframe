@@ -274,8 +274,9 @@ verify-csp-nonce.mjs` exists for those and is deliberately outside that suite.
 
 ## 6. Current state, and the best thing you can pick up
 
-**Branch `audit/fix-open-github-issues`, PR #938 open and unreviewed.** `main` is
-protected. Nothing is merged.
+**PR #938 (branch `audit/fix-open-github-issues`, since deleted) was merged on
+2026-10-18 (merge commit `7cfefe98`); its fixes are on `main`.** `main` is
+protected.
 
 Fixed and verified live: the blank-page outage (#981), session persistence, the 502 on
 reload, content-service 500s (#980), OTel 500s (#978).

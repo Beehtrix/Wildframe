@@ -18,7 +18,7 @@
 
 ## Session Log — Aug 9, 2026 (Security deep-dive; commits `85689da`→`a4697ec`)
 
-All FIXED, live-verified against the running stack; details in `AUDIT_FIX_SUMMARY.md`.
+All FIXED, live-verified against the running stack; details in `docs/archive/AUDIT_FIX_SUMMARY.md`.
 
 | ID | Service | Severity | Status | Description |
 |----|---------|----------|--------|-------------|

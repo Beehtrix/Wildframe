@@ -394,7 +394,12 @@ class TestFromDictEnvelopeValidation:
         with pytest.raises(SchemaVersionError, match="newer than supported"):
             DomainEvent.from_dict(self._envelope(schema_version=2))
         # ...and raising the cap accepts it.
-        assert DomainEvent.from_dict(self._envelope(schema_version=2), max_schema_version=2).schema_version == 2
+        assert (
+            DomainEvent.from_dict(
+                self._envelope(schema_version=2), max_schema_version=2
+            ).schema_version
+            == 2
+        )
 
     def test_lowering_the_cap_rejects_the_current_version(self):
         from wildframe_events.event import SchemaVersionError
@@ -544,7 +549,9 @@ class TestDomainEventCreateFactory:
         assert DomainEvent.create("t", "k", payload=None).payload == {}
 
     def test_producer_is_recorded(self):
-        assert DomainEvent.create("t", "k", producer="billing-service").producer == "billing-service"
+        assert (
+            DomainEvent.create("t", "k", producer="billing-service").producer == "billing-service"
+        )
 
     def test_works_without_the_observability_sdk(self):
         """The observability import is optional; losing correlation context

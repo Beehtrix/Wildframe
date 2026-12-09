@@ -289,8 +289,13 @@ class TestVerifyTokenRejections:
         # so a matching kid must not let it through (algorithm-confusion guard).
         secret = "a-shared-secret-that-should-never-be-accepted"
         token = jwt.encode(
-            {"iss": ISSUER, "aud": AUDIENCE, "sub": "u", "type": "access",
-             "exp": int(time.time()) + 300},
+            {
+                "iss": ISSUER,
+                "aud": AUDIENCE,
+                "sub": "u",
+                "type": "access",
+                "exp": int(time.time()) + 300,
+            },
             secret,
             algorithm="HS256",
             headers={"kid": kp["jwk"]["kid"]},
@@ -451,7 +456,8 @@ class TestFetchJwks:
 
         recorder: dict = {}
         monkeypatch.setattr(
-            httpx, "AsyncClient",
+            httpx,
+            "AsyncClient",
             lambda timeout: _FakeAsyncClient(_FakeResponse(kp["jwks"]), recorder, timeout),
         )
         out = await fetch_jwks("https://auth.test/.well-known/jwks.json")
@@ -464,7 +470,8 @@ class TestFetchJwks:
 
         recorder: dict = {}
         monkeypatch.setattr(
-            httpx, "AsyncClient",
+            httpx,
+            "AsyncClient",
             lambda timeout: _FakeAsyncClient(_FakeResponse(kp["jwks"]), recorder, timeout),
         )
         await fetch_jwks("https://auth.test/jwks.json", timeout=1.25)
@@ -476,7 +483,8 @@ class TestFetchJwks:
 
         recorder: dict = {}
         monkeypatch.setattr(
-            httpx, "AsyncClient",
+            httpx,
+            "AsyncClient",
             lambda timeout: _FakeAsyncClient(_FakeResponse(kp["jwks"]), recorder, timeout),
         )
         await fetch_jwks("https://auth.test/jwks.json")
@@ -487,7 +495,8 @@ class TestFetchJwks:
         import httpx
 
         monkeypatch.setattr(
-            httpx, "AsyncClient",
+            httpx,
+            "AsyncClient",
             lambda timeout: _FakeAsyncClient(_FakeResponse({}, status=503), {}, timeout),
         )
         with pytest.raises(RuntimeError, match="HTTP 503"):
@@ -509,7 +518,8 @@ class TestFetchJwks:
 
         recorder: dict = {}
         monkeypatch.setattr(
-            httpx, "Client",
+            httpx,
+            "Client",
             lambda timeout: _FakeSyncClient(_FakeResponse(kp["jwks"]), recorder, timeout),
         )
         out = fetch_jwks_sync("https://auth.test/.well-known/jwks.json", timeout=2.0)

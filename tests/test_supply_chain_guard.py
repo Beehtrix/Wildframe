@@ -2,7 +2,6 @@ from datetime import date, timedelta
 import importlib.util
 from pathlib import Path
 
-
 SCRIPT = Path(__file__).resolve().parents[1] / ".github/scripts/verify-supply-chain.py"
 SPEC = importlib.util.spec_from_file_location("verify_supply_chain", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
@@ -20,11 +19,14 @@ def check_entry(monkeypatch, tmp_path, entry):
 
 def test_accepts_future_owned_suppression(monkeypatch, tmp_path):
     expiry = (date.today() + timedelta(days=1)).isoformat()
-    assert check_entry(
-        monkeypatch,
-        tmp_path,
-        f"CVE-2026-12345, {expiry}, @security-owner, Reviewed exception",
-    ) == []
+    assert (
+        check_entry(
+            monkeypatch,
+            tmp_path,
+            f"CVE-2026-12345, {expiry}, @security-owner, Reviewed exception",
+        )
+        == []
+    )
 
 
 def test_rejects_expired_suppression(monkeypatch, tmp_path):

@@ -37,7 +37,6 @@ from wildframe_events.subscriber import (
     _run_with_event_correlation,
 )
 
-
 # ---------------------------------------------------------------------------
 # Fakes
 # ---------------------------------------------------------------------------
@@ -246,7 +245,8 @@ class TestConstruction:
         seen: list[Any] = []
         monkeypatch.setenv("KAFKA_SSL_CA_LOCATION", "/certs/ca.pem")
         monkeypatch.setattr(
-            ssl, "create_default_context",
+            ssl,
+            "create_default_context",
             lambda *, cafile=None: seen.append(cafile) or ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT),
         )
         s = KafkaEventSubscriber("kafka:9092", "g1")
@@ -256,7 +256,9 @@ class TestConstruction:
     @pytest.mark.parametrize("protocol", ["SSL", "SASL_SSL"])
     def test_ssl_insecure_branch_disables_verification(self, monkeypatch, protocol):
         monkeypatch.setenv("KAFKA_SSL_INSECURE", "true")
-        monkeypatch.setattr(ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT))
+        monkeypatch.setattr(
+            ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        )
         s = KafkaEventSubscriber("kafka:9092", "g1", security_protocol=protocol)
         assert s.ssl_context.check_hostname is False
         assert s.ssl_context.verify_mode == ssl.CERT_NONE
@@ -267,13 +269,18 @@ class TestConstruction:
         assert KafkaEventSubscriber("kafka:9092", "g1", security_protocol="SSL").ssl_context is None
 
     def test_plaintext_has_no_context(self):
-        assert KafkaEventSubscriber("kafka:9092", "g1", security_protocol="PLAINTEXT").ssl_context is None
+        assert (
+            KafkaEventSubscriber("kafka:9092", "g1", security_protocol="PLAINTEXT").ssl_context
+            is None
+        )
 
     def test_security_protocol_from_env_drives_the_ssl_branch(self, monkeypatch):
         """KAFKA_SECURITY_PROTOCOL alone decides that the SSL branch runs at all."""
         monkeypatch.setenv("KAFKA_SECURITY_PROTOCOL", "SSL")
         monkeypatch.setenv("KAFKA_SSL_INSECURE", "true")
-        monkeypatch.setattr(ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT))
+        monkeypatch.setattr(
+            ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        )
         assert KafkaEventSubscriber("kafka:9092", "g1").ssl_context is not None
 
 
@@ -294,7 +301,10 @@ class TestConsumerKwargs:
         assert kw["security_protocol"] == "PLAINTEXT"
 
     def test_fetch_bytes_leave_headroom_over_payload_cap(self):
-        assert sub(max_payload_bytes=1234)._consumer_kwargs()["max_partition_fetch_bytes"] == 1234 + 8192
+        assert (
+            sub(max_payload_bytes=1234)._consumer_kwargs()["max_partition_fetch_bytes"]
+            == 1234 + 8192
+        )
 
     def test_sasl_and_ssl_keys_absent_by_default(self):
         kw = sub()._consumer_kwargs()
@@ -406,9 +416,7 @@ class TestRunLoop:
     @pytest.mark.asyncio
     async def test_processes_messages_from_the_consumer(self, monkeypatch):
         event = DomainEvent(topic="test.topic", key="k1", payload={})
-        install_consumer(
-            monkeypatch, scripts=[[FakeMessage(env_bytes(event), topic="test.topic")]]
-        )
+        install_consumer(monkeypatch, scripts=[[FakeMessage(env_bytes(event), topic="test.topic")]])
         s = sub()
         seen: list[str] = []
         await s.subscribe("test.topic", lambda e: seen.append(e.key) or _REAL_SLEEP(0))
@@ -692,7 +700,9 @@ class TestProcessMessageCoercions:
             seen.append(e)
 
         await s.subscribe("test.topic", capture)
-        event = DomainEvent(topic="test.topic", key="k", payload={}, server_time="2026-01-01T00:00:00+00:00")
+        event = DomainEvent(
+            topic="test.topic", key="k", payload={}, server_time="2026-01-01T00:00:00+00:00"
+        )
         await s._process_message(FakeMessage(env_bytes(event), timestamp=1_700_000_000_500))
         assert seen[0].server_time == "2026-01-01T00:00:00+00:00"
 
@@ -830,7 +840,10 @@ class TestDlqPublishing:
         s = KafkaEventSubscriber("kafka:9092", "g", dlq_publisher=AlwaysTooBig())
         with caplog.at_level(logging.CRITICAL):
             await s._send_to_dlq(
-                DomainEvent(topic="t", key="k", payload={}), RuntimeError("x"), 1, "retries_exhausted"
+                DomainEvent(topic="t", key="k", payload={}),
+                RuntimeError("x"),
+                1,
+                "retries_exhausted",
             )
         assert any("failed to publish DLQ event" in r.getMessage() for r in caplog.records)
 
@@ -845,13 +858,17 @@ class TestDlqPublishing:
         s = KafkaEventSubscriber("kafka:9092", "g", dlq_publisher=Broken())
         with caplog.at_level(logging.CRITICAL):
             await s._send_to_dlq(
-                DomainEvent(topic="t", key="k", payload={}), RuntimeError("x"), 1, "retries_exhausted"
+                DomainEvent(topic="t", key="k", payload={}),
+                RuntimeError("x"),
+                1,
+                "retries_exhausted",
             )
         assert any("dlq broker down" in r.getMessage() for r in caplog.records)
 
     @pytest.mark.asyncio
     async def test_a_dlq_publish_failure_still_commits_the_offset(self, monkeypatch):
         """A dead DLQ must not stall the partition forever."""
+
         class Broken:
             async def publish(self, event: DomainEvent) -> None:
                 raise OSError("dlq broker down")
@@ -948,9 +965,7 @@ class TestStop:
     @pytest.mark.asyncio
     async def test_stop_does_not_commit_in_flight_work(self, monkeypatch):
         event = DomainEvent(topic="test.topic", key="k", payload={})
-        install_consumer(
-            monkeypatch, scripts=[[FakeMessage(env_bytes(event), topic="test.topic")]]
-        )
+        install_consumer(monkeypatch, scripts=[[FakeMessage(env_bytes(event), topic="test.topic")]])
         s = sub()
         entered = asyncio.Event()
         release = asyncio.Event()

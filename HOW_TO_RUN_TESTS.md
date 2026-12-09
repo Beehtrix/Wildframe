@@ -1,9 +1,17 @@
 # How to Run Tests
 
+This is the single testing guide: commands to run every suite, and the dated
+test counts. The old root `TEST_GUIDE.md` and `TESTING_GUIDE.md` were merged
+into it and removed in December 2026. For *how to write and debug* tests
+(fixtures, layout, the test stack's shape) see
+[`docs/TEST_GUIDE.md`](docs/TEST_GUIDE.md); to bring the stack up first, see
+[`docs/QUICKSTART.md`](docs/QUICKSTART.md).
+
 **Current State**: Unit/route tests for all 15 microservices (**6,943** collected), the shared SDK (**795**), the frontend (**866** vitest across 46 files), Playwright E2E (**122** across 10 files / 15 routes), a contract suite (`tests/contract`, **84** tests across 12 files), and a live-stack integration suite (`tests/integration/`, 110 tests across 8 modules). The contract suite is green. The integration suite needs the dockerized stack running and skips itself otherwise.
 
 > **Every number in this file was re-measured on 2026-10-14** against
-> `audit/fix-open-github-issues`. Counts move every time a test lands — the
+> `audit/fix-open-github-issues` (the head branch of PR #938, merged to `main`
+> on 2026-10-18; the branch no longer exists). Counts move every time a test lands — the
 > Test Stats table below is dated for exactly that reason, and it also gives
 > the command that regenerates each row. Do not copy a count from here into
 > another document; link to this file instead.
@@ -100,13 +108,34 @@ Skipped automatically when the stack is not reachable.
 
 ```bash
 # From repo root — stack must be up (docker compose -f deployments/docker-compose.dev.yml up -d)
-poetry run pytest tests/integration -q    # ~16 min, 110 tests
+scripts/test-integration.sh               # preferred: exits 1 if the gateway is unreachable
+poetry run pytest tests/integration -q    # equivalent run, ~16 min, 110 tests — but skips silently when the stack is down
 ```
+
+`scripts/test-integration.sh` probes `$WILDFRAME_GATEWAY_URL/health` (default
+`https://localhost:8000`) and refuses to run when it is unreachable, so a
+down stack cannot report a clean run that executed zero tests. Extra
+arguments are passed to pytest.
 
 > ⚠️ The integration suite is **not** part of the per-service loop: the root
 > `pyproject.toml` restricts `testpaths` to `services/*/tests` and
 > `packages/*/tests`, so it never runs in the CI unit-test matrix. Run it
 > explicitly after touching auth/gateway/billing/pipeline code.
+
+## 2c️⃣ Lint (as CI runs it)
+
+The `backend-lint` job pins its tools; use the same versions locally or the
+results will differ:
+
+```bash
+python -m pip install "ruff==0.11.10" "black==26.5.1"
+ruff check services/
+black --check services/
+
+# mypy runs per service, inside that service's Poetry env
+cd services/auth-service && poetry install --with dev && \
+  poetry run mypy app --config-file pyproject.toml --warn-unused-configs
+```
 
 ## 3️⃣ With Coverage
 
@@ -166,7 +195,20 @@ COVERAGE_FLOOR=85 pytest tests --cov=app --cov-report=term-missing:skip-covered 
 | Contract / supply-chain contract | ✅ `tests/contract` — 84 tests across 12 files, all passing, blocking in the `backend-route-contract` job (see §2a) |
 | Supply-chain guard | ✅ `tests/test_supply_chain_guard.py` — 4 tests, blocking in the `supply-chain-guard` job |
 | E2E (browser) | ✅ Playwright — 122 tests / 10 files / 15 routes, blocking in the `frontend-e2e` job (see §5) |
-| Load tests | ⚠️ Locust harness exists at `load-tests/locustfile.py` and runs locally, but is **not** wired into CI |
+| Load tests | ⚠️ Locust harness exists at `load-tests/locustfile.py` and runs locally (see [`load-tests/README.md`](load-tests/README.md)), but is **not** wired into CI |
+
+## 🚫 Scripts that do not work
+
+Do not use these root scripts; they predate the current layout:
+
+- `run_tests.sh` and `run_all_tests.sh` hardcode `/home/phoenix/Desktop/wildframe`
+  and cannot run from any other clone. `run_tests.sh` also covers only 4
+  services and requires the compose stack for unit tests; `run_all_tests.sh`
+  looks for `services/search`, `services/billing`, etc. and `app/tests/`,
+  none of which exist.
+- `start_services.sh` hardcodes the same path (see `docs/QUICKSTART.md`).
+
+Use the per-service loop in §2 instead.
 
 ## 🚨 Troubleshooting
 
@@ -174,6 +216,8 @@ COVERAGE_FLOOR=85 pytest tests --cov=app --cov-report=term-missing:skip-covered 
 - **`ModuleNotFoundError: No module named 'app'`** — you're not in the service dir; `cd services/<svc>` first.
 - **`app.main` / `app.models` resolves to the wrong service** — running a combined sweep from the repo root; use the per-service loop above.
 - **Tests pass locally, fail in CI** — CI installs into a fresh service venv (`poetry install --with dev`); mirror with `poetry install` inside the service dir.
+- **Integration suite "passes" in seconds** — it skipped: the stack is not reachable. Use `scripts/test-integration.sh`, which fails instead.
+- **Probing a service by hand** — host ports `8000`–`8014` are HTTPS only (Caddy, self-signed dev cert): use `curl -k https://localhost:<port>/...`. Hit a real route, not just `/health`.
 
 ## 📊 Test Stats
 
@@ -229,4 +273,6 @@ Per-service coverage is enforced at an **85% floor** in CI (`COVERAGE_FLOOR`).
 
 ---
 
-**Last updated**: 2026-10-14 — all counts re-measured against `audit/fix-open-github-issues`
+**Last updated**: 2026-10-14 — all counts re-measured against `audit/fix-open-github-issues`.
+Commands re-checked against `.github/workflows/ci-cd.yml` and `scripts/` on
+2026-12-06 (counts not re-measured).

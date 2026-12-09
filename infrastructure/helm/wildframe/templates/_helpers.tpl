@@ -37,6 +37,20 @@ postgresql://wildframe:$(POSTGRES_PASSWORD)@{{ .Values.infra.postgresHost }}:{{ 
 {{- if empty (trim (default "" .Values.secrets.searchCursorSecretKey)) }}
 {{- fail "production requires secrets.searchCursorSecretKey set to the key name holding the search cursor secret inside secrets.existingSecret" }}
 {{- end }}
+{{- /* Without METRICS_TOKEN every service's /metrics guard rejects all
+       scrapes with 401 in production, so the cluster would silently have no
+       service metrics. */}}
+{{- if empty (trim (default "" .Values.secrets.metricsTokenKey)) }}
+{{- fail "production requires secrets.metricsTokenKey set to the key name holding the /metrics bearer token inside secrets.existingSecret" }}
+{{- end }}
+{{- /* billing-service's own settings validator rejects placeholder Stripe
+       credentials in production, so without these keys its pod crash-loops. */}}
+{{- if empty (trim (default "" .Values.secrets.stripeApiKeyKey)) }}
+{{- fail "production requires secrets.stripeApiKeyKey set to the key name holding the Stripe API key inside secrets.existingSecret" }}
+{{- end }}
+{{- if empty (trim (default "" .Values.secrets.stripeWebhookSecretKey)) }}
+{{- fail "production requires secrets.stripeWebhookSecretKey set to the key name holding the Stripe webhook secret inside secrets.existingSecret" }}
+{{- end }}
 {{- if empty .Values.secrets.existingSecret }}
 {{- fail "production requires secrets.existingSecret naming the Secret that holds runtime credentials" }}
 {{- end }}
