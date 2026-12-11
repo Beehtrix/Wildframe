@@ -23,8 +23,7 @@ from typing import Any
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import jwt
-from jose.exceptions import ExpiredSignatureError, JWTError
+import jwt
 
 # ---------------------------------------------------------------------------
 # Make ``wildframe_auth.verifier`` importable (no .pth entry for it).
@@ -36,6 +35,8 @@ if str(_AUTH_ROOT) not in sys.path:
 
 from wildframe_auth.verifier import (  # noqa: E402
     ALLOWED_ALGORITHMS,
+    ExpiredSignatureError,
+    JWTError,
     REQUIRED_CLAIMS,
     clear_jwks_cache,
     fetch_jwks,
@@ -114,7 +115,7 @@ def make_token(
 def _unsigned_token(claims: dict[str, Any], alg: str = "none") -> str:
     """Hand-build a JWS compact token with an unsigned body (alg=none / HS*).
 
-    python-jose refuses to *produce* these, which is exactly why the verifier
+    PyJWT refuses to *produce* these, which is exactly why the verifier
     must reject them itself.
     """
 
@@ -254,14 +255,14 @@ class TestVerifyTokenRejections:
 
     def test_wrong_audience_rejected(self, kp):
         token = make_token(kp, audience="someone-else")
-        with pytest.raises(Exception, match="audience"):
+        with pytest.raises(Exception, match="[Aa]udience"):
             verify_token(token, kp["jwks"], AUDIENCE, ISSUER)
 
     def test_wrong_audience_is_not_accepted_when_token_aud_is_a_list(self, kp):
         token = make_token(kp, audience=["wildframe-api", "other"])
         # audience= must still match one of the listed audiences.
         assert verify_token(token, kp["jwks"], AUDIENCE, ISSUER)["sub"] == "user-123"
-        with pytest.raises(Exception, match="audience"):
+        with pytest.raises(Exception, match="[Aa]udience"):
             verify_token(token, kp["jwks"], "third-party", ISSUER)
 
     def test_token_signed_by_a_different_key_is_rejected(self):
@@ -304,7 +305,7 @@ class TestVerifyTokenRejections:
             verify_token(token, kp["jwks"], AUDIENCE, ISSUER)
 
     def test_alg_none_rejected(self):
-        # python-jose refuses to *mint* alg=none, so the token is hand-built
+        # PyJWT refuses to *mint* alg=none, so the token is hand-built
         # the way an attacker would: header says "none", body unsigned.
         token = _unsigned_token({"iss": ISSUER, "aud": AUDIENCE, "sub": "u", "type": "access"})
         with pytest.raises(Exception, match="unsupported alg none"):
@@ -351,7 +352,7 @@ class TestVerifyTokenRejections:
 
     def test_missing_issuer_rejected(self, kp):
         token = make_token(kp, drop=("iss",))
-        with pytest.raises(Exception, match="[Ii]ssuer"):
+        with pytest.raises(JWTError, match="missing required claims: iss"):
             verify_token(token, kp["jwks"], AUDIENCE, ISSUER)
 
     def test_missing_audience_and_supplied_audience_is_accepted(self, kp):
@@ -836,3 +837,36 @@ class TestAlgorithmConfusion:
         header, body, sig = make_token(kp).split(".")
         with pytest.raises(JWTError):
             verify_token(f"{header}.{body}.{sig[:-8]}", kp["jwks"], AUDIENCE, ISSUER)
+
+
+class TestFutureIssuedAt:
+    """Behaviour change of the PyJWT migration (#1303): python-jose accepted a
+    token whose ``iat`` was an hour in the future; PyJWT rejects it once it is
+    beyond ``leeway``."""
+
+    def test_iat_an_hour_ahead_is_rejected(self, kp):
+        token = make_token(kp, overrides={"iat": int(time.time()) + 3600})
+        with pytest.raises(JWTError, match="not yet valid"):
+            verify_token(token, kp["jwks"], AUDIENCE, ISSUER)
+
+    def test_iat_inside_leeway_is_accepted(self, kp):
+        token = make_token(kp, overrides={"iat": int(time.time()) + 30})
+        assert verify_token(token, kp["jwks"], AUDIENCE, ISSUER, leeway=60)["sub"] == "user-123"
+
+
+class TestJwtErrorHierarchy:
+    def test_expired_is_a_jwt_error(self):
+        assert issubclass(ExpiredSignatureError, JWTError)
+
+    def test_a_library_error_never_escapes_untranslated(self, kp):
+        import jwt as library
+
+        for token in (
+            "not-a-jwt",
+            make_token(kp, audience="someone-else"),
+            make_token(kp, overrides={"nbf": int(time.time()) + 3600}),
+            make_token(kp, lifetime=-10_000),
+        ):
+            with pytest.raises(JWTError) as exc:
+                verify_token(token, kp["jwks"], AUDIENCE, ISSUER, leeway=0)
+            assert not isinstance(exc.value, library.PyJWTError)

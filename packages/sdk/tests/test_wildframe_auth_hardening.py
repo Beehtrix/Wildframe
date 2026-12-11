@@ -35,7 +35,7 @@ from typing import Any
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import JWTError, jwt
+import jwt
 
 # ---------------------------------------------------------------------------
 # Make ``wildframe_auth.verifier`` importable (no .pth entry for it).
@@ -49,6 +49,7 @@ import wildframe_auth.verifier as mod  # noqa: E402
 from wildframe_auth import (  # noqa: E402
     InvalidJWKSError,
     JWKSUnavailableError,
+    JWTError,
     UnknownKidError,
     verify_token_with_jwks,
 )

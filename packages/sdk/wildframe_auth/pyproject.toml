@@ -17,7 +17,7 @@ packages = [{include = "wildframe_auth"}]
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.16"
-python-jose = {extras = ["cryptography"], version = "^3.3.0"}
+pyjwt = {extras = ["crypto"], version = ">=2.14.0,<3.0.0"}
 # Floor is 49.0.0, not the old ^42.0.0 (<43), which pinned every dependent service
 # to a cryptography with three open advisories: CVE-2026-26007 (subgroup
 # validation, fixed 46.0.5), CVE-2026-69249 (duplicate self-signed intermediate,

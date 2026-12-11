@@ -3,13 +3,22 @@ import time
 import logging
 from typing import Any
 
-from jose import JWTError, jwt
-from jose.exceptions import ExpiredSignatureError
+import jwt as pyjwt
 
 # ``JWTError`` and ``ExpiredSignatureError`` are the public exception types of
 # this package (re-exported from ``wildframe_auth``). Services must import them
-# from here, never from the JWT library underneath, so the library can be
-# replaced without touching every service (issue #1303).
+# from here, never from the JWT library underneath (issue #1303). PyJWT raises
+# its own hierarchy; every PyJWT error is translated into this one so that a
+# caller's single ``except JWTError`` still catches every verification failure
+# and a bad token can never surface as a 500.
+
+
+class JWTError(Exception):
+    """A token could not be verified."""
+
+
+class ExpiredSignatureError(JWTError):
+    """The token's ``exp`` is in the past (beyond leeway)."""
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +94,14 @@ def get_jwk_for_kid(jwks: dict, kid: str) -> dict | None:
     return None
 
 
+def _public_key_for(jwk: dict) -> Any:
+    """The public key object for an RSA JWK, or JWTError when it is unusable."""
+    try:
+        return pyjwt.PyJWK(jwk).key
+    except Exception as exc:  # PyJWKError, ValueError, KeyError on malformed members
+        raise JWTError(f"unusable jwk: {exc}") from exc
+
+
 def verify_token(
     token: str,
     jwks: dict,
@@ -94,8 +111,8 @@ def verify_token(
     expected_type: str = "access",
 ) -> dict[str, Any]:
     try:
-        header = jwt.get_unverified_header(token)
-    except JWTError as e:
+        header = pyjwt.get_unverified_header(token)
+    except pyjwt.PyJWTError as e:
         raise JWTError(f"invalid header: {e}") from e
     alg = header.get("alg")
     kid = header.get("kid")
@@ -108,19 +125,28 @@ def verify_token(
         raise UnknownKidError(f"unknown kid {kid}", kid)
     if jwk.get("alg") and jwk["alg"] not in ALLOWED_ALGORITHMS:
         raise JWTError(f"jwk alg not allowed {jwk['alg']}")
+    key = _public_key_for(jwk)
     try:
-        payload = jwt.decode(
+        payload = pyjwt.decode(
             token,
-            jwk,
+            key,
             algorithms=list(ALLOWED_ALGORITHMS),
             audience=audience,
             issuer=issuer,
-            options={"leeway": leeway},
+            leeway=leeway,
+            # Presence of exp/iat/aud/iss/sub/type is enforced below with one
+            # message; PyJWT still validates each one that is present, and
+            # rejects an ``iat`` in the future (beyond leeway).
+            options={"verify_signature": True},
         )
-    except ExpiredSignatureError:
-        raise
-    except JWTError:
-        raise
+    except pyjwt.ExpiredSignatureError as exc:
+        raise ExpiredSignatureError(str(exc)) from exc
+    except pyjwt.MissingRequiredClaimError as exc:
+        # PyJWT insists on ``aud``/``iss`` when they are being checked; report it
+        # with the same message as the REQUIRED_CLAIMS check below.
+        raise JWTError(f"missing required claims: {exc.claim}") from exc
+    except pyjwt.PyJWTError as exc:
+        raise JWTError(str(exc)) from exc
     missing = REQUIRED_CLAIMS.difference(payload)
     if missing:
         raise JWTError(f"missing required claims: {', '.join(sorted(missing))}")
