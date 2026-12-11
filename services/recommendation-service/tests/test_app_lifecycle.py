@@ -288,7 +288,7 @@ class TestReady:
             "status": "ready",
             "service": "recommendation",
             "version": settings.SERVICE_VERSION,
-            "checks": {"database": "ok", "redis": "ok"},
+            "checks": {"database": "ok", "schema": "ok", "redis": "ok"},
         }
         redis_client.ping.assert_awaited()
         redis_client.close.assert_awaited()
@@ -323,7 +323,7 @@ class TestReady:
         assert response.status_code == 503
         body = response.json()
         assert body["status"] == "not_ready"
-        assert body["checks"] == {"database": "ok", "redis": "down"}
+        assert body["checks"] == {"database": "ok", "schema": "ok", "redis": "down"}
 
     def test_ping_failure_degrades_the_probe(self, build_app, monkeypatch):
         build, _db, _redis = build_app
@@ -1755,3 +1755,14 @@ class _FailingIntegrityScope:
 
 def _integrity_error() -> IntegrityError:
     return IntegrityError("INSERT INTO user_preferences", {}, Exception("duplicate key"))
+
+
+@pytest.fixture(autouse=True)
+def _schema_present(monkeypatch):
+    """/ready also checks the schema; these tests are about the other dependencies.
+
+    The schema check itself is covered by tests/test_ready_schema.py.
+    """
+    from unittest.mock import AsyncMock as _AsyncMock
+
+    monkeypatch.setattr("app.main.schema_ready", _AsyncMock(return_value=True))

@@ -223,7 +223,7 @@ class TestHealthEndpoints:
         assert body["status"] == "ready"
         assert body["service"] == "admin-service"
         assert body["version"] == settings.SERVICE_VERSION
-        assert body["checks"] == {"database": "ok", "redis": "ok"}
+        assert body["checks"] == {"database": "ok", "schema": "ok", "redis": "ok"}
 
     async def test_ready_is_503_when_the_database_is_down(self, stub_db, monkeypatch):
         _, healthy = stub_db
@@ -246,7 +246,7 @@ class TestHealthEndpoints:
             resp = await client.get("/ready")
         assert resp.status_code == 503
         body = resp.json()
-        assert body["checks"] == {"database": "ok", "redis": "down"}
+        assert body["checks"] == {"database": "ok", "schema": "ok", "redis": "down"}
         assert body["status"] == "not_ready"
 
     async def test_ready_skips_redis_when_no_url_is_configured(self, stub_db, monkeypatch):
@@ -255,7 +255,7 @@ class TestHealthEndpoints:
         async with _client(app) as client:
             resp = await client.get("/ready")
         assert resp.status_code == 200
-        assert resp.json()["checks"] == {"database": "ok"}
+        assert resp.json()["checks"] == {"database": "ok", "schema": "ok"}
 
     async def test_ready_treats_an_unreachable_redis_as_down(self, stub_db, monkeypatch):
         monkeypatch.setattr(settings, "REDIS_URL", "redis://stub:6379/0")
@@ -463,3 +463,14 @@ class TestOpaqueExceptionHandler:
             resp = await client.post("/api/v1/admin/alerts", json={})
         assert resp.status_code == 401
         assert resp.json()["detail"] == "Missing or invalid Authorization header"
+
+
+@pytest.fixture(autouse=True)
+def _schema_present(monkeypatch):
+    """/ready also checks the schema; these tests are about the other dependencies.
+
+    The schema check itself is covered by tests/test_ready_schema.py.
+    """
+    from unittest.mock import AsyncMock as _AsyncMock
+
+    monkeypatch.setattr("app.main.schema_ready", _AsyncMock(return_value=True))

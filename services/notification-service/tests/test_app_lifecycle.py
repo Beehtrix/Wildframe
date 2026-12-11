@@ -267,7 +267,7 @@ def test_ready_is_200_when_db_and_redis_are_up(client):
     body = response.json()
     assert body["status"] == "ready"
     assert body["service"] == "notification"
-    assert body["checks"] == {"database": "ok", "redis": "ok"}
+    assert body["checks"] == {"database": "ok", "schema": "ok", "redis": "ok"}
 
 
 def test_ready_is_503_when_the_db_is_down(client):
@@ -631,3 +631,14 @@ async def test_a_chunked_body_under_the_cap_reaches_the_route():
 
     # Not 413: it reached the route and failed authentication instead.
     assert response.status_code != 413
+
+
+@pytest.fixture(autouse=True)
+def _schema_present(monkeypatch):
+    """/ready also checks the schema; these tests are about the other dependencies.
+
+    The schema check itself is covered by tests/test_ready_schema.py.
+    """
+    from unittest.mock import AsyncMock as _AsyncMock
+
+    monkeypatch.setattr("app.main.schema_ready", _AsyncMock(return_value=True))

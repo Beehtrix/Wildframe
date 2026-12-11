@@ -23,6 +23,10 @@ from app.api.webhook_routes import router as webhook_router
 from app.core.database import DatabaseManager
 from app.core.logging import setup_logging
 from app.core.settings import settings
+from wildframe_observability.schema import schema_ready
+
+#: Table the service always creates; /ready reports "missing" when it is absent.
+SCHEMA_SENTINEL_TABLES = ["subscriptions"]
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +158,13 @@ def create_app() -> FastAPI:
         checks["database"] = "ok" if db_ok else "down"
         if not db_ok:
             overall = "not_ready"
+
+        # A reachable database with no schema (failed bootstrap) is not ready (SELECT 1 passes on an empty DB).
+        if db_ok:
+            schema_ok = await schema_ready(DatabaseManager.engine, SCHEMA_SENTINEL_TABLES)
+            checks["schema"] = "ok" if schema_ok else "missing"
+            if not schema_ok:
+                overall = "not_ready"
 
         redis_url = settings.REDIS_URL
         if redis_url is None:

@@ -197,7 +197,7 @@ async def test_ready_is_ok_when_database_and_redis_are_up():
         "status": "ready",
         "service": "uploads",
         "version": settings.SERVICE_VERSION,
-        "checks": {"database": "ok", "redis": "ok"},
+        "checks": {"database": "ok", "schema": "ok", "redis": "ok"},
     }
     assert redis_client.closed is True, "the probe client is closed again"
 
@@ -233,7 +233,7 @@ async def test_ready_is_503_when_redis_is_unreachable():
         async with _client(app) as client:
             response = await client.get("/ready")
     assert response.status_code == 503
-    assert response.json()["checks"] == {"database": "ok", "redis": "down"}
+    assert response.json()["checks"] == {"database": "ok", "schema": "ok", "redis": "down"}
     assert "Redis readiness check failed" in log_error.call_args.args[0]
 
 
@@ -741,3 +741,14 @@ async def test_background_workers_survive_a_transient_failure():
         with pytest.raises(asyncio.CancelledError):
             await task
     assert log_exception.call_count >= 2, "the loop kept retrying after each failure"
+
+
+@pytest.fixture(autouse=True)
+def _schema_present(monkeypatch):
+    """/ready also checks the schema; these tests are about the other dependencies.
+
+    The schema check itself is covered by tests/test_ready_schema.py.
+    """
+    from unittest.mock import AsyncMock as _AsyncMock
+
+    monkeypatch.setattr("app.main.schema_ready", _AsyncMock(return_value=True))

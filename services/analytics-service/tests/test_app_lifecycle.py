@@ -288,7 +288,7 @@ def test_ready_reports_200_when_db_and_redis_are_up(make_client, monkeypatch):
     assert body["status"] == "ready"
     assert body["service"] == "analytics"
     assert body["version"] == settings.SERVICE_VERSION
-    assert body["checks"] == {"database": "ok", "redis": "ok"}
+    assert body["checks"] == {"database": "ok", "schema": "ok", "redis": "ok"}
     assert redis_client.closed == 1
 
 
@@ -768,3 +768,14 @@ def test_request_id_is_propagated_into_the_response(make_client):
 def test_content_client_error_type_is_importable():
     """The lifespan teardown target module exposes its error type."""
     assert issubclass(ContentServiceUnavailableError, Exception)
+
+
+@pytest.fixture(autouse=True)
+def _schema_present(monkeypatch):
+    """/ready also checks the schema; these tests are about the other dependencies.
+
+    The schema check itself is covered by tests/test_ready_schema.py.
+    """
+    from unittest.mock import AsyncMock as _AsyncMock
+
+    monkeypatch.setattr("app.main.schema_ready", _AsyncMock(return_value=True))

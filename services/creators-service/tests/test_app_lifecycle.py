@@ -221,7 +221,7 @@ class TestReadinessEndpoint:
             "status": "ready",
             "service": "creators",
             "version": settings.SERVICE_VERSION,
-            "checks": {"database": "ok", "redis": "ok"},
+            "checks": {"database": "ok", "schema": "ok", "redis": "ok"},
         }
         redis_ok.close.assert_awaited_once()
 
@@ -584,3 +584,14 @@ class TestLifespan:
             assert db_stub["health_check"] == 1
 
         assert db_stub["close"] == 1
+
+
+@pytest.fixture(autouse=True)
+def _schema_present(monkeypatch):
+    """/ready also checks the schema; these tests are about the other dependencies.
+
+    The schema check itself is covered by tests/test_ready_schema.py.
+    """
+    from unittest.mock import AsyncMock as _AsyncMock
+
+    monkeypatch.setattr("app.main.schema_ready", _AsyncMock(return_value=True))

@@ -10,6 +10,10 @@ from wildframe_observability.wire import wire_observability
 from app.api.routes.admin import router as admin_router
 from app.core.database import DatabaseManager
 from app.core.settings import settings
+from wildframe_observability.schema import schema_ready
+
+#: Table the service always creates; /ready reports "missing" when it is absent.
+SCHEMA_SENTINEL_TABLES = ["processors"]
 
 logger = logging.getLogger(__name__)
 
@@ -181,6 +185,13 @@ def create_app() -> FastAPI:
         checks["database"] = "ok" if db_healthy else "down"
         if not db_healthy:
             overall = "not_ready"
+
+        # A reachable database with no schema (failed bootstrap) is not ready (SELECT 1 passes on an empty DB).
+        if db_healthy:
+            schema_ok = await schema_ready(DatabaseManager.engine, SCHEMA_SENTINEL_TABLES)
+            checks["schema"] = "ok" if schema_ok else "missing"
+            if not schema_ok:
+                overall = "not_ready"
 
         if settings.REDIS_URL:
             try:
