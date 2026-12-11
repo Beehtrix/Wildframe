@@ -48,6 +48,7 @@ async def test_valid_rs256_via_jwks():
         "sub": uid,
         "user_id": uid,
         "type": "access",
+        "av": 0,
         "aud": settings.JWT_AUDIENCE,
         "iss": settings.JWT_ISSUER,
         "exp": datetime.now(UTC) + timedelta(minutes=5),
@@ -164,6 +165,7 @@ async def test_rotation_overlap():
         "sub": uid,
         "user_id": uid,
         "type": "access",
+        "av": 0,
         "aud": settings.JWT_AUDIENCE,
         "iss": settings.JWT_ISSUER,
         "exp": datetime.now(UTC) + timedelta(minutes=5),
@@ -259,11 +261,18 @@ def _signed(claims: dict, kid: str = "k1", alg: str = "RS256") -> str:
 
 
 def _access_claims(**overrides) -> dict:
+    # exp, iat and av are required by the shared verifier (REQUIRED_CLAIMS and the
+    # auth-version rule for access tokens); the old claim set omitted them, which
+    # is exactly the gap tests/test_jwks_required_claims.py now pins shut.
+    now = datetime.now(UTC)
     claims = {
         "sub": str(uuid4()),
         "type": "access",
         "aud": settings.JWT_AUDIENCE,
         "iss": settings.JWT_ISSUER,
+        "av": 0,
+        "iat": now,
+        "exp": now + timedelta(minutes=5),
     }
     claims.update(overrides)
     return claims

@@ -81,6 +81,11 @@ def _get_signing_key() -> str:
     return get_private_key_pem()
 
 
+#: Present on every token auth-service mints. The subject is checked separately
+#: because email-verification tokens carry ``user_id`` but no ``sub``.
+REQUIRED_TOKEN_CLAIMS = ("exp", "iat", "iss", "aud", "type")
+
+
 def _verify_via_jwks(token: str, token_type: str) -> dict:
     from app.security.jwks import get_jwk_for_kid
 
@@ -105,6 +110,16 @@ def _verify_via_jwks(token: str, token_type: str) -> dict:
         audience=settings.JWT_AUDIENCE,
         options={"leeway": settings.JWT_LEEWAY_SECONDS},
     )
+    # python-jose validates exp/iat/aud/iss only when the claim is *present*, so a
+    # correctly signed token that omits them would be honoured (never expires, no
+    # audience restriction). Every token this service issues carries all of
+    # these, so absence is always tampering or a foreign signer. Checked here
+    # rather than via jose options so the rule survives a library swap.
+    missing = sorted(c for c in REQUIRED_TOKEN_CLAIMS if c not in payload)
+    if not (payload.get("sub") or payload.get("user_id")):
+        missing.append("sub")
+    if missing:
+        raise JWTError(f"missing required claims: {', '.join(missing)}")
     if payload.get("type") != token_type:
         raise JWTError(f"Invalid token type: expected {token_type}")
     return payload
