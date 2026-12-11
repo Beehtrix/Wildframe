@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   listUsers: vi.fn(),
   moderateUser: vi.fn(),
+  requestStepUp: vi.fn(),
   listFlags: vi.fn(),
   resolveFlag: vi.fn(),
   listAlerts: vi.fn(),
@@ -41,6 +42,8 @@ import {
   useCreateAlert,
   useFlags,
   useModerateUser,
+  useRequestStepUp,
+  adminErrorMessage,
   useResolveFlag,
   useSetConfig,
   useUsers,
@@ -171,7 +174,7 @@ describe('useModerateUser', () => {
     await waitFor(() => expect(result.current.users.isSuccess).toBe(true));
     await result.current.moderate.mutateAsync({ user_id: 'u1', status: 'banned', reason: 'fraud' });
 
-    expect(api.moderateUser).toHaveBeenCalledWith('u1', 'banned', 'fraud');
+    expect(api.moderateUser).toHaveBeenCalledWith('u1', 'banned', 'fraud', undefined);
     // The moderation table must reflect the new status without a manual reload.
     await waitFor(() => expect(api.listUsers).toHaveBeenCalledTimes(2));
   });
@@ -263,7 +266,7 @@ describe('useFlags and useResolveFlag', () => {
 
     await result.current.resolve.mutateAsync({ content_id: 'c1', status: 'removed' });
 
-    expect(api.resolveFlag).toHaveBeenCalledWith('c1', 'removed');
+    expect(api.resolveFlag).toHaveBeenCalledWith('c1', 'removed', undefined);
     await waitFor(() => expect(api.listFlags).toHaveBeenCalledTimes(2));
   });
 
@@ -404,5 +407,46 @@ describe('useAuditLogs', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(detailOf(result.current.error)).toBe('audit index rebuilding');
+  });
+});
+
+describe('useRequestStepUp', () => {
+  it('leaves no password or MFA code in the mutation cache', async () => {
+    api.requestStepUp.mockResolvedValue('step-token');
+    const { result } = mount(() => useRequestStepUp());
+
+    const token = await result.current.mutateAsync({ password: 'pw-secret-123', mfa_code: '654321' });
+
+    expect(token).toBe('step-token');
+    expect(api.requestStepUp).toHaveBeenCalledWith('pw-secret-123', '654321');
+    const cached = JSON.stringify(
+      queryClient
+        .getMutationCache()
+        .getAll()
+        .map((m) => m.state),
+    );
+    expect(cached).not.toContain('pw-secret-123');
+    expect(cached).not.toContain('654321');
+  });
+});
+
+describe('adminErrorMessage', () => {
+  it('returns a string detail unchanged', () => {
+    expect(adminErrorMessage({ response: { data: { detail: 'Invalid password' } } }, 'x')).toBe(
+      'Invalid password',
+    );
+  });
+
+  it('turns a FastAPI 422 detail array into a string', () => {
+    const e = {
+      response: {
+        data: {
+          detail: [{ type: 'string_too_short', loc: ['body', 'mfa_code'], msg: 'String should have at least 6 characters' }],
+        },
+      },
+    };
+    const msg = adminErrorMessage(e, 'x');
+    expect(typeof msg).toBe('string');
+    expect(msg).toBe('String should have at least 6 characters');
   });
 });

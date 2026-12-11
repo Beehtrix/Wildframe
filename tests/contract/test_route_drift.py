@@ -93,6 +93,9 @@ KNOWN_FRONTEND_ONLY_PATHS: set[tuple[str, str]] = {
     ("auth", "/auth/api/v1/auth/mfa/login-verify"),
     ("auth", "/auth/api/v1/auth/refresh"),
     ("auth", "/auth/api/v1/auth/register"),
+    # served by auth-service (POST /auth/step-up, mounted at /api/v1 via api_router);
+    # the static mount parser cannot resolve that alias.
+    ("auth", "/auth/api/v1/auth/step-up"),
     # content service (TODO: implement content endpoints)
     ("content", "/content/api/v1/content"),
     ("content", "/content/api/v1/content/{}"),

@@ -1184,6 +1184,9 @@ services:
       # file Prometheus reads via bearer_token_file.
       METRICS_TOKEN: ${METRICS_TOKEN:-wildframe-metrics-dev}
       DATABASE_URL: postgresql+asyncpg://wildframe:wildframe_dev_password@postgres:5432/moderation_db
+      # In-network container port is always 8000 (AGENTS.md section 16); the
+      # settings.py default of :8003 is the host-style port and does not resolve.
+      CONTENT_SERVICE_URL: http://content-service:8000
       CORS_ALLOWED_ORIGINS: '["http://localhost:3000","https://localhost:3000","http://192.168.1.14:3000","https://192.168.1.14:3000"]'
       REDIS_URL: redis://redis:6379/12
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -1298,6 +1301,75 @@ services:
     - ../packages/sdk/wildframe_auth/wildframe_auth:/app/wildframe_auth
     command: uvicorn app.main:app --host 0.0.0.0 --reload
     healthcheck: *backend-healthcheck
+    networks:
+    - wildframe-network
+  # ---------------------------------------------------------------------------
+  # E2E stand-ins (compose profile "e2e"). Not started by a plain `up`.
+  # No real accounts or keys: stripe-mock answers the Stripe API with canned
+  # data, Mailpit catches SMTP, MinIO is an S3-compatible store.
+  # Wire the services to them with the overlay file docker-compose.e2e.yml:
+  #   docker compose -f docker-compose.dev.yml -f docker-compose.e2e.yml --profile e2e up -d
+  # Host ports are bound to loopback and overridable (E2E_*_PORT).
+  # ---------------------------------------------------------------------------
+  stripe-mock:
+    profiles:
+    - e2e
+    image: stripe/stripe-mock:v0.197.0
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:${E2E_STRIPE_MOCK_PORT:-12111}:12111
+    healthcheck:
+      # /v1/* needs an Authorization header; any bearer value is accepted.
+      test:
+      - CMD-SHELL
+      - "wget -q -O /dev/null --header 'Authorization: Bearer sk_test_e2e' http://127.0.0.1:12111/v1/customers"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+    - wildframe-network
+  mailpit:
+    profiles:
+    - e2e
+    image: axllent/mailpit:v1.21.8
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:${E2E_MAILPIT_SMTP_PORT:-1025}:1025
+    - 127.0.0.1:${E2E_MAILPIT_HTTP_PORT:-8025}:8025
+    healthcheck:
+      test:
+      - CMD
+      - /mailpit
+      - readyz
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+    - wildframe-network
+  minio:
+    profiles:
+    - e2e
+    # Official minio/minio is not published on Docker Hub (quay.io only), so
+    # this pins the Bitnami legacy build of the same server. Dev-only.
+    image: bitnamilegacy/minio:2025.7.23
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${E2E_MINIO_ROOT_USER:-wildframe-e2e}
+      MINIO_ROOT_PASSWORD: ${E2E_MINIO_ROOT_PASSWORD:-wildframe-e2e-secret}
+      # Created at startup so uploads-service finds its bucket.
+      MINIO_DEFAULT_BUCKETS: ${E2E_S3_BUCKET:-wildframe-uploads}
+    ports:
+    - 127.0.0.1:${E2E_MINIO_API_PORT:-9000}:9000
+    - 127.0.0.1:${E2E_MINIO_CONSOLE_PORT:-9001}:9001
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://127.0.0.1:9000/minio/health/ready
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks:
     - wildframe-network
   postgres-exporter:
