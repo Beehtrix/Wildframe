@@ -1,4 +1,5 @@
 from wildframe_auth.verifier import (
+    ExpiredSignatureError,
     InvalidJWKSError,
     JWKSUnavailableError,
     JWTError,
@@ -9,6 +10,7 @@ from wildframe_auth.verifier import (
 )
 
 __all__ = [
+    "ExpiredSignatureError",
     "InvalidJWKSError",
     "JWKSUnavailableError",
     "JWTError",

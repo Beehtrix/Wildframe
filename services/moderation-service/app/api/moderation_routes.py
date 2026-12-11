@@ -15,7 +15,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException
-from jose import JWTError
+from wildframe_auth import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from wildframe_auth import JWKSUnavailableError, verify_token_with_jwks
 

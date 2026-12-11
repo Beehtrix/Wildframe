@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from fastapi import HTTPException, Request
-from jose import JWTError
+from wildframe_auth import JWTError
 from wildframe_auth import JWKSUnavailableError, verify_token_with_jwks
 from wildframe_observability.logging import correlation_id_var
 

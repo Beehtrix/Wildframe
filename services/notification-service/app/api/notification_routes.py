@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from jose import JWTError
+from wildframe_auth import JWTError
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession

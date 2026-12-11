@@ -746,3 +746,93 @@ class TestClearJwksCache:
         import wildframe_auth.verifier as mod
 
         assert mod._jwks_cache == {}
+
+
+# ---------------------------------------------------------------------------
+# Algorithm-confusion matrix (issue #1303).
+#
+# These are the tests that must stay green through the python-jose -> PyJWT
+# migration. Tokens are signed by hand with ``hmac`` so they do not depend on
+# either JWT library being willing to produce an attacker's token.
+# ---------------------------------------------------------------------------
+
+
+def _public_key_bytes(kp: dict[str, Any], *, der: bool) -> bytes:
+    from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicNumbers
+
+    jwk = kp["jwk"]
+    numbers = RSAPublicNumbers(
+        int.from_bytes(base64.urlsafe_b64decode(jwk["e"] + "=="), "big"),
+        int.from_bytes(base64.urlsafe_b64decode(jwk["n"] + "=="), "big"),
+    )
+    key = numbers.public_key()
+    if der:
+        return key.public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+    return key.public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+
+
+def _hmac_token(kp: dict[str, Any], secret: bytes, alg: str = "HS256") -> str:
+    import hashlib
+    import hmac
+
+    def seg(obj: dict[str, Any]) -> str:
+        return base64.urlsafe_b64encode(json.dumps(obj).encode()).rstrip(b"=").decode()
+
+    now = int(time.time())
+    signing_input = (
+        seg({"alg": alg, "typ": "JWT", "kid": kp["jwk"]["kid"]})
+        + "."
+        + seg(
+            {
+                "iss": ISSUER,
+                "aud": AUDIENCE,
+                "sub": "attacker",
+                "av": 1,
+                "type": "access",
+                "iat": now,
+                "exp": now + 300,
+            }
+        )
+    )
+    digest = {"HS256": hashlib.sha256, "HS384": hashlib.sha384, "HS512": hashlib.sha512}[alg]
+    sig = hmac.new(secret, signing_input.encode(), digest).digest()
+    return signing_input + "." + base64.urlsafe_b64encode(sig).rstrip(b"=").decode()
+
+
+class TestAlgorithmConfusion:
+    @pytest.mark.parametrize("der", [False, True], ids=["public-pem", "public-der"])
+    @pytest.mark.parametrize("alg", ["HS256", "HS384", "HS512"])
+    def test_hmac_token_keyed_with_the_public_key_is_rejected(self, kp, alg, der):
+        token = _hmac_token(kp, _public_key_bytes(kp, der=der), alg)
+        with pytest.raises(JWTError, match=f"unsupported alg {alg}"):
+            verify_token(token, kp["jwks"], AUDIENCE, ISSUER)
+
+    @pytest.mark.parametrize("alg", ["none", "None", "NONE", "nOnE", ""])
+    def test_every_spelling_of_alg_none_is_rejected(self, kp, alg):
+        token = _unsigned_token(
+            {"iss": ISSUER, "aud": AUDIENCE, "sub": "u", "type": "access"}, alg=alg
+        )
+        with pytest.raises(JWTError):
+            verify_token(token, kp["jwks"], AUDIENCE, ISSUER)
+
+    @pytest.mark.parametrize("alg", ["ES256", "PS256", "RS384", "RS512", "EdDSA"])
+    def test_other_asymmetric_algorithms_are_rejected(self, kp, alg):
+        token = _unsigned_token(
+            {"iss": ISSUER, "aud": AUDIENCE, "sub": "u", "type": "access"}, alg=alg
+        )
+        with pytest.raises(JWTError, match="unsupported alg"):
+            verify_token(token, kp["jwks"], AUDIENCE, ISSUER)
+
+    def test_a_jwks_entry_advertising_hs256_is_not_a_signing_key(self, kp):
+        hostile = dict(kp["jwk"], alg="HS256")
+        with pytest.raises(JWTError, match="jwk alg not allowed"):
+            verify_token(make_token(kp), {"keys": [hostile]}, AUDIENCE, ISSUER)
+
+    def test_a_truncated_signature_is_rejected(self, kp):
+        header, body, sig = make_token(kp).split(".")
+        with pytest.raises(JWTError):
+            verify_token(f"{header}.{body}.{sig[:-8]}", kp["jwks"], AUDIENCE, ISSUER)

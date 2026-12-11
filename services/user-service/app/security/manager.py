@@ -7,7 +7,7 @@ import hashlib
 import logging
 
 import bcrypt
-from jose.exceptions import ExpiredSignatureError, JWTError
+from wildframe_auth import ExpiredSignatureError, JWTError
 from wildframe_auth import JWKSUnavailableError, verify_token_with_jwks
 
 from app.core.settings import settings

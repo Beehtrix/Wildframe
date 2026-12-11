@@ -6,7 +6,7 @@ from typing import Annotated
 import redis.asyncio as redis
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
-from jose import JWTError
+from wildframe_auth import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db

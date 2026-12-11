@@ -8,8 +8,8 @@ from uuid import UUID
 
 import bcrypt
 from app.core.settings import settings
-from jose import JWTError, jwt
-from jose.exceptions import ExpiredSignatureError
+from jose import jwt
+from wildframe_auth import ExpiredSignatureError, JWTError
 
 from app.models import User
 

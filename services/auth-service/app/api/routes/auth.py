@@ -9,7 +9,7 @@ from typing import Annotated
 from uuid import UUID
 
 import pyotp
-from jose.exceptions import JWTError
+from wildframe_auth import JWTError
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError

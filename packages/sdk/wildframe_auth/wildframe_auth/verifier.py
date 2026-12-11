@@ -6,6 +6,11 @@ from typing import Any
 from jose import JWTError, jwt
 from jose.exceptions import ExpiredSignatureError
 
+# ``JWTError`` and ``ExpiredSignatureError`` are the public exception types of
+# this package (re-exported from ``wildframe_auth``). Services must import them
+# from here, never from the JWT library underneath, so the library can be
+# replaced without touching every service (issue #1303).
+
 logger = logging.getLogger(__name__)
 
 ALLOWED_ALGORITHMS = {"RS256"}

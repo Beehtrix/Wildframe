@@ -7,7 +7,7 @@ from typing import Annotated
 from uuid import UUID
 
 import httpx
-from jose import JWTError
+from wildframe_auth import JWTError
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
