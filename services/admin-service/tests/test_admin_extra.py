@@ -81,8 +81,11 @@ class TestModerateUserIdempotency:
         # code makes re-publishing mandatory even though no new row is written.
         svc, _, publisher = service
         await svc.moderate_user("u-1", "suspended", None, "admin-1", "10.0.0.1")
+        assert publisher.sent == []  # the request path never publishes
+        await svc.drain_outbox()
         assert len(publisher.sent) == 1
         await svc.moderate_user("u-1", "suspended", None, "admin-1", "10.0.0.1")
+        await svc.drain_outbox()
         assert len(publisher.sent) == 2
         # Same user, same status, and the same moderated_at (the row was not
         # rewritten), so both deliveries carry the same idempotency key.
@@ -94,6 +97,9 @@ class TestModerateUserIdempotency:
         svc, _, publisher = service
         await svc.moderate_user("u-1", "suspended", None, "admin-1", "10.0.0.1")
         await svc.moderate_user("u-1", "banned", "fraud", "admin-1", "10.0.0.1")
+        # Only the head of the user's key is released per drain.
+        await svc.drain_outbox()
+        await svc.drain_outbox()
         assert [e.payload["status"] for e in publisher.sent] == ["suspended", "banned"]
 
     async def test_changing_the_status_writes_a_new_audit_row(self, service):
@@ -117,6 +123,7 @@ class TestModerateUserIdempotency:
     async def test_republish_failure_no_longer_loses_the_event(self, service):
         svc, session, _ = service
         await svc.moderate_user("u-1", "suspended", None, "admin-1", "10.0.0.1")
+        await svc.drain_outbox()
 
         class Boom:
             async def publish(self, _event):
@@ -124,6 +131,7 @@ class TestModerateUserIdempotency:
 
         events_mod._publisher = Boom()
         await svc.moderate_user("u-1", "suspended", None, "admin-1", "10.0.0.1")
+        await svc.drain_outbox()
 
         pending = (
             (await session.execute(select(OutboxEvent).where(OutboxEvent.status == "pending")))
@@ -150,6 +158,7 @@ class TestModerateUserIdempotency:
         events_mod._publisher = Boom()
         await svc.moderate_user("u-1", "banned", None, "admin-1", "10.0.0.1")
         assert (await svc.get_user_moderation_history("u-1"))["status"] == "banned"
+        await svc.drain_outbox()
 
         pending = (
             (await session.execute(select(OutboxEvent).where(OutboxEvent.status == "pending")))

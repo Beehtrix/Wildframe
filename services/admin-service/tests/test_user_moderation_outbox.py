@@ -72,6 +72,7 @@ async def test_moderation_survives_a_broker_outage(service):
     history = await svc.get_user_moderation_history("u-1")
     assert history is not None
     assert history["status"] == "suspended"
+    await svc.drain_outbox()
     assert publisher.attempts >= 1, "the outage was never exercised"
 
 
@@ -146,49 +147,104 @@ async def test_a_failed_delivery_stays_pending_for_the_next_attempt(service, mon
     assert row.status == "dispatched"
 
 
-async def test_pending_releases_only_the_oldest_event_for_each_partition(service):
-    svc, session, _ = service
+async def _add(session, key, status, created_at):
     from app.models.admin import OutboxEvent
 
+    row = OutboxEvent(
+        topic="user.moderated",
+        event_key=key,
+        payload={"user_id": key, "status": status},
+        status="pending",
+        created_at=created_at,
+    )
+    session.add(row)
+    return row
+
+
+TTL = timedelta(seconds=60)
+
+
+async def test_claim_releases_only_the_oldest_event_for_each_partition(service):
+    svc, session, _ = service
     now = datetime.now(UTC)
-    first_user_event = OutboxEvent(
-        topic="user.moderated",
-        event_key="moderated:u-1",
-        payload={"user_id": "u-1", "status": "suspended"},
-        status="pending",
-        created_at=now,
-    )
-    later_user_event = OutboxEvent(
-        topic="user.moderated",
-        event_key="moderated:u-1",
-        payload={"user_id": "u-1", "status": "active"},
-        status="pending",
-        created_at=now + timedelta(seconds=1),
-    )
-    other_user_event = OutboxEvent(
-        topic="user.moderated",
-        event_key="moderated:u-2",
-        payload={"user_id": "u-2", "status": "banned"},
-        status="pending",
-        created_at=now,
-    )
-    session.add_all([first_user_event, later_user_event, other_user_event])
+    first = await _add(session, "moderated:u-1", "suspended", now)
+    later = await _add(session, "moderated:u-1", "active", now + timedelta(seconds=1))
+    other = await _add(session, "moderated:u-2", "banned", now)
     await session.commit()
 
-    pending = await svc.outbox_repo.pending(10)
-    assert {event.id for event in pending} == {
-        first_user_event.id,
-        other_user_event.id,
-    }
-
-    # A failed first event remains pending and must continue blocking the
-    # later event on that user's partition, without blocking other users.
+    claimed = await svc.outbox_repo.claim_pending("drain-a", 10, TTL)
+    assert {e.id for e in claimed} == {first.id, other.id}
     await session.commit()
-    pending_again = await svc.outbox_repo.pending(10)
-    assert first_user_event.id in {event.id for event in pending_again}
-    assert later_user_event.id not in {event.id for event in pending_again}
 
-    first_user_event.status = "dispatched"
+    # A failed first event stays pending and keeps blocking the later one.
+    await svc.outbox_repo.release_claim(first.id, "drain-a", error="x", max_attempts=5)
+    claimed_again = await svc.outbox_repo.claim_pending("drain-b", 10, TTL)
+    assert {e.id for e in claimed_again} == {first.id}
+
+    assert await svc.outbox_repo.mark_dispatched(first.id, "drain-b")
+    claimed_after = await svc.outbox_repo.claim_pending("drain-c", 10, TTL)
+    assert {e.id for e in claimed_after} == {later.id}
+
+
+async def test_a_claimed_row_is_not_claimable_until_the_claim_expires(service):
+    svc, session, _ = service
+    row = await _add(session, "moderated:u-1", "suspended", datetime.now(UTC))
     await session.commit()
-    pending_after_dispatch = await svc.outbox_repo.pending(10)
-    assert later_user_event.id in {event.id for event in pending_after_dispatch}
+
+    assert [e.id for e in await svc.outbox_repo.claim_pending("drain-a", 10, TTL)] == [row.id]
+    await session.commit()
+    assert await svc.outbox_repo.claim_pending("drain-b", 10, TTL) == []
+
+    # A crashed drain: its claim is older than the TTL, so another drain takes over,
+    # and the stale holder can no longer settle the row.
+    assert [e.id for e in await svc.outbox_repo.claim_pending("drain-b", 10, timedelta(0))] == [
+        row.id
+    ]
+    assert not await svc.outbox_repo.mark_dispatched(row.id, "drain-a")
+    assert await svc.outbox_repo.mark_dispatched(row.id, "drain-b")
+
+
+async def test_the_request_path_never_publishes(service):
+    svc, session, publisher = service
+    await _moderate(svc)
+    assert publisher.attempts == 0, "moderate_user drained the outbox inline"
+
+
+async def test_publish_runs_with_no_transaction_open(service, monkeypatch):
+    svc, session, _ = service
+    await _moderate(svc)
+    seen = []
+
+    class Probe:
+        async def publish(self, _event):
+            seen.append(session.in_transaction())
+
+    monkeypatch.setattr(events_mod, "_publisher", Probe())
+    assert await svc.drain_outbox() == 1
+    assert seen == [False], "the broker was called inside an open DB transaction"
+
+
+async def test_an_always_failing_event_is_retired_and_stops_blocking_its_user(service, monkeypatch):
+    from app.core.settings import settings
+    from app.models.admin import OutboxEvent
+
+    svc, session, publisher = service
+    await _moderate(svc, "suspended")
+    await _moderate(svc, "banned")  # later event for the same user
+
+    for _ in range(settings.OUTBOX_MAX_ATTEMPTS):
+        await svc.drain_outbox()
+    first, second = (
+        (await session.execute(select(OutboxEvent).order_by(OutboxEvent.id))).scalars().all()
+    )
+    await session.refresh(first)
+    assert (first.status, first.attempts) == ("failed", settings.OUTBOX_MAX_ATTEMPTS)
+    assert "broker unreachable" in (first.last_error or "")
+    assert second.status == "pending"
+
+    recovered = InMemoryEventPublisher()
+    monkeypatch.setattr(events_mod, "_publisher", recovered)
+    assert await svc.drain_outbox() == 1
+    assert [e.payload["status"] for e in recovered.sent] == ["banned"]
+    # The retired event is not retried.
+    assert await svc.drain_outbox() == 0

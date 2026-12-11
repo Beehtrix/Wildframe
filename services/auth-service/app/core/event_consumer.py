@@ -65,11 +65,31 @@ def _parse_moderation(raw: bytes) -> tuple[str, str]:
     return user_id, status
 
 
-async def _apply_with_retry(session_factory, user_id: str, status: str) -> None:
+def _parse_moderated_at(raw: bytes) -> datetime | None:
+    """The event's ``moderated_at`` as an aware datetime, or None when absent/invalid.
+
+    Called only after :func:`_parse_moderation` accepted the message. An event
+    without a usable timestamp is applied unconditionally (no ordering info).
+    """
+    event = json.loads(raw.decode("utf-8"))
+    payload = event.get("payload", event)
+    value = payload.get("moderated_at")
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+async def _apply_with_retry(
+    session_factory, user_id: str, status: str, moderated_at: datetime | None = None
+) -> None:
     """Apply the decision, retrying up to APPLY_MAX_ATTEMPTS; re-raise on exhaustion."""
     for attempt in range(1, APPLY_MAX_ATTEMPTS + 1):
         try:
-            await _apply_moderation(session_factory, user_id, status)
+            await _apply_moderation(session_factory, user_id, status, moderated_at)
             return
         except Exception:
             if attempt == APPLY_MAX_ATTEMPTS:
@@ -83,14 +103,46 @@ async def _apply_with_retry(session_factory, user_id: str, status: str) -> None:
             await asyncio.sleep(APPLY_RETRY_BACKOFF_SECONDS * 2 ** (attempt - 1))
 
 
-async def _apply_moderation(session_factory, user_id: str, status: str) -> None:
-    """Set users.is_active according to the moderation status."""
-    from sqlalchemy import update
+async def _apply_moderation(
+    session_factory, user_id: str, status: str, moderated_at: datetime | None = None
+) -> bool:
+    """Set users.is_active according to the moderation status.
 
-    from app.models import User
+    Last-write-wins: with ``moderated_at`` given, an event older than the newest
+    one already applied for this user is ignored (returns False). Redelivery of
+    the same instant is applied again, which is idempotent.
+    """
+    from sqlalchemy import select, update
+
+    from app.models import User, UserModerationState
 
     active = status == "active"
     async with session_factory() as session:
+        if moderated_at is not None:
+            state = (
+                await session.execute(
+                    select(UserModerationState)
+                    .where(UserModerationState.user_id == user_id)
+                    .with_for_update()
+                )
+            ).scalar_one_or_none()
+            if state is None:
+                session.add(UserModerationState(user_id=user_id, moderated_at=moderated_at))
+            else:
+                stored = state.moderated_at
+                if stored.tzinfo is None:  # SQLite drops tzinfo
+                    stored = stored.replace(tzinfo=UTC)
+                if moderated_at < stored:
+                    logger.info(
+                        "stale user.moderated ignored: user=%s status=%s event=%s stored=%s",
+                        user_id,
+                        status,
+                        moderated_at.isoformat(),
+                        stored.isoformat(),
+                    )
+                    await session.rollback()
+                    return False
+                state.moderated_at = moderated_at
         result = await session.execute(
             update(User).where(User.id == user_id).values(is_active=active)
         )
@@ -98,6 +150,7 @@ async def _apply_moderation(session_factory, user_id: str, status: str) -> None:
         logger.info(
             "moderation applied: user=%s status=%s rows=%d", user_id, status, result.rowcount
         )
+        return True
 
 
 def _kafka_consumer_options() -> dict:
@@ -169,7 +222,9 @@ async def run_user_moderation_consumer(session_factory) -> None:
                 continue
 
             try:
-                await _apply_with_retry(session_factory, user_id, status)
+                await _apply_with_retry(
+                    session_factory, user_id, status, _parse_moderated_at(msg.value)
+                )
             except Exception:
                 # Do NOT commit and do NOT continue: committing a later
                 # offset would skip this unapplied decision. Stopping leaves

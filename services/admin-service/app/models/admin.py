@@ -154,7 +154,8 @@ class OutboxEvent(Base):
     ``moderate_user`` used to commit the moderation row and then publish; a
     broker failure between the two left admin_db and auth_db disagreeing.
     Rows move from ``pending`` to ``dispatched`` when the publisher accepts
-    them, and pending rows are retried by the drain worker.
+    them, and pending rows are retried by the drain worker. After
+    ``OUTBOX_MAX_ATTEMPTS`` failed publishes a row becomes ``failed``.
     """
 
     __tablename__ = "outbox_events"
@@ -171,6 +172,14 @@ class OutboxEvent(Base):
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Drain claim (#1145 pattern): which drain holds the row and since when. A
+    # claim older than OUTBOX_CLAIM_TTL_SECONDS (a crashed drain) is reclaimable.
+    claimed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Failed publishes so far. At OUTBOX_MAX_ATTEMPTS the row becomes ``failed``
+    # (no longer pending, so it stops blocking that key's later events).
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     __table_args__ = (Index("idx_outbox_status_created", "status", "created_at"),)
 

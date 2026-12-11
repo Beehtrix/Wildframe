@@ -287,7 +287,23 @@ class LoginAudit(Base, BaseModel):
     )
 
 
+class UserModerationState(Base):
+    """Newest ``user.moderated`` decision applied to a user (#1054).
+
+    Events are published in outbox order, which is not strictly commit order,
+    so the consumer applies last-write-wins on the event's ``moderated_at``
+    and ignores an event older than the one stored here. A separate table
+    (not a ``users`` column) keeps the schema change additive.
+    """
+
+    __tablename__ = "user_moderation_state"
+
+    user_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    moderated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 __all__: Sequence[str] = (
+    "UserModerationState",
     "Base",
     "BaseModel",
     "User",

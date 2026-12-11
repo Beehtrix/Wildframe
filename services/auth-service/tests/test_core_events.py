@@ -399,6 +399,51 @@ class TestApplyModeration:
         await test_session.refresh(user)
         assert user.is_active is False
 
+    async def test_an_older_event_does_not_overwrite_a_newer_decision(
+        self, test_session, uuid_str_binds
+    ):
+        # Outbox order is not commit order, so a stale "suspended" can arrive
+        # after the "active" that superseded it (last-write-wins, #1054).
+        from datetime import UTC, datetime, timedelta
+
+        from app.models import User
+        from app.security import PasswordManager
+
+        user = User(
+            email="mod-lww@example.com",
+            password_hash=PasswordManager.hash_password("Secret1234!"),
+            is_active=True,
+        )
+        test_session.add(user)
+        await test_session.commit()
+        factory = _make_factory(uuid_str_binds)
+        t0 = datetime(2026, 1, 1, tzinfo=UTC)
+
+        assert await event_consumer._apply_moderation(factory, str(user.id), "banned", t0)
+        await test_session.refresh(user)
+        assert user.is_active is False
+        assert await event_consumer._apply_moderation(
+            factory, str(user.id), "active", t0 + timedelta(seconds=5)
+        )
+        await test_session.refresh(user)
+        assert user.is_active is True
+
+        # The stale ban is ignored; redelivery of the newest instant still applies.
+        assert not await event_consumer._apply_moderation(
+            factory, str(user.id), "banned", t0 + timedelta(seconds=1)
+        )
+        await test_session.refresh(user)
+        assert user.is_active is True
+        assert await event_consumer._apply_moderation(
+            factory, str(user.id), "active", t0 + timedelta(seconds=5)
+        )
+
+    def test_moderated_at_is_parsed_from_the_envelope(self):
+        raw = json.dumps({"payload": {"moderated_at": "2026-01-01T00:00:00+00:00"}}).encode()
+        assert event_consumer._parse_moderated_at(raw).isoformat() == "2026-01-01T00:00:00+00:00"
+        assert event_consumer._parse_moderated_at(b'{"payload": {}}') is None
+        assert event_consumer._parse_moderated_at(b'{"payload": {"moderated_at": "nope"}}') is None
+
     async def test_unknown_user_matches_zero_rows_without_raising(
         self, test_session, uuid_str_binds
     ):

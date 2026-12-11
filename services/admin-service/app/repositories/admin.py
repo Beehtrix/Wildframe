@@ -1,6 +1,6 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, desc, or_, select
+from sqlalchemy import and_, case, desc, or_, select, update
 from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -357,10 +357,22 @@ class OutboxRepository:
         await self.db.flush()
         return event
 
-    async def pending(self, limit: int) -> list[OutboxEvent]:
-        # A Kafka key determines a partition. Only release the oldest pending
-        # event for each (topic, key), otherwise a newer event could overtake
-        # an older one when another worker has it locked or a publish fails.
+    async def claim_pending(
+        self, claimed_by: str, limit: int, claim_ttl: timedelta
+    ) -> list[OutboxEvent]:
+        """Claim up to ``limit`` publishable rows for ``claimed_by`` (#1145 pattern).
+
+        One ``UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)
+        RETURNING`` stamps ``claimed_by``/``claimed_at`` on rows that are
+        unclaimed or whose claim is older than ``claim_ttl``. The caller must
+        commit right away: the claim, not a held row lock, keeps other drains
+        off the rows while they publish with no transaction open.
+
+        A Kafka key determines a partition, so only the oldest pending event
+        for each (topic, key) is released; a newer event never overtakes an
+        older one that is claimed elsewhere or awaiting retry. ``failed`` rows
+        are not pending, so they do not block their key.
+        """
         earlier = aliased(OutboxEvent)
         same_partition = and_(
             earlier.topic == OutboxEvent.topic,
@@ -377,27 +389,78 @@ class OutboxRepository:
             ),
         )
         has_earlier_pending = (
-            select(earlier.id)
-            .where(
-                earlier.status == "pending",
-                same_partition,
-                precedes,
-            )
-            .exists()
+            select(earlier.id).where(earlier.status == "pending", same_partition, precedes).exists()
         )
-        result = await self.db.execute(
-            select(OutboxEvent)
+        now = datetime.now(UTC)
+        claimable = (
+            select(OutboxEvent.id)
             .where(
                 OutboxEvent.status == "pending",
+                or_(OutboxEvent.claimed_at.is_(None), OutboxEvent.claimed_at < now - claim_ttl),
                 ~has_earlier_pending,
             )
             .order_by(OutboxEvent.created_at, OutboxEvent.id)
             .limit(limit)
             .with_for_update(skip_locked=True)
         )
-        return list(result.scalars().all())
+        result = await self.db.execute(
+            update(OutboxEvent)
+            .where(OutboxEvent.id.in_(claimable))
+            .values(claimed_by=claimed_by, claimed_at=now)
+            .returning(OutboxEvent),
+            execution_options={"synchronize_session": False, "populate_existing": True},
+        )
+        # RETURNING carries no order; restore the FIFO the subquery picked by.
+        return sorted(result.scalars().all(), key=lambda row: (row.created_at, row.id))
 
-    async def mark_dispatched(self, event: OutboxEvent) -> None:
-        event.status = "dispatched"
-        event.dispatched_at = datetime.now(UTC)
-        await self.db.flush()
+    async def mark_dispatched(self, event_id: int, claimed_by: str) -> bool:
+        """Retire a row this drain still holds the claim on."""
+        result = await self.db.execute(
+            update(OutboxEvent)
+            .where(
+                OutboxEvent.id == event_id,
+                OutboxEvent.claimed_by == claimed_by,
+                OutboxEvent.status == "pending",
+            )
+            .values(status="dispatched", dispatched_at=datetime.now(UTC))
+            .returning(OutboxEvent.id)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def release_claim(
+        self, event_id: int, claimed_by: str, *, error: str | None, max_attempts: int
+    ) -> bool:
+        """Hand a row this drain failed to publish back, counting the failure.
+
+        The row is claimable again at once. At ``max_attempts`` failures it
+        becomes ``failed`` instead. Returns True when it just became failed.
+        """
+        result = await self.db.execute(
+            update(OutboxEvent)
+            .where(
+                OutboxEvent.id == event_id,
+                OutboxEvent.claimed_by == claimed_by,
+                OutboxEvent.status == "pending",
+            )
+            .values(
+                attempts=OutboxEvent.attempts + 1,
+                last_error=(error or "")[:500] or None,
+                claimed_by=None,
+                claimed_at=None,
+                status=case((OutboxEvent.attempts + 1 >= max_attempts, "failed"), else_="pending"),
+            )
+            .returning(OutboxEvent.status)
+        )
+        return result.scalar_one_or_none() == "failed"
+
+    async def release_unattempted(self, event_id: int, claimed_by: str) -> None:
+        """Drop a claim without counting a failure (the drain ran out of time)."""
+        await self.db.execute(
+            update(OutboxEvent)
+            .where(
+                OutboxEvent.id == event_id,
+                OutboxEvent.claimed_by == claimed_by,
+                OutboxEvent.status == "pending",
+            )
+            .values(claimed_by=None, claimed_at=None)
+        )
