@@ -2,23 +2,15 @@ import time
 from typing import Any, cast
 
 import httpx
-from jose import JWTError, jwt
+from wildframe_auth.verifier import ALLOWED_ALGORITHMS as ALLOWED_ALG
+from wildframe_auth.verifier import get_jwk_for_kid as _get_jwk_for_kid
+from wildframe_auth.verifier import verify_token as sdk_verify_token
 
 from app.core.settings import settings
 
 _jwks_cache: dict | None = None
 _jwks_expiry: float = 0
 _jwks_url_cached: str | None = None
-
-ALLOWED_ALG = {"RS256"}
-
-
-def _get_jwk_for_kid(jwks: dict, kid: str) -> dict | None:
-    for k in jwks.get("keys", []):
-        if k.get("kid") == kid:
-            return cast(dict, k)
-    return None
-
 
 def verify_with_jwks(
     token: str,
@@ -28,35 +20,24 @@ def verify_with_jwks(
     leeway: int | None = None,
     expected_type: str = "access",
 ) -> dict[str, Any]:
-    try:
-        header = jwt.get_unverified_header(token)
-    except JWTError as e:
-        raise JWTError(f"invalid header: {e}") from e
-    alg = header.get("alg")
-    kid = header.get("kid")
-    if alg not in ALLOWED_ALG:
-        raise JWTError(f"unsupported alg {alg}")
-    if not kid:
-        raise JWTError("missing kid")
-    jwk = _get_jwk_for_kid(jwks, kid)
-    if jwk is None:
-        raise JWTError(f"unknown kid {kid}")
-    if jwk.get("alg") and jwk["alg"] not in ALLOWED_ALG:
-        raise JWTError("jwk alg not allowed")
-    aud = audience or settings.JWT_AUDIENCE
-    iss = issuer or settings.JWT_ISSUER
-    lev = leeway if leeway is not None else settings.JWT_LEEWAY_SECONDS
-    payload = jwt.decode(
+    """Verify ``token`` against ``jwks`` using the shared SDK verifier.
+
+    This used to be a private copy of the SDK's verification logic that treated
+    ``exp``, ``iat`` and ``aud`` as optional (python-jose only checks a claim
+    that is present), so a correctly signed token without them was accepted by
+    the service that moves money. Delegating means billing gets exactly the SDK
+    rules: RS256 only, ``kid`` required, ``REQUIRED_CLAIMS`` (exp, iat, iss, aud,
+    sub, type) enforced, token type checked, and ``av`` required on access
+    tokens.
+    """
+    return sdk_verify_token(
         token,
-        jwk,
-        algorithms=list(ALLOWED_ALG),
-        audience=aud,
-        issuer=iss,
-        options={"leeway": lev},
+        jwks,
+        audience=audience or settings.JWT_AUDIENCE,
+        issuer=issuer or settings.JWT_ISSUER,
+        leeway=leeway if leeway is not None else settings.JWT_LEEWAY_SECONDS,
+        expected_type=expected_type,
     )
-    if payload.get("type") != expected_type:
-        raise JWTError(f"invalid type expected {expected_type}")
-    return payload
 
 
 async def fetch_jwks(url: str | None = None) -> dict:

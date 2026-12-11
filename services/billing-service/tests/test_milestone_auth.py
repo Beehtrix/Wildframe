@@ -112,7 +112,9 @@ async def test_route_rejects_a_non_integer_auth_version_claim(auth_version):
     client = _introspection_client({"auth_version": auth_version})
     resp = await _post_milestones(token, client)
     assert resp.status_code == 401
-    assert resp.json()["detail"] == "Invalid token payload"
+    # The shared verifier now rejects a non-integer `av` itself (before the
+    # introspection round-trip), so the detail is the verifier's generic one.
+    assert resp.json()["detail"] == "Invalid token"
 
 
 @pytest.mark.asyncio
