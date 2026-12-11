@@ -168,11 +168,24 @@ class RedisDeduplicationStore(DeduplicationStore):
         redis_client: Any = None,
         redis_url: Optional[str] = None,
         key_prefix: str = "wf:dedup",
+        socket_timeout: float = 2.0,
+        socket_connect_timeout: float = 2.0,
     ) -> None:
         if redis_client is None:
             from redis.asyncio import Redis
 
-            redis_client = Redis.from_url(redis_url) if redis_url else Redis()
+            redis_client = (
+                Redis.from_url(
+                    redis_url,
+                    socket_timeout=socket_timeout,
+                    socket_connect_timeout=socket_connect_timeout,
+                )
+                if redis_url
+                else Redis(
+                    socket_timeout=socket_timeout,
+                    socket_connect_timeout=socket_connect_timeout,
+                )
+            )
         self._redis = redis_client
         self._key_prefix = key_prefix
 

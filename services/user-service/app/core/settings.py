@@ -39,6 +39,9 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
     DEBUG: bool = False
     DATABASE_URL: str | None = None
     REDIS_URL: str | None = None
+    # Bound every Redis round trip so a hung Redis cannot hang requests or /ready.
+    REDIS_SOCKET_TIMEOUT: float = 2.0
+    REDIS_SOCKET_CONNECT_TIMEOUT: float = 2.0
     KAFKA_BOOTSTRAP_SERVERS: str | None = None
     KAFKA_CONSUMER_GROUP: str = "user-service"
     AUTH_SERVICE_URL: str = "http://auth-service:8000"

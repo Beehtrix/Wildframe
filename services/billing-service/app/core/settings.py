@@ -34,6 +34,9 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
     ENVIRONMENT: str = "development"
     DATABASE_URL: str | None = None
     REDIS_URL: str | None = None
+    # Bound every Redis round trip so a hung Redis cannot hang requests or /ready.
+    REDIS_SOCKET_TIMEOUT: float = 2.0
+    REDIS_SOCKET_CONNECT_TIMEOUT: float = 2.0
     JWT_AUDIENCE: str = "wildframe-api"
     JWT_ISSUER: str = "wildframe-auth"
     JWT_ALGORITHM: str = "RS256"

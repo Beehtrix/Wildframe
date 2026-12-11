@@ -64,6 +64,9 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
     DATABASE_POOL_SIZE: int = 5
     DATABASE_MAX_OVERFLOW: int = 5
     REDIS_URL: str | None = None
+    # Bound every Redis round trip so a hung Redis cannot hang requests or /ready.
+    REDIS_SOCKET_TIMEOUT: float = 2.0
+    REDIS_SOCKET_CONNECT_TIMEOUT: float = 2.0
     EVENT_PUBLISHER: str = "memory"
     KAFKA_BOOTSTRAP_SERVERS: str | None = None
     ELASTICSEARCH_URL: str = "http://elasticsearch:9200"

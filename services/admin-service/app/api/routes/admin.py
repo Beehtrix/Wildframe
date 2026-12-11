@@ -157,7 +157,12 @@ async def _consume_stepup_jti(jti: str, exp: int | float | None) -> bool:
                 return True
             _stepup_jti_seen.add(jti)
             return False
-    client = redis.from_url(settings.REDIS_URL, decode_responses=True)
+    client = redis.from_url(
+        settings.REDIS_URL,
+        decode_responses=True,
+        socket_timeout=settings.REDIS_SOCKET_TIMEOUT,
+        socket_connect_timeout=settings.REDIS_SOCKET_CONNECT_TIMEOUT,
+    )
     ttl = 300
     if isinstance(exp, (int, float)):
         ttl = max(1, int(exp - datetime.now(UTC).timestamp()))

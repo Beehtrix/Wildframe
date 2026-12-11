@@ -163,7 +163,11 @@ def create_app() -> FastAPI:
         else:
             redis_client = None
             try:
-                redis_client = await redis.from_url(redis_url)
+                redis_client = await redis.from_url(
+                    redis_url,
+                    socket_timeout=settings.REDIS_SOCKET_TIMEOUT,
+                    socket_connect_timeout=settings.REDIS_SOCKET_CONNECT_TIMEOUT,
+                )
                 await asyncio.wait_for(redis_client.ping(), timeout=2.0)
                 checks["redis"] = "ok"
             except Exception as e:  # noqa: BLE001

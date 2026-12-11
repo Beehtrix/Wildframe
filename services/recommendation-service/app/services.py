@@ -35,6 +35,8 @@ async def get_redis_client() -> redis_async.Redis | None:
                 redis_url,
                 encoding="utf-8",
                 decode_responses=True,
+                socket_timeout=settings.REDIS_SOCKET_TIMEOUT,
+                socket_connect_timeout=settings.REDIS_SOCKET_CONNECT_TIMEOUT,
             )
             # Verify connection
             await _redis_client.ping()

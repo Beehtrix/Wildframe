@@ -36,6 +36,9 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
     JWT_AUDIENCE: str = "wildframe-api"
     JWT_EXPIRATION_MINUTES: int = 15
     REDIS_URL: str | None = None
+    # Bound every Redis round trip so a hung Redis cannot hang requests or /ready.
+    REDIS_SOCKET_TIMEOUT: float = 2.0
+    REDIS_SOCKET_CONNECT_TIMEOUT: float = 2.0
     LOG_LEVEL: str = "INFO"
     SERVER_HOST: str = "0.0.0.0"
     SERVER_PORT: int = 8000

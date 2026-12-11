@@ -39,6 +39,9 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
     SERVER_PORT: int = 8006
     DATABASE_URL: str | None = None
     REDIS_URL: str | None = None
+    # Bound every Redis round trip so a hung Redis cannot hang requests or /ready.
+    REDIS_SOCKET_TIMEOUT: float = 2.0
+    REDIS_SOCKET_CONNECT_TIMEOUT: float = 2.0
     # Legacy compatibility field; JWT verification uses RS256/JWKS and never reads this secret.
     JWT_SECRET_KEY: str | None = None
     JWT_ALGORITHM: str = "RS256"

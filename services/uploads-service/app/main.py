@@ -219,7 +219,11 @@ def create_app() -> FastAPI:
             overall = "not_ready"
         else:
             try:
-                redis_client = await redis.from_url(redis_url)
+                redis_client = await redis.from_url(
+                    redis_url,
+                    socket_timeout=settings.REDIS_SOCKET_TIMEOUT,
+                    socket_connect_timeout=settings.REDIS_SOCKET_CONNECT_TIMEOUT,
+                )
                 await asyncio.wait_for(redis_client.ping(), timeout=2.0)
                 await redis_client.close()
                 checks["redis"] = "ok"

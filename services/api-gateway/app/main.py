@@ -55,7 +55,11 @@ async def lifespan(app: FastAPI):
     redis_url = settings.REDIS_URL
     if not redis_url:
         raise RuntimeError("REDIS_URL is not configured")
-    redis_client = await redis.from_url(redis_url)
+    redis_client = await redis.from_url(
+        redis_url,
+        socket_timeout=settings.REDIS_SOCKET_TIMEOUT,
+        socket_connect_timeout=settings.REDIS_SOCKET_CONNECT_TIMEOUT,
+    )
     app.state.redis_client = redis_client
     rate_limiter = RateLimiter(redis_client)
 
