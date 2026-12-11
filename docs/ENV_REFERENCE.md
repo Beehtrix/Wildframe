@@ -32,7 +32,7 @@ Services: [admin-service](#admin-service), [analytics-service](#analytics-servic
 
 ## admin-service
 
-Source: `services/admin-service/app/core/settings.py` (30 settings, case-sensitive).
+Source: `services/admin-service/app/core/settings.py` (32 settings, case-sensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -45,6 +45,8 @@ Source: `services/admin-service/app/core/settings.py` (30 settings, case-sensiti
 | `SERVER_PORT` | `int` | `8006` | no | - |
 | `DATABASE_URL` | `str \| None` | `None` | yes | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `JWT_SECRET_KEY` | `str \| None` | `None` | no | Legacy compatibility field; JWT verification uses RS256/JWKS and never reads this secret. |
 | `JWT_ALGORITHM` | `str` | `'RS256'` | no | - |
 | `JWT_JWKS_URL` | `str` | `'http://auth-service:8000/.well-known/jwks.json'` | no | - |
@@ -69,7 +71,7 @@ Source: `services/admin-service/app/core/settings.py` (30 settings, case-sensiti
 
 ## analytics-service
 
-Source: `services/analytics-service/app/core/settings.py` (32 settings, case-insensitive).
+Source: `services/analytics-service/app/core/settings.py` (34 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -85,6 +87,8 @@ Source: `services/analytics-service/app/core/settings.py` (32 settings, case-ins
 | `DATABASE_POOL_SIZE` | `int` | `5` | no | - |
 | `DATABASE_MAX_OVERFLOW` | `int` | `5` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `CONTENT_SERVICE_URL` | `str` | `'http://content-service:8003'` | no | - |
 | `CONTENT_SERVICE_TIMEOUT_SECONDS` | `float` | `3.0` | no | - |
 | `CONTENT_SERVICE_MAX_CONNECTIONS` | `int` | `10` | no | - |
@@ -108,7 +112,7 @@ Source: `services/analytics-service/app/core/settings.py` (32 settings, case-ins
 
 ## api-gateway
 
-Source: `services/api-gateway/app/core/settings.py` (66 settings, case-insensitive).
+Source: `services/api-gateway/app/core/settings.py` (68 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -122,6 +126,8 @@ Source: `services/api-gateway/app/core/settings.py` (66 settings, case-insensiti
 | `JWT_AUDIENCE` | `str` | `'wildframe-api'` | no | - |
 | `JWT_EXPIRATION_MINUTES` | `int` | `15` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `LOG_LEVEL` | `str` | `'INFO'` | no | - |
 | `SERVER_HOST` | `str` | `'0.0.0.0'` | no | - |
 | `SERVER_PORT` | `int` | `8000` | no | - |
@@ -181,7 +187,7 @@ Source: `services/api-gateway/app/core/settings.py` (66 settings, case-insensiti
 
 ## auth-service
 
-Source: `services/auth-service/app/core/settings.py` (83 settings, case-sensitive).
+Source: `services/auth-service/app/core/settings.py` (85 settings, case-sensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -193,6 +199,8 @@ Source: `services/auth-service/app/core/settings.py` (83 settings, case-sensitiv
 | `DATABASE_POOL_SIZE` | `int` | `5` | no | - |
 | `DATABASE_MAX_OVERFLOW` | `int` | `5` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `REDIS_TIMEOUT` | `int` | `5` | no | - |
 | `JWT_SECRET_KEY` | `str \| None` | `None` | no | - |
 | `JWT_ALGORITHM` | `str` | `'RS256'` | no | - |
@@ -271,7 +279,7 @@ Source: `services/auth-service/app/core/settings.py` (83 settings, case-sensitiv
 
 ## billing-service
 
-Source: `services/billing-service/app/core/settings.py` (44 settings, case-insensitive).
+Source: `services/billing-service/app/core/settings.py` (47 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -280,6 +288,8 @@ Source: `services/billing-service/app/core/settings.py` (44 settings, case-insen
 | `ENVIRONMENT` | `str` | `'development'` | no | - |
 | `DATABASE_URL` | `str \| None` | `None` | yes | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `JWT_AUDIENCE` | `str` | `'wildframe-api'` | no | - |
 | `JWT_ISSUER` | `str` | `'wildframe-auth'` | no | - |
 | `JWT_ALGORITHM` | `str` | `'RS256'` | no | - |
@@ -304,6 +314,7 @@ Source: `services/billing-service/app/core/settings.py` (44 settings, case-insen
 | `MILESTONE_TRANCHE_PERCENTAGES` | `list[Decimal]` | `[Decimal('10.00'), Decimal('20.00'), Decimal('30.00'), Decimal('40.00')]` | no | - |
 | `DEFAULT_CURRENCY` | `str` | `'USD'` | no | - |
 | `STRIPE_API_KEY` | `str` | `<required>` | yes | - |
+| `STRIPE_API_BASE` | `str \| None` | `None` | no | Optional Stripe API base URL. None (the default) means the real Stripe. Set it to point the SDK at a local stand-in such as stripe-mock (http://stripe-mock:12111) in the compose ``e2e`` profile. |
 | `STRIPE_WEBHOOK_SECRET` | `str` | `<required>` | yes | - |
 | `STRIPE_SVOD_PRICE_ID` | `str` | `'price_default_svod'` | no | - |
 | `STRIPE_SUCCESS_URL` | `str` | `'https://wildframe.com/billing/success'` | no | - |
@@ -322,7 +333,7 @@ Source: `services/billing-service/app/core/settings.py` (44 settings, case-insen
 
 ## content-service
 
-Source: `services/content-service/app/core/settings.py` (33 settings, case-sensitive).
+Source: `services/content-service/app/core/settings.py` (35 settings, case-sensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -333,6 +344,8 @@ Source: `services/content-service/app/core/settings.py` (33 settings, case-sensi
 | `DEBUG` | `bool` | `False` | no | - |
 | `DATABASE_URL` | `str \| None` | `None` | yes | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `JWT_SECRET_KEY` | `str \| None` | `None` | yes | - |
 | `JWT_ALGORITHM` | `str` | `'RS256'` | no | - |
 | `JWT_JWKS_URL` | `str` | `'http://auth-service:8000/.well-known/jwks.json'` | no | - |
@@ -362,7 +375,7 @@ Source: `services/content-service/app/core/settings.py` (33 settings, case-sensi
 
 ## creators-service
 
-Source: `services/creators-service/app/core/settings.py` (27 settings, case-insensitive).
+Source: `services/creators-service/app/core/settings.py` (29 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -379,6 +392,8 @@ Source: `services/creators-service/app/core/settings.py` (27 settings, case-inse
 | `DATABASE_POOL_SIZE` | `int` | `5` | no | - |
 | `DATABASE_MAX_OVERFLOW` | `int` | `5` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `LOG_LEVEL` | `str` | `'INFO'` | no | - |
 | `CORS_ALLOWED_ORIGINS` | `list[str]` | `['http://localhost:3000', 'https://localhost:3000']` | no | - |
 | `CORS_ALLOW_CREDENTIALS` | `bool` | `True` | no | - |
@@ -396,7 +411,7 @@ Source: `services/creators-service/app/core/settings.py` (27 settings, case-inse
 
 ## media-pipeline
 
-Source: `services/media-pipeline/app/core/settings.py` (52 settings, case-insensitive).
+Source: `services/media-pipeline/app/core/settings.py` (54 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -411,6 +426,8 @@ Source: `services/media-pipeline/app/core/settings.py` (52 settings, case-insens
 | `JWT_ISSUER` | `str` | `'wildframe-auth'` | no | - |
 | `JWT_EXPIRATION_MINUTES` | `int` | `15` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `LOG_LEVEL` | `str` | `'INFO'` | no | - |
 | `CORS_ALLOWED_ORIGINS` | `list[str]` | `['http://localhost:3000', 'https://localhost:3000']` | no | - |
 | `CORS_ALLOW_CREDENTIALS` | `bool` | `True` | no | - |
@@ -455,7 +472,7 @@ Source: `services/media-pipeline/app/core/settings.py` (52 settings, case-insens
 
 ## moderation-service
 
-Source: `services/moderation-service/app/core/settings.py` (39 settings, case-insensitive).
+Source: `services/moderation-service/app/core/settings.py` (41 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -472,6 +489,8 @@ Source: `services/moderation-service/app/core/settings.py` (39 settings, case-in
 | `JWT_ISSUER` | `str` | `'wildframe-auth'` | no | - |
 | `AUTH_SERVICE_URL` | `str` | `'http://auth-service:8000'` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | Redis |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `CONTENT_SERVICE_URL` | `str` | `'http://content-service:8003'` | no | content-service is the authority for who owns a piece of content. Strikes are issued against that resolved identity, never a request-body field. Set to http://content-service:8003 inside the docker network. |
 | `CONTENT_SERVICE_TIMEOUT_SECONDS` | `float` | `3.0` | no | - |
 | `CONTENT_SERVICE_MAX_CONNECTIONS` | `int` | `10` | no | - |
@@ -501,7 +520,7 @@ Source: `services/moderation-service/app/core/settings.py` (39 settings, case-in
 
 ## notification-service
 
-Source: `services/notification-service/app/core/settings.py` (38 settings, case-insensitive).
+Source: `services/notification-service/app/core/settings.py` (40 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -517,6 +536,8 @@ Source: `services/notification-service/app/core/settings.py` (38 settings, case-
 | `DATABASE_POOL_SIZE` | `int` | `5` | no | - |
 | `DATABASE_MAX_OVERFLOW` | `int` | `5` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `LOG_LEVEL` | `str` | `'INFO'` | no | - |
 | `SMTP_HOST` | `str` | `''` | no | - |
 | `SMTP_PORT` | `int` | `587` | no | - |
@@ -546,7 +567,7 @@ Source: `services/notification-service/app/core/settings.py` (38 settings, case-
 
 ## recommendation-service
 
-Source: `services/recommendation-service/app/core/settings.py` (38 settings, case-insensitive).
+Source: `services/recommendation-service/app/core/settings.py` (40 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -572,6 +593,8 @@ Source: `services/recommendation-service/app/core/settings.py` (38 settings, cas
 | `JWT_ISSUER` | `str` | `'wildframe-auth'` | no | - |
 | `JWT_EXPIRATION_MINUTES` | `int` | `15` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `LOG_LEVEL` | `str` | `'INFO'` | no | - |
 | `CORS_ALLOWED_ORIGINS` | `list[str]` | `['http://localhost:3000', 'https://localhost:3000']` | no | - |
 | `CORS_ALLOW_CREDENTIALS` | `bool` | `True` | no | - |
@@ -591,7 +614,7 @@ Source: `services/recommendation-service/app/core/settings.py` (38 settings, cas
 
 ## search-service
 
-Source: `services/search-service/app/core/settings.py` (34 settings, case-insensitive).
+Source: `services/search-service/app/core/settings.py` (36 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -608,6 +631,8 @@ Source: `services/search-service/app/core/settings.py` (34 settings, case-insens
 | `DATABASE_POOL_SIZE` | `int` | `5` | no | - |
 | `DATABASE_MAX_OVERFLOW` | `int` | `5` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `EVENT_PUBLISHER` | `str` | `'memory'` | no | - |
 | `KAFKA_BOOTSTRAP_SERVERS` | `str \| None` | `None` | yes | - |
 | `ELASTICSEARCH_URL` | `str` | `'http://elasticsearch:9200'` | no | - |
@@ -632,7 +657,7 @@ Source: `services/search-service/app/core/settings.py` (34 settings, case-insens
 
 ## streaming-service
 
-Source: `services/streaming-service/app/core/settings.py` (35 settings, case-sensitive).
+Source: `services/streaming-service/app/core/settings.py` (37 settings, case-sensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -642,6 +667,8 @@ Source: `services/streaming-service/app/core/settings.py` (35 settings, case-sen
 | `DEBUG` | `bool` | `False` | no | - |
 | `DATABASE_URL` | `str \| None` | `None` | yes | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `JWT_SECRET_KEY` | `str \| None` | `None` | no | Legacy compatibility field; JWT verification uses RS256/JWKS and never reads this secret. |
 | `JWT_ALGORITHM` | `str` | `'RS256'` | no | - |
 | `JWT_JWKS_URL` | `str` | `'http://auth-service:8000/.well-known/jwks.json'` | no | - |
@@ -674,7 +701,7 @@ Source: `services/streaming-service/app/core/settings.py` (35 settings, case-sen
 
 ## uploads-service
 
-Source: `services/uploads-service/app/core/settings.py` (50 settings, case-insensitive).
+Source: `services/uploads-service/app/core/settings.py` (52 settings, case-insensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -691,6 +718,8 @@ Source: `services/uploads-service/app/core/settings.py` (50 settings, case-insen
 | `DATABASE_POOL_SIZE` | `int` | `5` | no | - |
 | `DATABASE_MAX_OVERFLOW` | `int` | `5` | no | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `KAFKA_BOOTSTRAP_SERVERS` | `str \| None` | `None` | yes | - |
 | `LOG_LEVEL` | `str` | `'INFO'` | no | - |
 | `CORS_ALLOWED_ORIGINS` | `list[str]` | `['http://localhost:3000', 'https://localhost:3000']` | no | - |
@@ -731,7 +760,7 @@ Source: `services/uploads-service/app/core/settings.py` (50 settings, case-insen
 
 ## user-service
 
-Source: `services/user-service/app/core/settings.py` (39 settings, case-sensitive).
+Source: `services/user-service/app/core/settings.py` (41 settings, case-sensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -741,6 +770,8 @@ Source: `services/user-service/app/core/settings.py` (39 settings, case-sensitiv
 | `DEBUG` | `bool` | `False` | no | - |
 | `DATABASE_URL` | `str \| None` | `None` | yes | - |
 | `REDIS_URL` | `str \| None` | `None` | yes | - |
+| `REDIS_SOCKET_TIMEOUT` | `float` | `2.0` | no | Bound every Redis round trip so a hung Redis cannot hang requests or /ready. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `float` | `2.0` | no | - |
 | `KAFKA_BOOTSTRAP_SERVERS` | `str \| None` | `None` | yes | - |
 | `KAFKA_CONSUMER_GROUP` | `str` | `'user-service'` | no | - |
 | `AUTH_SERVICE_URL` | `str` | `'http://auth-service:8000'` | no | - |
