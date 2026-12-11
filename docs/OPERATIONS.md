@@ -163,20 +163,15 @@ kubectl describe deployment api-gateway -n wildframe-prod
 
 ```bash
 # Create/update Helm values
-cat > values-prod.yaml <<EOF
-image:
-  repository: 123456789.dkr.ecr.us-east-1.amazonaws.com/wildframe-backend
-  tag: v1.0.0
-replicas: 3
-environment: production
-database:
-  url: postgresql://user:pass@db.xxx.rds.amazonaws.com:5432/db
-EOF
+# The chart ships production values at infrastructure/helm/values-production.yaml
+# (key `replicaCount`, external RDS/ElastiCache under `infra.*`); copy and edit
+# it rather than writing a new file. Do not put database URLs or passwords in
+# values files: they come from the `wildframe-runtime` Secret.
 
 # Deploy with Helm
 helm upgrade --install wildframe \
-  ./helm/wildframe \
-  -f values-prod.yaml \
+  infrastructure/helm/wildframe \
+  -f infrastructure/helm/values-production.yaml \
   -n wildframe-prod
 
 # Check deployment
@@ -199,9 +194,6 @@ npm run build
 
 # Verify build size
 du -sh .next/
-
-# Analyze bundle
-npm run build -- --analyze
 ```
 
 ### Vercel Deployment
@@ -226,7 +218,6 @@ vercel logs
 ```bash
 # Build
 npm run build
-npm run export  # If using static export
 
 # Deploy to S3
 aws s3 sync out/ s3://wildframe-web \
@@ -342,8 +333,8 @@ rate(http_requests_total{status=~"5.."}[5m])
 # Port forward to local
 kubectl port-forward svc/grafana 3000:3000 -n monitoring
 
-# Access at https://localhost:3000
-# Default: admin/admin
+# The Helm chart ships no Grafana; this applies only if you installed one.
+# Docker Compose: https://localhost:3001, admin/admin (loopback only)
 ```
 
 ### Key Metrics to Monitor

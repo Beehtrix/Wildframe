@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.money import validate_currency
@@ -70,6 +70,10 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
     ]
     DEFAULT_CURRENCY: str = "USD"
     STRIPE_API_KEY: str = "sk_test_default_change_me"
+    # Optional Stripe API base URL. None (the default) means the real Stripe.
+    # Set it to point the SDK at a local stand-in such as stripe-mock
+    # (http://stripe-mock:12111) in the compose ``e2e`` profile.
+    STRIPE_API_BASE: str | None = None
     STRIPE_WEBHOOK_SECRET: str = "whsec_default_change_me"
     STRIPE_SVOD_PRICE_ID: str = "price_default_svod"
     STRIPE_SUCCESS_URL: str = "https://wildframe.com/billing/success"
@@ -85,6 +89,14 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
             for key, value in DEV_DEFAULTS.items():
                 values.setdefault(key, value)
         return values
+
+    @field_validator("STRIPE_API_BASE", mode="before")
+    @classmethod
+    def _blank_stripe_api_base_is_unset(cls, value: object) -> object:
+        # compose renders an unset ``${STRIPE_API_BASE:-}`` as an empty string.
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
@@ -108,6 +120,8 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
             raise ValueError("STRIPE_WEBHOOK_SECRET must be set explicitly in production")
         if self.STRIPE_WEBHOOK_SECRET.startswith("whsec_default"):
             raise ValueError("STRIPE_WEBHOOK_SECRET must be set in production")
+        if self.STRIPE_API_BASE is not None and not self.STRIPE_API_BASE.startswith("https://"):
+            raise ValueError("STRIPE_API_BASE must use https in production")
         return self
 
     @model_validator(mode="after")

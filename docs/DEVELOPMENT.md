@@ -51,7 +51,7 @@ docker compose -f deployments/docker-compose.dev.yml up -d
 npm run dev --workspace=apps/web
 
 # Start backend services (in separate terminals)
-python -m uvicorn services/auth-service/app/main:app --reload --port 8001
+cd services/auth-service && python -m uvicorn app.main:app --reload --port 8001
 ```
 
 ### Code of Conduct

@@ -651,7 +651,7 @@ Unique identifier tracking a request through all services and logs.
 
 ### CI Pipeline
 
-`.github/workflows/ci-cd.yml` defines **17 jobs** (several fan out over a
+`.github/workflows/ci-cd.yml` defines **18 jobs** (several fan out over a
 service matrix). There is **no integration job** — `tests/integration/` never
 runs in CI:
 
@@ -801,7 +801,7 @@ Unique identifier tracking a request through all services and all logs, enabling
 
 ## CI/CD Pipeline
 
-The CI pipeline (GitHub Actions) defines **17 jobs** and runs on every push and
+The CI pipeline (GitHub Actions) defines **18 jobs** and runs on every push and
 every pull request:
 
 | Job | Tools |
@@ -858,7 +858,7 @@ it explicitly against a live stack.
 | `deployments/docker-compose.dev.yml` | Local dev stack |
 | `infrastructure/database/init-databases.sql` | 16 service databases |
 | `infrastructure/terraform/` | AWS infrastructure |
-| `infrastructure/kubernetes/` | Helm charts |
+| `infrastructure/helm/wildframe/` | Helm charts |
 | `apps/web/playwright.config.ts` | E2E test config |
 | `tests/contract/test_route_drift.py` | Frontend-backend route contract |
 | `tests/integration/conftest.py` | Integration test fixtures |

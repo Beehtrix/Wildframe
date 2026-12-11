@@ -56,9 +56,9 @@ push main
     +--> in-cluster /ready checks
 ```
 
-## CI Pipeline Details (17 jobs, several matrixed)
+## CI Pipeline Details (18 jobs, several matrixed)
 
-`.github/workflows/ci-cd.yml` defines **17 jobs**. `backend-test`,
+`.github/workflows/ci-cd.yml` defines **18 jobs**. `backend-test`,
 `docker-build-smoke`, `build-images` and `backend-lint` fan out over a
 **15-service** matrix.
 
@@ -127,13 +127,13 @@ helm lint infrastructure/helm/wildframe
 
 Create GitHub Environments named `staging` and `production`.
 
-Configure the following secrets in each environment:
+Configure the following GitHub Actions **variable** (not a secret; the workflow reads `vars.AWS_DEPLOY_ROLE_ARN`, and the deploy jobs are skipped when it is empty):
 
-| Secret | Purpose |
+| Variable | Purpose |
 |---|---|
 | `AWS_DEPLOY_ROLE_ARN` | IAM role assumed through GitHub OIDC |
-| `WILDFRAME_JWT_SECRET` | JWT signing secret |
-| `WILDFRAME_POSTGRES_PASSWORD` | PostgreSQL password |
+
+`WILDFRAME_JWT_SECRET` and `WILDFRAME_POSTGRES_PASSWORD` are not read by the workflow. They are only shell variables used in the manual `kubectl create secret` command in the "Runtime secrets" section below.
 
 For production, configure required reviewers on the `production` Environment. The deployment job itself is not an approval mechanism; GitHub Environment protection is.
 
@@ -230,6 +230,10 @@ SEARCH_CURSOR_SECRET
 METRICS_TOKEN
 ```
 
+(`JWT_SECRET_KEY` is a legacy value, kept only because services still validate
+it at startup; token signing uses `JWT_PRIVATE_KEY`, see "Rotating JWT signing
+keys" below. Every setting is listed in [ENV_REFERENCE.md](ENV_REFERENCE.md).)
+
 The deployment workflow must create/update that secret from GitHub Environment secrets before running Helm.
 
 Do not commit real credentials to `values.yaml`, `values-staging.yaml`, `values-production.yaml`, or any Markdown file.
@@ -238,7 +242,7 @@ Do not commit real credentials to `values.yaml`, `values-staging.yaml`, `values-
 
 | Key | Consumed by | Requirements |
 | --- | --- | --- |
-| `JWT_SECRET_KEY` | all services | >= 32 chars, not a known-insecure value |
+| `JWT_SECRET_KEY` | all services (legacy) | >= 32 chars, not a known-insecure value; not used to sign or verify tokens |
 | `POSTGRES_PASSWORD` | all services | must match the database deployment |
 | `SEARCH_CURSOR_SECRET` | `search-service` only | >= 32 chars, not a known-insecure value |
 | `METRICS_TOKEN` | all services (`/metrics` guard) | high-entropy random value (e.g. `openssl rand -hex 32`); the cluster Prometheus must send the same value |
@@ -306,13 +310,100 @@ What breaks while rotating `SEARCH_CURSOR_SECRET`:
 - **Staging is independent.** It reads the same Secret name in the
   `wildframe-staging` namespace, so rotate each namespace separately.
 
-Rotate `JWT_SECRET_KEY` and `POSTGRES_PASSWORD` the same way, but note that
-rotating `JWT_SECRET_KEY` invalidates existing access tokens and forces a
-re-login across all services.
+Rotate `POSTGRES_PASSWORD` the same way (and change it in the database
+first or at the same time). Do **not** treat `JWT_SECRET_KEY` as the token
+signing key: access and refresh tokens are RS256 and are rotated as described
+in the next section.
 
 Rotating `METRICS_TOKEN` requires a rollout restart of every service
 Deployment. Update the Prometheus credential at the same time: until both
 sides agree, scrapes return 401 and the targets show as down.
+
+### Rotating JWT signing keys (RS256 / JWKS)
+
+Tokens are RS256. `auth-service` signs them with `JWT_PRIVATE_KEY` and
+publishes the public key at `/.well-known/jwks.json`; every other service (and
+the SDK verifier) fetches that JWKS and picks the key by the token's `kid`
+header. No shared secret is involved in verification. The mechanism is in
+`services/auth-service/app/security/jwks.py`.
+
+| Variable | Service | Meaning |
+|---|---|---|
+| `JWT_PRIVATE_KEY` | auth-service | PEM PKCS#8 private key (`BEGIN PRIVATE KEY`). Required when `ENVIRONMENT` is not `development`/`test`; startup fails without it. Literal `\n` is accepted for newlines. |
+| `JWT_KEY_ID` | auth-service | `kid` stamped on new tokens and on the published key (default `k1`). **Must change on every rotation.** |
+| `JWT_PUBLIC_KEY` | auth-service | Optional. If set it is published *instead of* the key derived from `JWT_PRIVATE_KEY`. Leave it unset, or update it with the private key. |
+| `JWT_PREVIOUS_JWKS` | auth-service | JSON list of JWK objects (or a `{"keys": [...]}` document) for retired keys that must still verify. Entries with the current `kid` are ignored. |
+| `JWT_EXPIRATION_MINUTES` / `REFRESH_TOKEN_EXPIRATION_DAYS` | auth-service | Token lifetimes (defaults 15 minutes and 7 days). They set how long an old key must stay published. |
+
+`JWT_SECRET_KEY` and `JWT_PREVIOUS_SECRETS` are **legacy** (from the removed
+HS256 scheme). Changing them does not rotate or revoke any token. Two caveats:
+`auth-service` still uses `JWT_SECRET_KEY` as an MFA-secret encryption key
+when `MFA_ENCRYPTION_KEY` is unset (see `MFA_ENCRYPTION_KEY` and
+`MFA_ENCRYPTION_KEY_PREVIOUS` in `docs/ENV_REFERENCE.md`), so changing it can
+make stored MFA secrets undecryptable; and most other services still refuse to
+start in production without a 32+ character `JWT_SECRET_KEY` even though they
+no longer verify with it.
+
+> Provisioning gap (#1271): the Helm chart currently injects only
+> `JWT_SECRET_KEY` from the runtime Secret. It does not inject
+> `JWT_PRIVATE_KEY`, `JWT_KEY_ID` or `JWT_PREVIOUS_JWKS`, so the steps below
+> need those variables added to the `auth-service` Deployment (and the keys
+> added to the `wildframe-runtime` Secret) before they apply in-cluster.
+
+#### Planned rotation (no downtime)
+
+Rotation never has to log anyone out as long as the old public key stays in the
+JWKS until every token it signed has expired. Refresh tokens are JWTs signed
+with the same key, so the old key must stay published for
+`REFRESH_TOKEN_EXPIRATION_DAYS` (7 days by default), not just the 15-minute
+access-token lifetime.
+
+1. Capture the *current* public key as a JWK, from a running auth-service pod
+   (it prints the key it is publishing right now):
+
+   ```bash
+   kubectl -n wildframe-production exec deploy/auth-service -- \
+     python -c "from app.security.jwks import get_current_jwk; import json; print(json.dumps(get_current_jwk()))"
+   ```
+
+2. Generate the new key pair and pick a new, never-used `kid`:
+
+   ```bash
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out new-jwt-key.pem
+   ```
+
+3. Update the auth-service configuration: `JWT_PRIVATE_KEY` = contents of
+   `new-jwt-key.pem`, `JWT_KEY_ID` = the new kid (for example `2026-12`),
+   `JWT_PREVIOUS_JWKS` = `[<JWK from step 1>]` (append to the list if one is
+   already present), and remove any `JWT_PUBLIC_KEY` that belongs to the old key.
+4. Roll `auth-service` (`kubectl rollout restart deployment/auth-service`).
+   Environment is read at container start. New tokens carry the new `kid`;
+   old tokens still verify because the JWKS now lists both keys.
+5. Check the published set: `curl -s https://<auth-host>/.well-known/jwks.json`
+   must list the new kid first and the old kid second.
+6. Wait for old tokens to expire: `REFRESH_TOKEN_EXPIRATION_DAYS` after the
+   roll (default 7 days). Verifiers cache the JWKS for 300 seconds and refetch
+   once on an unknown `kid`, so no restart of other services is needed.
+7. Remove the old entry from `JWT_PREVIOUS_JWKS`, roll `auth-service` again, and
+   delete the old private key from every store.
+
+Mechanism checked locally (auth-service code, development environment): a token
+signed with key `2026-06` verifies after switching to key `2026-12` with the
+old JWK in `JWT_PREVIOUS_JWKS`; without it the same token is rejected
+(`unknown kid`); and reusing the old `kid` with a new key is rejected
+(signature failure), which is why `JWT_KEY_ID` must change. A malformed
+`JWT_PREVIOUS_JWKS` is ignored silently (old tokens simply stop verifying), so
+check step 5 after every change. This was not dry-run on a Compose or
+Kubernetes stack.
+
+#### Emergency rotation (key compromised)
+
+Do the planned steps but leave `JWT_PREVIOUS_JWKS` empty (do not publish the
+compromised key). Every outstanding access and refresh token then fails
+verification, so all users must sign in again. Expect 401s from other services
+until their JWKS cache refreshes (up to 300 seconds, sooner on the unknown-`kid`
+refetch). Delete the compromised private key everywhere and review the audit
+trail for the exposure window.
 
 > Provisioning gap: the deployment workflow currently does not create or update
 > `wildframe-runtime`; it only creates the `ghcr-pull` image-pull secret. Until
@@ -365,9 +456,8 @@ Before enabling automatic production deployment, verify:
 - [ ] EKS cluster exists and is reachable by the deployment IAM role.
 - [ ] GitHub OIDC trust policy is restricted to this repository/environment.
 - [ ] `production` Environment requires approval.
-- [ ] `AWS_DEPLOY_ROLE_ARN` is configured.
-- [ ] `WILDFRAME_JWT_SECRET` is configured.
-- [ ] `WILDFRAME_POSTGRES_PASSWORD` matches the database deployment.
+- [ ] `AWS_DEPLOY_ROLE_ARN` Actions variable is configured.
+- [ ] The `wildframe-runtime` Secret is seeded in the cluster (see "Runtime secrets"); `POSTGRES_PASSWORD` in it matches the database deployment.
 - [ ] `WILDFRAME_SEARCH_CURSOR_SECRET` is configured (>= 32 chars, not a known-insecure value) and present in the `wildframe-runtime` Secret.
 - [ ] GHCR package access works from the cluster.
 - [ ] PostgreSQL, Redis, Kafka, and Elasticsearch endpoints are configured.
