@@ -14,7 +14,7 @@ def test_billing_remaining2():
 
 
 def test_billing_remaining3():
-    from app.models.payout_ledger import PayoutLedger
+    from app.models import PayoutLedger
 
     assert PayoutLedger is not None
 

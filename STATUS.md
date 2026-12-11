@@ -156,13 +156,13 @@ Deployment validation waits for all 15 backend deployments and then performs `/h
 
 ## Required deployment configuration
 
-GitHub Environment secrets required by the deployment workflow:
+GitHub Actions **variable** read by the deployment workflow (`vars.AWS_DEPLOY_ROLE_ARN` in `.github/workflows/ci-cd.yml`; the deploy jobs are skipped when it is empty):
 
-| Secret | Purpose |
+| Variable | Purpose |
 |---|---|
 | `AWS_DEPLOY_ROLE_ARN` | AWS IAM role assumed through GitHub OIDC |
-| `WILDFRAME_JWT_SECRET` | JWT signing secret injected through Kubernetes Secret |
-| `WILDFRAME_POSTGRES_PASSWORD` | PostgreSQL password injected through Kubernetes Secret |
+
+`WILDFRAME_JWT_SECRET` and `WILDFRAME_POSTGRES_PASSWORD` are not read by the workflow. They are only shell variables in the manual `kubectl create secret` rotation command in the "Runtime secrets" section of `docs/DEPLOYMENT_GUIDE.md`.
 
 The EKS clusters and their supporting infrastructure must already exist. This repository does not claim to create production clusters automatically from the application deployment workflow.
 

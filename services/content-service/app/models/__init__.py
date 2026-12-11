@@ -285,7 +285,7 @@ class Genre(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationships
-    content: Mapped["Content"] = relationship(
+    content: Mapped[list["Content"]] = relationship(
         "Content", secondary=content_genre_association, back_populates="genres"
     )
 

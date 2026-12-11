@@ -70,7 +70,7 @@ class _StripeObj:
 class TestSdkPolicy:
     def test_network_retries_are_bounded(self):
         # #67: a slow Stripe response must not hang the webhook handler.
-        assert stripe.max_network_retries == 2
+        assert stripe.max_network_retries == 1
 
     def test_api_key_is_loaded_from_settings(self):
         assert stripe.api_key == settings.STRIPE_API_KEY
@@ -475,3 +475,92 @@ class TestRetrieveHelpers:
                 StripeClient.retrieve_payment_intent("pi_missing")
         assert "Failed to retrieve payment_intent pi_missing" in str(exc.value)
         assert "expired" in str(exc.value)
+
+
+class TestStripeApiBaseReachesTheSdk:
+    """The configured ``STRIPE_API_BASE`` must end up on the SDK, in one place."""
+
+    def test_configure_applies_the_base_url_to_the_sdk(self, monkeypatch):
+        from app.core import stripe_client
+        from app.core.settings import Settings
+
+        monkeypatch.setattr(stripe, "api_base", "https://api.stripe.com")
+        monkeypatch.setenv("STRIPE_API_BASE", "http://stripe-mock:12111")
+
+        stripe_client.configure_stripe_sdk(Settings(_env_file=None))
+
+        assert stripe.api_base == "http://stripe-mock:12111"
+
+    def test_unset_base_leaves_the_real_stripe_endpoint(self, monkeypatch):
+        from app.core import stripe_client
+        from app.core.settings import Settings
+
+        monkeypatch.setattr(stripe, "api_base", "https://api.stripe.com")
+        monkeypatch.delenv("STRIPE_API_BASE", raising=False)
+
+        stripe_client.configure_stripe_sdk(Settings(_env_file=None))
+
+        assert stripe.api_base == "https://api.stripe.com"
+
+    def test_sdk_request_is_sent_to_the_configured_base(self, monkeypatch):
+        """End to end through the real SDK: a local HTTP server stands in for stripe-mock."""
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        from app.core import stripe_client
+        from app.core.settings import Settings
+
+        seen: list[str] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                seen.append(self.path)
+                body = json.dumps({"id": "re_test", "object": "refund"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            monkeypatch.setattr(stripe, "api_base", "https://api.stripe.com")
+            monkeypatch.setenv("STRIPE_API_BASE", f"http://127.0.0.1:{server.server_port}")
+            stripe_client.configure_stripe_sdk(Settings(_env_file=None))
+
+            refund = StripeClient.retrieve_refund("re_test")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        assert seen == ["/v1/refunds/re_test"]
+        assert refund["id"] == "re_test"
+
+
+class TestSdkHttpClient:
+    def test_default_http_client_is_a_concrete_bounded_client(self):
+        """The module installs a real client; the bare ``stripe.HTTPClient`` base
+        class has no ``name``, so every SDK call raised AttributeError."""
+        client = stripe.default_http_client
+        assert type(client) is not stripe.HTTPClient
+        assert client.name
+        assert client._timeout is not None
+
+
+class TestStripeCallBudget:
+    def test_worst_case_stripe_call_stays_under_the_idle_in_transaction_timeout(self):
+        """refund handling calls Stripe inside an open transaction; Postgres kills the
+        connection after idle_in_transaction_session_timeout (30 s, app/core/database.py).
+        Budget: timeout * (retries + 1) + backoff * retries must stay under 30 s."""
+        from app.core import stripe_client
+
+        retries = stripe.max_network_retries
+        backoff = stripe.HTTPClient.MAX_DELAY
+        budget = stripe_client._STRIPE_HTTP_TIMEOUT_SECONDS * (retries + 1) + backoff * retries
+        assert budget < 30, budget

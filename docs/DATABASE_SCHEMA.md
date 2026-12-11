@@ -174,11 +174,26 @@ Money is stored as `numeric`, not minor units: `subscriptions.monthly_price`,
 `invoices` is on `stripe_invoice_id`, not an internal invoice number. There is
 no `payments` table — a purchase is a row in `purchases`.
 
-> `payout_ledger` is declared on more than one declarative `Base` in this
-> service with disjoint columns, which is why the reconcile pass can merge them
-> into NOT NULL columns the primary INSERT does not supply. That is a code
-> defect, tracked separately; it is noted here because it is the one place this
-> inventory is not a clean read of the database.
+> `payout_ledger` is declared once (`app/models/__init__.py`). A database
+> whose billing tables were created before #999 was fixed may carry the removed
+> duplicate model's extra columns and index. Bootstrap is additive and will not
+> drop them, and the NOT NULL ones break payout inserts. One-off cleanup, run by
+> a human; it aborts if the table holds rows. A plain `DROP COLUMN` does not
+> remove `idx_ledger_creator` (it is on the shared `creator_id` column), so it is
+> dropped explicitly:
+>
+> ```sql
+> BEGIN;
+> LOCK TABLE payout_ledger IN ACCESS EXCLUSIVE MODE;
+> DO $$ BEGIN IF (SELECT count(*) FROM payout_ledger) > 0 THEN
+>   RAISE EXCEPTION 'payout_ledger not empty'; END IF; END $$;
+> ALTER TABLE payout_ledger
+>   DROP COLUMN IF EXISTS payout_id, DROP COLUMN IF EXISTS gross_cents,
+>   DROP COLUMN IF EXISTS tax_cents, DROP COLUMN IF EXISTS net_cents,
+>   DROP COLUMN IF EXISTS treaty, DROP COLUMN IF EXISTS reconciled;
+> DROP INDEX IF EXISTS idx_ledger_creator;
+> COMMIT;
+> ```
 
 ### `analytics_db` — analytics-service (6)
 
