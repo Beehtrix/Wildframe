@@ -5,6 +5,8 @@ Ensures the Auth Service fails closed when running in a production
 environment with missing or default-insecure secrets.
 """
 
+import secrets
+
 import pytest
 from app.core.settings import Settings
 
@@ -40,12 +42,15 @@ f1SJ8o3AR/cKS/wuQY/cgNcD
 -----END PRIVATE KEY-----"""
 PROD_KAFKA = "kafka.example.com:9092"
 
+# Generated, not committed: a 43-character url-safe random string, never a credential.
+PROD_MFA_KEY = secrets.token_urlsafe(32)
+
 PROD_KWARGS = {
     "ENVIRONMENT": "production",
     "DATABASE_URL": PROD_DB,
     "REDIS_URL": PROD_REDIS,
     "JWT_PRIVATE_KEY": PROD_JWT,
-    "KAFKA_BOOTSTRAP_SERVERS": PROD_KAFKA,
+    "KAFKA_BOOTSTRAP_SERVERS": PROD_KAFKA,    "MFA_ENCRYPTION_KEY": PROD_MFA_KEY,
 }
 
 
@@ -130,3 +135,103 @@ class TestDevelopmentSettingsKeepDefaults:
     def test_test_environment_keeps_local_defaults(self):
         settings = Settings(ENVIRONMENT="test")
         assert settings.REDIS_URL == "redis://localhost:6379/0"
+
+
+class TestMfaEncryptionKeyRequiredInProduction:
+    """Issue #1307: a production boot without a usable MFA key must fail at startup.
+
+    Before the fix ``Settings`` accepted the missing key, the service came up
+    healthy, and the first MFA enrolment crashed with ``IndexError`` (or, with a
+    legacy ``JWT_SECRET_KEY`` set, silently encrypted TOTP seeds with it).
+    """
+
+    def test_missing_key_fails_startup(self):
+        kwargs = dict(PROD_KWARGS)
+        kwargs.pop("MFA_ENCRYPTION_KEY")
+        with pytest.raises(ValueError, match="MFA_ENCRYPTION_KEY must be set"):
+            Settings(**kwargs)
+
+    @pytest.mark.parametrize("key", ["", "   ", "\t\n"])
+    def test_blank_key_fails_startup(self, key):
+        with pytest.raises(ValueError, match="MFA_ENCRYPTION_KEY must be set"):
+            Settings(**{**PROD_KWARGS, "MFA_ENCRYPTION_KEY": key})
+
+    def test_short_key_fails_startup(self):
+        with pytest.raises(ValueError, match="at least 32 characters"):
+            Settings(**{**PROD_KWARGS, "MFA_ENCRYPTION_KEY": "k" * 31})
+
+    def test_key_with_surrounding_whitespace_fails_startup(self):
+        with pytest.raises(ValueError, match="whitespace"):
+            Settings(**{**PROD_KWARGS, "MFA_ENCRYPTION_KEY": f" {PROD_MFA_KEY}"})
+
+    @pytest.mark.parametrize("key", ["a" * 40, "changeme" * 5])
+    def test_low_entropy_or_placeholder_key_fails_startup(self, key):
+        with pytest.raises(ValueError, match="MFA_ENCRYPTION_KEY"):
+            Settings(**{**PROD_KWARGS, "MFA_ENCRYPTION_KEY": key})
+
+    def test_key_equal_to_the_jwt_secret_fails_startup(self):
+        with pytest.raises(ValueError, match="must differ from JWT_SECRET_KEY"):
+            Settings(
+                **{**PROD_KWARGS, "JWT_SECRET_KEY": PROD_MFA_KEY, "MFA_ENCRYPTION_KEY": PROD_MFA_KEY}
+            )
+
+    def test_a_legacy_jwt_secret_is_not_accepted_in_place_of_the_key(self):
+        kwargs = dict(PROD_KWARGS)
+        kwargs.pop("MFA_ENCRYPTION_KEY")
+        with pytest.raises(ValueError, match="MFA_ENCRYPTION_KEY must be set"):
+            Settings(**{**kwargs, "JWT_SECRET_KEY": secrets.token_urlsafe(32)})
+
+    def test_valid_key_boots(self):
+        assert Settings(**PROD_KWARGS).MFA_ENCRYPTION_KEY == PROD_MFA_KEY
+
+    def test_not_required_when_mfa_is_disabled(self):
+        kwargs = dict(PROD_KWARGS)
+        kwargs.pop("MFA_ENCRYPTION_KEY")
+        assert Settings(**{**kwargs, "MFA_ENABLED": False}).MFA_ENABLED is False
+
+    def test_not_required_in_development(self):
+        assert Settings(ENVIRONMENT="development").MFA_ENCRYPTION_KEY == ""
+
+
+class TestSecretCipherDoesNotFallBackInProduction:
+    def test_production_encrypt_without_key_raises_instead_of_using_jwt_secret(self, monkeypatch):
+        from app.core import settings as settings_module
+        from app.security import SecretCipher
+
+        monkeypatch.setattr(settings_module.settings, "ENVIRONMENT", "production")
+        monkeypatch.setattr(settings_module.settings, "MFA_ENCRYPTION_KEY", "")
+        monkeypatch.setattr(settings_module.settings, "JWT_SECRET_KEY", secrets.token_urlsafe(32))
+
+        with pytest.raises(RuntimeError, match="MFA_ENCRYPTION_KEY is not configured"):
+            SecretCipher.encrypt("totp-seed")
+
+    def test_production_encrypt_uses_the_mfa_key_not_the_jwt_secret(self, monkeypatch):
+        from app.core import settings as settings_module
+        from app.security import SecretCipher
+
+        jwt_secret = secrets.token_urlsafe(32)
+        monkeypatch.setattr(settings_module.settings, "ENVIRONMENT", "production")
+        monkeypatch.setattr(settings_module.settings, "MFA_ENCRYPTION_KEY", PROD_MFA_KEY)
+        monkeypatch.setattr(settings_module.settings, "JWT_SECRET_KEY", jwt_secret)
+        monkeypatch.setattr(settings_module.settings, "MFA_ENCRYPTION_KEY_PREVIOUS", [])
+
+        token = SecretCipher.encrypt("totp-seed")
+
+        # Rotate away the JWT secret: decryption must not depend on it.
+        monkeypatch.setattr(settings_module.settings, "JWT_SECRET_KEY", None)
+        assert SecretCipher.decrypt(token) == "totp-seed"
+
+    def test_legacy_ciphertext_still_decrypts_via_the_previous_key_list(self, monkeypatch):
+        from app.core import settings as settings_module
+        from app.security import SecretCipher
+
+        old = secrets.token_urlsafe(32)
+        monkeypatch.setattr(settings_module.settings, "ENVIRONMENT", "production")
+        monkeypatch.setattr(settings_module.settings, "JWT_SECRET_KEY", None)
+        monkeypatch.setattr(settings_module.settings, "MFA_ENCRYPTION_KEY", old)
+        monkeypatch.setattr(settings_module.settings, "MFA_ENCRYPTION_KEY_PREVIOUS", [])
+        token = SecretCipher.encrypt("seed-v1")
+
+        monkeypatch.setattr(settings_module.settings, "MFA_ENCRYPTION_KEY", PROD_MFA_KEY)
+        monkeypatch.setattr(settings_module.settings, "MFA_ENCRYPTION_KEY_PREVIOUS", [old])
+        assert SecretCipher.decrypt(token) == "seed-v1"

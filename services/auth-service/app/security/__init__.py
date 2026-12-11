@@ -7,7 +7,7 @@ from typing import Any
 from uuid import UUID
 
 import bcrypt
-from app.core.settings import settings
+from app.core.settings import DEV_ENVIRONMENTS, settings
 from jose import JWTError, jwt
 from jose.exceptions import ExpiredSignatureError
 
@@ -357,6 +357,12 @@ class SecretCipher:
 
     @classmethod
     def _keys(cls) -> list[str]:
+        """Keys tried, in order, when *decrypting*.
+
+        ``JWT_SECRET_KEY`` stays here as a decrypt-only key so seeds written by
+        the old fallback remain readable during a migration window. It is never
+        used to encrypt in production; see :meth:`_encryption_key`.
+        """
         keys: list[str] = []
         if settings.MFA_ENCRYPTION_KEY:
             keys.append(settings.MFA_ENCRYPTION_KEY)
@@ -366,8 +372,19 @@ class SecretCipher:
         return keys
 
     @classmethod
+    def _encryption_key(cls) -> str:
+        """The single key new ciphertext is written with."""
+        if settings.MFA_ENCRYPTION_KEY:
+            return str(settings.MFA_ENCRYPTION_KEY)
+        if settings.ENVIRONMENT in DEV_ENVIRONMENTS and settings.JWT_SECRET_KEY:
+            # Development convenience only: Settings refuses to start outside
+            # development without a real MFA_ENCRYPTION_KEY.
+            return str(settings.JWT_SECRET_KEY)
+        raise RuntimeError("MFA_ENCRYPTION_KEY is not configured; cannot encrypt MFA secrets")
+
+    @classmethod
     def encrypt(cls, plaintext: str) -> str:
-        return str(cls._fernet(cls._keys()[0]).encrypt(plaintext.encode()).decode())
+        return str(cls._fernet(cls._encryption_key()).encrypt(plaintext.encode()).decode())
 
     @classmethod
     def decrypt(cls, token: str) -> str:

@@ -337,10 +337,16 @@ header. No shared secret is involved in verification. The mechanism is in
 
 `JWT_SECRET_KEY` and `JWT_PREVIOUS_SECRETS` are **legacy** (from the removed
 HS256 scheme). Changing them does not rotate or revoke any token. Two caveats:
-`auth-service` still uses `JWT_SECRET_KEY` as an MFA-secret encryption key
-when `MFA_ENCRYPTION_KEY` is unset (see `MFA_ENCRYPTION_KEY` and
-`MFA_ENCRYPTION_KEY_PREVIOUS` in `docs/ENV_REFERENCE.md`), so changing it can
-make stored MFA secrets undecryptable; and most other services still refuse to
+`auth-service` still tries `JWT_SECRET_KEY` as a **decrypt-only** key for MFA
+secrets written before `MFA_ENCRYPTION_KEY` was mandatory (see
+`MFA_ENCRYPTION_KEY` and `MFA_ENCRYPTION_KEY_PREVIOUS` in
+`docs/ENV_REFERENCE.md`), so changing it can make those old MFA secrets
+undecryptable. It is never used to encrypt outside development. In production
+(`ENVIRONMENT` not `development`/`test`) `auth-service` refuses to start unless
+`MFA_ENCRYPTION_KEY` is set to a non-placeholder value of at least 32
+characters that differs from `JWT_SECRET_KEY` (not required when
+`MFA_ENABLED=false`); generate one with
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`; and most other services still refuse to
 start in production without a 32+ character `JWT_SECRET_KEY` even though they
 no longer verify with it.
 

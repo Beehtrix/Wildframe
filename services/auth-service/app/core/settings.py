@@ -25,6 +25,28 @@ KNOWN_INSECURE_JWT_SECRETS = (
 )
 
 
+#: Fernet keys here are derived with SHA-256 from this string, so any text works
+#: cryptographically; the floor stops an operator pasting "changeme" or a short
+#: word as the key that protects every TOTP seed at rest.
+MFA_ENCRYPTION_KEY_MIN_LENGTH = 32
+KNOWN_INSECURE_MFA_KEYS = ("changeme", "secret", "password", "mfa-key", "your-mfa-encryption-key")
+
+
+def _mfa_key_problem(key: str, jwt_secret: str | None) -> str | None:
+    """Why ``key`` is unusable as the production MFA key, or None if it is fine."""
+    if not key or not key.strip():
+        return "MFA_ENCRYPTION_KEY must be set when MFA_ENABLED and ENVIRONMENT is not development."
+    if key != key.strip():
+        return "MFA_ENCRYPTION_KEY must not have leading or trailing whitespace."
+    if len(key) < MFA_ENCRYPTION_KEY_MIN_LENGTH:
+        return f"MFA_ENCRYPTION_KEY must be at least {MFA_ENCRYPTION_KEY_MIN_LENGTH} characters."
+    if key.lower() in KNOWN_INSECURE_MFA_KEYS or len(set(key)) < 8:
+        return "MFA_ENCRYPTION_KEY must not be a placeholder or low-entropy value."
+    if jwt_secret and key == jwt_secret:
+        return "MFA_ENCRYPTION_KEY must differ from JWT_SECRET_KEY (separate rotation lifecycles)."
+    return None
+
+
 class Settings(ComplianceSettingsMixin, BaseSettings):
     SERVICE_NAME: str = "auth-service"
     SERVICE_VERSION: str = "1.0.0"
@@ -147,6 +169,10 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
             raise ValueError(
                 "KAFKA_BOOTSTRAP_SERVERS must be set explicitly when ENVIRONMENT is not development."
             )
+        if self.MFA_ENABLED:
+            problem = _mfa_key_problem(self.MFA_ENCRYPTION_KEY, self.JWT_SECRET_KEY)
+            if problem:
+                raise ValueError(problem)
         return self
 
     class Config:

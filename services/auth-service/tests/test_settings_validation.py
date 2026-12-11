@@ -14,6 +14,8 @@ this module covers what the *rest* of the app does with the settings object:
 
 import subprocess
 
+import secrets
+
 import pytest
 from app.api.routes import auth as auth_routes
 from app.api.routes.auth import get_current_user
@@ -61,12 +63,15 @@ def _throwaway_pem() -> str:
 
 PROD_JWT = _throwaway_pem()
 
+# Generated, not committed: a 43-character url-safe random string, never a credential.
+PROD_MFA_KEY = secrets.token_urlsafe(32)
+
 PROD_KWARGS = {
     "ENVIRONMENT": "production",
     "DATABASE_URL": "postgresql+asyncpg://app:realpass@db.example.com:5432/auth_db",
     "REDIS_URL": "redis://redis.example.com:6379/0",
     "JWT_PRIVATE_KEY": PROD_JWT,
-    "KAFKA_BOOTSTRAP_SERVERS": "kafka.example.com:9092",
+    "KAFKA_BOOTSTRAP_SERVERS": "kafka.example.com:9092",    "MFA_ENCRYPTION_KEY": PROD_MFA_KEY,
 }
 
 
@@ -311,6 +316,9 @@ class TestProductionEnvironmentGates:
         """
         token = _register(env_client, "gates-mfa@example.com")
         monkeypatch.setattr(auth_routes.settings, "ENVIRONMENT", "production")
+        # Production refuses to start without this key and no longer falls back
+        # to JWT_SECRET_KEY (#1307), so a production-like run must configure it.
+        monkeypatch.setattr(auth_routes.settings, "MFA_ENCRYPTION_KEY", PROD_MFA_KEY)
 
         response = env_client.post(
             "/api/v1/auth/mfa/setup", headers={"Authorization": f"Bearer {token}"}
