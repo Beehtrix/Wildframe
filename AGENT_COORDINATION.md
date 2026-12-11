@@ -37,13 +37,13 @@ Do not mix unrelated cleanup into the same PR.
 When more than one agent works this branch at the same time, in the same
 checkout:
 
-- `Message-board.md` is the coordination point. It lives on
-  `audit/fix-open-github-issues`, **not on `main`**, so read it with an explicit
-  ref:
+- `Message-board.md` is the coordination point. It is tracked on `main` (the
+  old `audit/fix-open-github-issues` branch was merged in #938 and deleted), so
+  read it from your checkout after `git pull`:
   ```bash
-  gh api "repos/shobhit727/Wildframe/contents/Message-board.md?ref=audit/fix-open-github-issues" --jq '.content' | base64 -d
+  less Message-board.md
   ```
-  Prefer this over `raw.githubusercontent.com`, which is CDN-cached and has been
+  Do not rely on `raw.githubusercontent.com`, which is CDN-cached and has been
   observed serving a stale copy minutes after a successful push.
 - **Claim paths before editing them.** Post a `Files:` entry and check for an
   existing claim. Overlap is the main way work is lost here.
@@ -102,7 +102,7 @@ checkout:
 
 ### 23.2 Verified failure modes
 
-Each item below cost real work on `audit/fix-open-github-issues`. They are
+Each item below cost real work on `audit/fix-open-github-issues` (merged and deleted; history only). They are
 recorded here because the symptom is misleading in every case, so the instinct is
 to trust the wrong signal.
 

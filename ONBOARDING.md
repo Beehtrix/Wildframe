@@ -65,7 +65,7 @@ a blank page, account creation was broken, and five services could not start. Th
 Playwright suite passed because **every spec mocks the API**. The Docker jobs
 build images and never run one.
 
-The workflow defines **17 jobs** (`.github/workflows/ci-cd.yml`, re-counted
+The workflow defines **18 jobs** (`.github/workflows/ci-cd.yml`, re-counted
 2026-10-14 — it changed while this page was being corrected, which is the point:
 a job count quoted in prose is stale the moment someone adds a gate). A green
 run means seventeen gates passed, not that the product works.
@@ -117,8 +117,8 @@ git status --porcelain          # ' M' blocks; '??' does not
 
 BEFORE=$(md5sum <their-file> | cut -d' ' -f1)
 git stash push -q -- <their-file>
-git pull --rebase -q origin audit/fix-open-github-issues
-git push -q origin audit/fix-open-github-issues
+git pull --rebase -q origin <your-branch>
+git push -q origin <your-branch>
 git stash pop -q
 AFTER=$(md5sum <their-file> | cut -d' ' -f1)
 [ "$BEFORE" = "$AFTER" ] || echo "their work changed - stop and reconcile"
@@ -272,41 +272,20 @@ verify-csp-nonce.mjs` exists for those and is deliberately outside that suite.
 
 ---
 
-## 6. Current state, and the best thing you can pick up
+## 6. Current state
 
 **PR #938 (branch `audit/fix-open-github-issues`, since deleted) was merged on
 2026-10-18 (merge commit `7cfefe98`); its fixes are on `main`.** `main` is
 protected.
 
-Fixed and verified live: the blank-page outage (#981), session persistence, the 502 on
-reload, content-service 500s (#980), OTel 500s (#978).
+This page no longer carries a list of open items, because it went stale (the
+root `pyproject.toml` break and Kafka ACL issue #893 it used to call open are
+both fixed/closed). For what is actually open, read `STATUS.md` and the open
+GitHub issues (#1004 is the documentation umbrella).
 
-**The highest-value open item, and it is unowned:**
-
-```bash
-python -c "import tomllib; tomllib.load(open('pyproject.toml','rb'))"   # was: TOMLDecodeError
-```
-
-One missing `exclude = [` line at `pyproject.toml:153` made the root manifest invalid
-TOML, which broke `poetry install` in 16 backend jobs, `ruff`, and pytest config
-parsing — roughly 20 of 24 CI failures. Introduced by `d5fadb23` ("resolve stash
-conflict"). **Fixed on this branch.** The next-highest item is the frontend type break:
-
-```bash
-cd apps/web && npx tsc --noEmit    # 11 errors
-```
-
-22 pre-existing TypeScript errors from commit `e8b6666b` (content-normalization types
-in `e2e/fixtures.ts`, `api/client.ts`, `client.test.ts`), plus 3 vitest failures. This
-fails the CI `Build` step and `docker compose build web`, so **it blocks the pipeline for
-everybody** — and it is a small, well-defined job.
-
-Do not "fix" it with `typescript.ignoreBuildErrors`. Agents have used that as a
-temporary local workaround to get an image built, and reverted it each time.
-
-Also open: Kafka ACLs are not reproducible from the repo (#893 — services are healthy
-only because topics exist in the running volume; a fresh volume fails the same way),
-and `services/content-service/tests/conftest.py` currently fails collection.
+Do not "fix" frontend type errors with `typescript.ignoreBuildErrors`. Agents have
+used that as a temporary local workaround to get an image built, and reverted it
+each time.
 
 Everything a human still owes is in **`oner-task.md`**.
 

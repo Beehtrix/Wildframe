@@ -1,0 +1,40 @@
+# Overlay for the E2E stand-ins. Use together with the "e2e" profile:
+#
+#   docker compose -f docker-compose.dev.yml -f docker-compose.e2e.yml \
+#     --profile e2e up -d
+#
+# It points billing at stripe-mock, notification at Mailpit and uploads at
+# MinIO. Kept out of docker-compose.dev.yml so the default stack renders
+# byte-for-byte as before. Everything here is a local, throwaway value; there
+# are no real accounts or keys.
+services:
+  billing-service:
+    environment:
+      STRIPE_API_BASE: http://stripe-mock:12111
+      # stripe-mock rejects keys with non-alphanumerics after sk_test_ (401).
+      STRIPE_API_KEY: sk_test_e2e
+    depends_on:
+      stripe-mock:
+        condition: service_healthy
+        required: false
+  notification-service:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_STARTTLS: "false"
+    depends_on:
+      mailpit:
+        condition: service_healthy
+        required: false
+  uploads-service:
+    environment:
+      STORAGE_BACKEND: s3
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET: ${E2E_S3_BUCKET:-wildframe-uploads}
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: ${E2E_MINIO_ROOT_USER:-wildframe-e2e}
+      S3_SECRET_ACCESS_KEY: ${E2E_MINIO_ROOT_PASSWORD:-wildframe-e2e-secret}
+    depends_on:
+      minio:
+        condition: service_healthy
+        required: false

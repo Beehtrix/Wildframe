@@ -1188,7 +1188,7 @@ class TestContentCatalogClient:
 
         def handler(request: httpx.Request) -> httpx.Response:
             captured["path"] = request.url.path
-            captured["limit"] = request.url.params["limit"]
+            captured["params"] = dict(request.url.params)
             return httpx.Response(200, json=[{"id": "c1"}])
 
         catalog = services_mod.ContentCatalogClient(base_url="http://content.test")
@@ -1198,7 +1198,12 @@ class TestContentCatalogClient:
         )
 
         assert await catalog.fetch_by_genre(7, page_size=42) == [{"id": "c1"}]
-        assert captured == {"path": "/api/v1/genres/7/content", "limit": "42"}
+        # content-service serves genre filtering on GET /api/v1/content, not
+        # /api/v1/genres/{id}/content (which does not exist). #1268
+        assert captured == {
+            "path": "/api/v1/content",
+            "params": {"genre_id": "7", "status": "published", "page_size": "42"},
+        }
         await catalog.aclose()
 
     @pytest.mark.asyncio
