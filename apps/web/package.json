@@ -57,7 +57,7 @@
     "eslint-config-next": "^16.3.6",
     "eslint-plugin-jsx-a11y": "^6.8.0",
     "jsdom": "^31.0.1",
-    "postcss": "^8.5.28",
+    "postcss": "^8.5.35",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
