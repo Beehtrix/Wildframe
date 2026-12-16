@@ -239,6 +239,13 @@ external:
 # the documented production path; in-chart postgres/redis is dev-only.
 kafka:
   enabled: true
+  # Topic durability. The default chart runs a single broker, so one replica and
+  # min.insync.replicas 1 (acks=all producers must still be able to write);
+  # values-production.yaml raises these to 3 and 2.
+  partitions: 3
+  replicas: 1
+  minInsyncReplicas: "1"
+  retentionMs: "604800000"  # 7 days; a string, Helm renders big numbers as floats
   topics:
   - billing.checkout.session.created
   - billing.payout.accrued

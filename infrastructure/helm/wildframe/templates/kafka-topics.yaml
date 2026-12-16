@@ -15,7 +15,10 @@ metadata:
     strimzi.io/cluster: kafka
 spec:
   topicName: {{ . }}
-  partitions: 3
-  replicas: 1
+  partitions: {{ $.Values.kafka.partitions }}
+  replicas: {{ $.Values.kafka.replicas }}
+  config:
+    min.insync.replicas: {{ $.Values.kafka.minInsyncReplicas | quote }}
+    retention.ms: {{ $.Values.kafka.retentionMs | quote }}
 {{- end }}
 {{- end }}

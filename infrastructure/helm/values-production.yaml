@@ -101,3 +101,9 @@ resources:
   limits:
     cpu: 1000m
     memory: 1024Mi
+
+kafka:
+  # Survive the loss of one broker without losing acknowledged writes.
+  replicas: 3
+  minInsyncReplicas: "2"
+  retentionMs: "604800000"  # 7 days; a string, Helm renders big numbers as floats
