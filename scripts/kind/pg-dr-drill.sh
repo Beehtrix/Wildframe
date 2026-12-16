@@ -27,8 +27,7 @@ now() { date +%s.%N; }
 log() { echo "[drill] $*"; }
 
 wait_primary() { # up and out of recovery
-  local i
-  for i in $(seq 1 180); do
+  for _ in $(seq 1 180); do
     if [ "$($K exec postgres-0 -c postgres -- psql -U wildframe -d postgres -qtAX -c 'select pg_is_in_recovery()' 2>/dev/null)" = "f" ]; then return 0; fi
     sleep 1
   done
@@ -36,8 +35,7 @@ wait_primary() { # up and out of recovery
 }
 
 wait_replica_streaming() {
-  local i
-  for i in $(seq 1 90); do
+  for _ in $(seq 1 90); do
     n="$($K exec postgres-0 -c postgres -- psql -U wildframe -d postgres -qtAX -c "select count(*) from pg_stat_replication where state='streaming'" 2>/dev/null || echo 0)"
     [ "${n:-0}" -ge 1 ] && return 0
     sleep 1
@@ -46,7 +44,7 @@ wait_replica_streaming() {
 }
 
 wait_archived() { # block until the last WAL switch is in the archive
-  local target i last
+  local target last
   target="$(psql_p -c 'select pg_walfile_name(pg_current_wal_lsn())')"
   psql_p -c 'select pg_switch_wal()' >/dev/null
   for _ in $(seq 1 60); do

@@ -129,7 +129,7 @@ jobs:
           kubectl get nodes -o wide
           # Pre-pull the two Docker Hub images (retry: shared runner IPs get rate limited).
           for img in apache/kafka:3.9.0 localstack/localstack:3.8.1; do
-            for i in 1 2 3 4 5; do docker pull -q "$img" && break || sleep $((i * 10)); done
+            for i in 1 2 3 4 5; do if docker pull -q "$img"; then break; fi; sleep $((i * 10)); done
             kind load docker-image --name wf "$img"
           done
           for s in $CORE_SERVICES; do kind load docker-image --name wf "$IMG_REPO/$s:kind" "$IMG_REPO/$s:broken"; done
@@ -168,7 +168,7 @@ jobs:
           K="kubectl -n $NS"
           # Postgres: replica is streaming and sees a row written on the primary.
           $K exec postgres-0 -c postgres -- psql -U wildframe -d drill -qtAX -c "create table if not exists repl_probe(v text); insert into repl_probe values ('probe')"
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             n="$($K exec postgres-replica-0 -c postgres -- psql -U wildframe -d drill -qtAX -c "select count(*) from repl_probe" 2>/dev/null || echo 0)"
             [ "$n" = 1 ] && break; sleep 2
           done
