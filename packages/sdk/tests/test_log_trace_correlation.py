@@ -3,14 +3,21 @@
 import json
 import logging
 
-from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 
 from wildframe_observability.logging import JSONFormatter, service_slug, set_request_id
 
 SCHEMA = {
-    "timestamp", "level", "logger", "message", "request_id", "correlation_id",
-    "trace_id", "span_id", "service_name", "service",
+    "timestamp",
+    "level",
+    "logger",
+    "message",
+    "request_id",
+    "correlation_id",
+    "trace_id",
+    "span_id",
+    "service_name",
+    "service",
 }
 
 

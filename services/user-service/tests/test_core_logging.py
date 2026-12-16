@@ -15,7 +15,6 @@ import uuid
 
 import pytest
 import wildframe_observability.logging as sdk_logging
-from pythonjsonlogger import jsonlogger
 
 from app.core.logging import (
     ContextFilter,
@@ -243,7 +242,15 @@ def test_user_service_lines_match_the_shared_sdk_schema():
     logging.getLogger("app.x").info("m")
     payload = json.loads(stream.getvalue().strip())
     assert {
-        "timestamp", "level", "logger", "message", "request_id", "correlation_id",
-        "trace_id", "span_id", "service_name", "service",
+        "timestamp",
+        "level",
+        "logger",
+        "message",
+        "request_id",
+        "correlation_id",
+        "trace_id",
+        "span_id",
+        "service_name",
+        "service",
     } <= payload.keys()
     assert payload["service"] == "user-service"
