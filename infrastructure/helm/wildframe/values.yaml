@@ -63,6 +63,7 @@ services:
         path: /health
   auth-service:
     containerPort: 8001
+    eventPublisher: kafka
     replicas: 1
     db: auth_db
     env:
@@ -83,6 +84,7 @@ services:
         path: /health
   content-service:
     containerPort: 8003
+    eventPublisher: kafka
     replicas: 1
     db: content_db
     probes:
@@ -96,12 +98,14 @@ services:
     db: streaming_db
   search-service:
     containerPort: 8005
+    eventPublisher: kafka
     replicas: 1
     db: search_db
     env:
       CONTENT_SERVICE_URL: http://content-service:8000
   recommendation-service:
     containerPort: 8007
+    eventPublisher: kafka
     replicas: 1
     db: recommendation_db
     env:
@@ -122,6 +126,9 @@ services:
     db: notification_db
   media-pipeline:
     containerPort: 8011
+    eventPublisher: kafka
+    env:
+      MEDIA_PIPELINE_ADAPTERS: ffmpeg
     replicas: 1
     db: media_db
     terminationGracePeriodSeconds: 120
@@ -143,14 +150,17 @@ services:
     db: creators_db
   moderation-service:
     containerPort: 8013
+    eventPublisher: kafka
     replicas: 1
     db: moderation_db
   uploads-service:
     containerPort: 8014
+    eventPublisher: kafka
     replicas: 1
     db: uploads_db
   admin-service:
     containerPort: 8006
+    eventPublisher: kafka
     replicas: 1
     db: admin_db
 service:
@@ -187,6 +197,14 @@ secrets:
   # the sk_test_/whsec_default placeholders, so both keys must exist in the Secret.
   stripeApiKeyKey: STRIPE_API_KEY
   stripeWebhookSecretKey: STRIPE_WEBHOOK_SECRET
+  # PEM private key auth-service signs RS256 tokens with, injected into
+  # auth-service only. Outside development its settings validator refuses to
+  # start without it.
+  jwtPrivateKeyKey: JWT_PRIVATE_KEY
+  # HMAC secret streaming-service signs playback URLs with, injected into
+  # streaming-service only. Rejected outside development when left at the
+  # shipped default.
+  playbackUrlSigningSecretKey: PLAYBACK_URL_SIGNING_SECRET
   postgresPasswordKey: POSTGRES_PASSWORD
 migration:
   enabled: true
@@ -195,7 +213,10 @@ migration:
   - alembic
   - upgrade
   - head
-  hook: pre-install
+  # Run on first install and on every upgrade so a new release's schema is
+  # applied before its pods roll out. `alembic upgrade head` is idempotent
+  # (a no-op once the database is at head); a failed Job aborts the release.
+  hook: pre-install,pre-upgrade
   resources:
     requests:
       cpu: 250m
