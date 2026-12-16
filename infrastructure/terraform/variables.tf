@@ -270,7 +270,7 @@ variable "dr_app_cidr_blocks" {
 }
 
 variable "dr_alarm_actions" {
-  description = "SNS topic ARNs in dr_region notified by the Aurora Global Database lag alarms. Empty until an on-call destination exists (docs/OPERATIONS.md)."
+  description = "Extra SNS topic ARNs in dr_region notified by the Aurora Global Database lag alarms, in addition to the topic created in dr_aurora_global.tf"
   type        = list(string)
   default     = []
 }

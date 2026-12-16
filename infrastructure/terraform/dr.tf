@@ -38,6 +38,7 @@ resource "aws_kms_key" "dr_backup" {
   description             = "KMS key for the DR AWS Backup vault (Aurora recovery points)"
   deletion_window_in_days = 30
   enable_key_rotation     = true
+  policy                  = local.dr_kms_policy_default
 
   tags = {
     Name = "wildframe-${var.environment}-dr-backup"
@@ -59,6 +60,7 @@ resource "aws_kms_key" "dr_s3" {
   description             = "KMS key for the DR media bucket replica"
   deletion_window_in_days = 30
   enable_key_rotation     = true
+  policy                  = local.dr_kms_policy_default
 
   tags = {
     Name = "wildframe-${var.environment}-dr-s3"

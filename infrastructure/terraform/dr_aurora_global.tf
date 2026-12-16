@@ -29,6 +29,48 @@
 #     postgres_version 15.6 qualifies. Terraform has no switchover resource, so
 #     it is a CLI operation.
 
+locals {
+  # Explicit key policies: account root delegates to IAM (same effect as the AWS
+  # default policy, but declared), plus the AWS service principals each key needs.
+  dr_kms_root_statement = {
+    Sid       = "EnableIAMPolicies"
+    Effect    = "Allow"
+    Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+    Action    = "kms:*"
+    Resource  = "*"
+  }
+  dr_kms_policy_default = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [local.dr_kms_root_statement]
+  })
+  dr_kms_policy_sns = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      local.dr_kms_root_statement,
+      {
+        Sid       = "AllowCloudWatchAlarmsToPublish"
+        Effect    = "Allow"
+        Principal = { Service = "cloudwatch.amazonaws.com" }
+        Action    = ["kms:Decrypt", "kms:GenerateDataKey*"]
+        Resource  = "*"
+      },
+    ]
+  })
+  dr_kms_policy_logs = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      local.dr_kms_root_statement,
+      {
+        Sid       = "AllowCloudWatchLogs"
+        Effect    = "Allow"
+        Principal = { Service = "logs.${var.dr_region}.amazonaws.com" }
+        Action    = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+        Resource  = "*"
+      },
+    ]
+  })
+}
+
 resource "aws_kms_key" "dr_rds" {
   count    = local.aurora_global ? 1 : 0
   provider = aws.dr
@@ -36,6 +78,7 @@ resource "aws_kms_key" "dr_rds" {
   description             = "KMS key for the secondary Aurora cluster in the DR region"
   deletion_window_in_days = 30
   enable_key_rotation     = true
+  policy                  = local.dr_kms_policy_default
 
   tags = {
     Name = "wildframe-${var.environment}-dr-rds"
@@ -227,6 +270,8 @@ resource "aws_rds_cluster_instance" "postgres_dr" {
   engine_version     = aws_rds_cluster.postgres_dr[0].engine_version
 
   auto_minor_version_upgrade            = true
+  monitoring_interval                   = 60
+  monitoring_role_arn                   = aws_iam_role.rds_monitoring_dr[0].arn
   performance_insights_enabled          = true
   performance_insights_kms_key_id       = aws_kms_key.dr_rds[0].arn
   performance_insights_retention_period = 7
@@ -236,6 +281,205 @@ resource "aws_rds_cluster_instance" "postgres_dr" {
   tags = {
     Name = "wildframe-${var.environment}-dr-${count.index + 1}"
   }
+}
+
+# --- Enhanced monitoring role for the secondary instances ---------------------
+
+resource "aws_iam_role" "rds_monitoring_dr" {
+  count = local.aurora_global ? 1 : 0
+
+  name = "wildframe-${var.environment}-rds-monitoring-dr"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "monitoring.rds.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "rds_monitoring_dr" {
+  count = local.aurora_global ? 1 : 0
+
+  role       = aws_iam_role.rds_monitoring_dr[0].name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
+}
+
+# --- Backup coverage for the secondary (second layer in the DR region) --------
+# Hourly snapshots of the secondary, independent of the primary region, so a
+# logically corrupted replica can still be rolled back from the DR region alone.
+
+resource "aws_backup_vault" "aurora_dr_secondary" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  name        = "wildframe-${var.environment}-dr-secondary"
+  kms_key_arn = aws_kms_key.dr_rds[0].arn
+
+  tags = {
+    Name = "wildframe-${var.environment}-dr-secondary"
+  }
+}
+
+resource "aws_backup_plan" "aurora_dr_secondary" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  name = "wildframe-${var.environment}-aurora-dr-secondary"
+
+  rule {
+    rule_name         = "hourly-secondary"
+    target_vault_name = aws_backup_vault.aurora_dr_secondary[0].name
+    schedule          = var.dr_backup_schedule
+    start_window      = 60
+    completion_window = 180
+
+    lifecycle {
+      delete_after = var.dr_backup_retention_days
+    }
+  }
+
+  tags = {
+    Name = "wildframe-${var.environment}-aurora-dr-secondary"
+  }
+}
+
+resource "aws_iam_role" "backup_dr_secondary" {
+  count = local.aurora_global ? 1 : 0
+
+  name = "wildframe-${var.environment}-aws-backup-dr-secondary"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "backup.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "backup_dr_secondary" {
+  count = local.aurora_global ? 1 : 0
+
+  role       = aws_iam_role.backup_dr_secondary[0].name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
+}
+
+resource "aws_backup_selection" "aurora_dr_secondary" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  name         = "wildframe-${var.environment}-aurora-dr-secondary"
+  plan_id      = aws_backup_plan.aurora_dr_secondary[0].id
+  iam_role_arn = aws_iam_role.backup_dr_secondary[0].arn
+  resources    = [aws_rds_cluster.postgres_dr[0].arn]
+}
+
+# --- Flow logs for the DR database VPC -----------------------------------------
+
+resource "aws_kms_key" "dr_logs" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  description             = "KMS key for DR-region CloudWatch log groups"
+  deletion_window_in_days = 30
+  enable_key_rotation     = true
+  policy                  = local.dr_kms_policy_logs
+
+  tags = {
+    Name = "wildframe-${var.environment}-dr-logs"
+  }
+}
+
+resource "aws_cloudwatch_log_group" "dr_db_flow_logs" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  name              = "/wildframe/${var.environment}/dr-db-vpc-flow-logs"
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.dr_logs[0].arn
+
+  tags = {
+    Name = "wildframe-${var.environment}-dr-db-flow-logs"
+  }
+}
+
+resource "aws_iam_role" "dr_db_flow_logs" {
+  count = local.aurora_global ? 1 : 0
+
+  name = "wildframe-${var.environment}-dr-db-flow-logs"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "vpc-flow-logs.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "dr_db_flow_logs" {
+  count = local.aurora_global ? 1 : 0
+
+  name = "write-flow-logs"
+  role = aws_iam_role.dr_db_flow_logs[0].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+      Resource = ["${aws_cloudwatch_log_group.dr_db_flow_logs[0].arn}:*"]
+    }]
+  })
+}
+
+resource "aws_flow_log" "dr_db" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  vpc_id          = aws_vpc.dr_db[0].id
+  traffic_type    = "ALL"
+  iam_role_arn    = aws_iam_role.dr_db_flow_logs[0].arn
+  log_destination = aws_cloudwatch_log_group.dr_db_flow_logs[0].arn
+
+  tags = {
+    Name = "wildframe-${var.environment}-dr-db-flow-logs"
+  }
+}
+
+# --- Alert destination (DR region, KMS-encrypted) ------------------------------
+# Subscriptions (email, chat, pager) are an owner action: none is created here
+# so no address is committed. Extra topics can be added with dr_alarm_actions.
+
+resource "aws_kms_key" "dr_sns" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  description             = "KMS key for the DR alarm SNS topic"
+  deletion_window_in_days = 30
+  enable_key_rotation     = true
+  policy                  = local.dr_kms_policy_sns
+
+  tags = {
+    Name = "wildframe-${var.environment}-dr-sns"
+  }
+}
+
+resource "aws_sns_topic" "dr_alarms" {
+  count    = local.aurora_global ? 1 : 0
+  provider = aws.dr
+
+  name              = "wildframe-${var.environment}-dr-alarms"
+  kms_master_key_id = aws_kms_key.dr_sns[0].arn
+
+  tags = {
+    Name = "wildframe-${var.environment}-dr-alarms"
+  }
+}
+
+locals {
+  dr_alarm_actions = concat(aws_sns_topic.dr_alarms[*].arn, var.dr_alarm_actions)
 }
 
 # --- Replication lag alarms (metrics are published in dr_region) -------------
@@ -256,8 +500,8 @@ resource "aws_cloudwatch_metric_alarm" "aurora_global_replication_lag" {
   comparison_operator = "GreaterThanThreshold"
   # No data means replication stopped publishing: treat as a breach.
   treat_missing_data = "breaching"
-  alarm_actions      = var.dr_alarm_actions
-  ok_actions         = var.dr_alarm_actions
+  alarm_actions      = local.dr_alarm_actions
+  ok_actions         = local.dr_alarm_actions
 
   dimensions = {
     DBClusterIdentifier = aws_rds_cluster.postgres_dr[0].cluster_identifier
@@ -285,8 +529,8 @@ resource "aws_cloudwatch_metric_alarm" "aurora_global_rpo_lag" {
   threshold           = 300000 # milliseconds
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "breaching"
-  alarm_actions       = var.dr_alarm_actions
-  ok_actions          = var.dr_alarm_actions
+  alarm_actions       = local.dr_alarm_actions
+  ok_actions          = local.dr_alarm_actions
 
   dimensions = {
     DBClusterIdentifier = aws_rds_cluster.postgres_dr[0].cluster_identifier
@@ -310,6 +554,11 @@ output "aurora_dr_cluster_endpoint" {
 output "aurora_dr_reader_endpoint" {
   description = "Reader endpoint of the secondary cluster"
   value       = local.aurora_global ? aws_rds_cluster.postgres_dr[0].reader_endpoint : null
+}
+
+output "dr_alarm_topic_arn" {
+  description = "SNS topic (DR region) that receives the Aurora Global Database lag alarms; subscribe an on-call destination to it"
+  value       = local.aurora_global ? aws_sns_topic.dr_alarms[0].arn : null
 }
 
 output "aurora_dr_kms_key_arn" {

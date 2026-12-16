@@ -16,7 +16,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 
 import hcl2  # python-hcl2: installed by the CI job; a missing install must fail, not skip
 
@@ -134,12 +133,19 @@ def test_dr_bucket_is_private_and_kms_encrypted_in_the_dr_region():
     bucket = _one("aws_s3_bucket", "videos_dr")
     assert bucket["provider"] == "${aws.dr}"
     pab = _one("aws_s3_bucket_public_access_block", "videos_dr")
-    assert all(pab[k] is True for k in (
-        "block_public_acls", "block_public_policy",
-        "ignore_public_acls", "restrict_public_buckets",
-    ))
-    sse = _sub(_sub(_one("aws_s3_bucket_server_side_encryption_configuration", "videos_dr"), "rule"),
-               "apply_server_side_encryption_by_default")
+    assert all(
+        pab[k] is True
+        for k in (
+            "block_public_acls",
+            "block_public_policy",
+            "ignore_public_acls",
+            "restrict_public_buckets",
+        )
+    )
+    sse = _sub(
+        _sub(_one("aws_s3_bucket_server_side_encryption_configuration", "videos_dr"), "rule"),
+        "apply_server_side_encryption_by_default",
+    )
     assert _unq(sse["sse_algorithm"]) == "aws:kms"
     key = _one("aws_kms_key", "dr_s3")
     assert key["provider"] == "${aws.dr}" and key["enable_key_rotation"] is True
@@ -172,8 +178,12 @@ def test_aurora_global_secondary_is_in_the_dr_region_and_a_member():
     assert sec["deletion_protection"] is True
     # A Global Database member must not carry its own credentials or a
     # replication source (that is a regular cross-region replica instead).
-    for forbidden in ("master_username", "master_password", "manage_master_user_password",
-                      "replication_source_identifier"):
+    for forbidden in (
+        "master_username",
+        "master_password",
+        "manage_master_user_password",
+        "replication_source_identifier",
+    ):
         assert forbidden not in sec, forbidden
     assert "aws_rds_cluster_instance.postgres" in str(sec["depends_on"])
     inst = _one("aws_rds_cluster_instance", "postgres_dr")
@@ -201,7 +211,9 @@ def test_aurora_global_is_gated_by_the_variable_and_on_in_production():
         ("aws_cloudwatch_metric_alarm", "aurora_global_replication_lag"),
     ):
         assert "local.aurora_global" in str(_one(rtype, name)["count"]), (rtype, name)
-    assert "local.aurora_global" in str(_one("aws_rds_cluster", "postgres")["global_cluster_identifier"])
+    assert "local.aurora_global" in str(
+        _one("aws_rds_cluster", "postgres")["global_cluster_identifier"]
+    )
 
 
 def test_aurora_global_replication_lag_alarm_fires_over_60_seconds():
@@ -218,4 +230,33 @@ def test_aurora_global_replication_lag_alarm_fires_over_60_seconds():
 def test_aws_backup_stays_as_second_layer_for_logical_corruption():
     # A Global Database replicates a bad write; recovery points are the way back.
     assert _one("aws_backup_plan", "aurora")
-    assert "aws_rds_cluster.postgres.arn" in str(_one("aws_backup_selection", "aurora")["resources"])
+    assert "aws_rds_cluster.postgres.arn" in str(
+        _one("aws_backup_selection", "aurora")["resources"]
+    )
+
+
+def test_aurora_global_alarms_notify_an_encrypted_dr_topic():
+    topic = _one("aws_sns_topic", "dr_alarms")
+    assert topic["provider"] == "${aws.dr}"
+    assert "aws_kms_key.dr_sns" in str(topic["kms_master_key_id"])
+    for name in ("aurora_global_replication_lag", "aurora_global_rpo_lag"):
+        a = _one("aws_cloudwatch_metric_alarm", name)
+        assert "local.dr_alarm_actions" in str(a["alarm_actions"]), name
+    assert "aws_sns_topic.dr_alarms" in (TF_DIR / "dr_aurora_global.tf").read_text()
+
+
+def test_aurora_global_secondary_is_monitored_backed_up_and_flow_logged():
+    inst = _one("aws_rds_cluster_instance", "postgres_dr")
+    assert inst["monitoring_interval"] == 60
+    assert "aws_iam_role.rds_monitoring_dr" in str(inst["monitoring_role_arn"])
+    sel = _one("aws_backup_selection", "aurora_dr_secondary")
+    assert sel["provider"] == "${aws.dr}"
+    assert "aws_rds_cluster.postgres_dr" in str(sel["resources"])
+    assert _one("aws_backup_plan", "aurora_dr_secondary")["provider"] == "${aws.dr}"
+    flow = _one("aws_flow_log", "dr_db")
+    assert flow["provider"] == "${aws.dr}" and "aws_vpc.dr_db" in str(flow["vpc_id"])
+
+
+def test_dr_kms_keys_have_explicit_policies():
+    for name in ("dr_rds", "dr_sns", "dr_logs", "dr_backup", "dr_s3"):
+        assert "policy" in _one("aws_kms_key", name), name
