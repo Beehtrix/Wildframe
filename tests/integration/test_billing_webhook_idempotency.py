@@ -66,11 +66,11 @@ class TestDuplicateEventHandling:
 
         replay = client.post(WEBHOOK_PATH, content=payload, headers=headers)
         assert replay.status_code == 200, replay.text
-        assert replay.json().get("idempotent") is True, "replay must be acknowledged, not re-handled"
+        assert (
+            replay.json().get("idempotent") is True
+        ), "replay must be acknowledged, not re-handled"
 
-    def test_resigned_duplicate_invoice_deduped(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_resigned_duplicate_invoice_deduped(self, client: httpx.Client, user_a: dict) -> None:
         """A second delivery with a new event id but the same invoice id must
         not create a second invoice row (unique stripe_invoice_id)."""
         invoice_id = f"in_it_{uuid4hex()}"

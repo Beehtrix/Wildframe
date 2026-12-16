@@ -661,6 +661,7 @@ Reach for the logs before theorising. Every row here cost real time to derive.
 | Commit fails after a long ffmpeg/S3/Kafka await; locks silently gone | `app/core/database.py` hardcodes `idle_in_transaction_session_timeout=30000`; Postgres kills the backend and drops its locks | commit the claim first, do slow I/O outside the transaction |
 | `cmd \| tail; echo $?` prints 0 for a failing run | `$?` is `tail`'s exit code | redirect to a file, or `echo ${PIPESTATUS[0]}` |
 | Per-process state bug (quota, in-memory counter, background loop) won't reproduce locally | every `services/*/Dockerfile` runs `gunicorn --workers 4`, but dev compose overrides each with one `uvicorn --reload` process (§16) | reason per worker × replica, or run the built image's own CMD |
+| Every CI job fails at once, in seconds | an account/org setting, not your code — Actions spending limit, failed payment, disabled runner | `gh run view <id> --json jobs`, then read the job annotation |
 
 ## 27. Before you claim something is done
 

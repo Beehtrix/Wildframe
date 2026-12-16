@@ -2,8 +2,17 @@
 
 Get the Wildframe platform running on your local machine in under 10 minutes.
 
-**Last Updated**: September 7, 2026
-**Version**: 1.0.0
+This is the single getting-started guide. The old root-level variants
+(`QUICKSTART.md`, `QUICK_START.md`, `STARTUP_GUIDE.md`, `START_HERE.md`) were
+merged into it and removed in December 2026. For test commands and counts, use
+[`HOW_TO_RUN_TESTS.md`](../HOW_TO_RUN_TESTS.md).
+
+> **Status: active development. Not production-ready** (see
+> [`README.md`](../README.md) and [`STATUS.md`](../STATUS.md)).
+
+**Last reviewed**: 6 December 2026 (commands checked against
+`deployments/docker-compose.dev.yml`, `infrastructure/caddy/Caddyfile`,
+`Makefile`, `apps/web/package.json` and `.github/workflows/ci-cd.yml`)
 
 ---
 
@@ -13,8 +22,9 @@ Get the Wildframe platform running on your local machine in under 10 minutes.
 |---|---|---|
 | Docker | 24.0+ | `docker --version` |
 | Docker Compose | v2.20+ | `docker compose version` |
-| Python | 3.11+ | `python3 --version` |
-| Node.js | 18+ | `node --version` |
+| Python | 3.11+ (CI uses 3.13) | `python3 --version` |
+| Poetry | 2.4.1 (the version CI installs) | `poetry --version` |
+| Node.js | 20.9+ (Next.js 16 requires it; CI uses 24) | `node --version` |
 | curl | any | `curl --version` |
 
 You should also have at least **8 GB of free RAM** and **20 GB of free disk** for images and volumes.
@@ -46,7 +56,7 @@ and the compose file — no `.env` file is required for local development.
 Development TLS certificates are **never committed**. Generate them locally:
 
 ```bash
-bash scripts/generate-dev-certs.sh
+bash scripts/generate-dev-certs.sh     # or: make certs
 # verifies: apps/web/certificates/localhost.pem and localhost-key.pem exist, SANs DNS:localhost,IP:127.0.0.1,IP:::1 + this host's own addresses, perms 644
 ```
 
@@ -74,14 +84,17 @@ docker compose -f deployments/docker-compose.dev.yml up --build -d
 This launches **15 microservices + infrastructure containers**:
 
 - **15 microservices** (host ports 8000–8014, see table below)
-- **PostgreSQL** (one database per service, 16 total)
+- **Caddy** (the only container that publishes the app ports; terminates HTTPS)
+- **web** (the Next.js frontend, built from `apps/web/Dockerfile`, served at https://localhost:3000)
+- **PostgreSQL** (16 databases from `infrastructure/database/init-databases.sql`, host port 5432)
 - **Redis** (cache + sessions)
-- **Kafka** + Zookeeper (event streaming)
+- **Kafka** + Zookeeper (event streaming), plus a one-shot **kafka-init** that creates topics and ACLs
 - **Elasticsearch** (search index)
 - **Prometheus** + Grafana (metrics)
 - **Jaeger** (tracing)
 - **Loki** (logs)
 - **postgres-exporter** + **redis-exporter** (metrics)
+- **pgAdmin** (database UI)
 
 > ⏱️ First boot takes 3–5 minutes while Docker pulls images and runs database init scripts.
 
@@ -91,7 +104,10 @@ Wait for everything to become healthy:
 docker compose -f deployments/docker-compose.dev.yml ps
 ```
 
-All services should show `Up` / `healthy`.
+All services should show `Up` / `healthy`. If Kafka, Prometheus, Grafana or
+Caddy fail on the very first start, see "If the dev stack fails on first
+start" in [`README.md`](../README.md) — it is almost always certificates that
+did not exist when the containers first mounted them.
 
 ---
 
@@ -108,10 +124,19 @@ curl -sk https://localhost:8001/health
 curl -sk https://localhost:8003/health
 ```
 
-A healthy response looks like:
+A healthy response looks like this (auth-service; `timestamp` and `checks`
+vary by service):
 
 ```json
-{ "status": "ok", "service": "auth-service", "version": "1.0.0" }
+{ "status": "healthy", "service": "auth-service", "version": "...", "timestamp": "...", "checks": { "database": { "status": "healthy" } } }
+```
+
+`/health` returning 200 proves little: services have answered `/health`
+while every real route returned 500. Also hit a real endpoint:
+
+```bash
+curl -sk https://localhost:8003/api/v1/content    # content list (empty until you seed, step 5b)
+curl -sk -o /dev/null -w '%{http_code}\n' https://localhost:3000/   # frontend, expect 200
 ```
 
 ---
@@ -130,6 +155,13 @@ npm run dev
 
 Open https://localhost:3000.
 
+> **Port 3000 is already taken while the compose stack runs**: Caddy publishes
+> it for the `web` container, so the stack already serves the built frontend
+> there and `npm run dev` cannot bind it. Running the dev server on another
+> port does not help on its own: the services' `CORS_ALLOWED_ORIGINS` in the
+> dev compose file only allow origin `:3000`. Use `npm run dev` when the
+> compose stack's Caddy is not holding port 3000.
+>
 > The dev server uses a locally-generated self-signed certificate
 > (`apps/web/certificates/localhost.pem`, SANs: localhost, loopback, and this
 > host's own addresses — never committed, see step 3). Generate with
@@ -137,6 +169,18 @@ Open https://localhost:3000.
 > or trust the cert. The API base URL defaults to `https://localhost:8000`
 > (Caddy → gateway); override with `NEXT_PUBLIC_API_URL` when testing from
 > another device.
+
+Frontend scripts (`apps/web/package.json`, run from `apps/web`):
+
+| Script | What it runs |
+|---|---|
+| `npm run dev` | `next dev` over HTTPS with the dev certs |
+| `npm run build` / `npm run start` | production build / serve it |
+| `npm run lint` / `npm run lint:fix` | `eslint .` |
+| `npm run type-check` | `tsc --noEmit` |
+| `npm run format` | Prettier over `src/` |
+| `npm test` | Vitest (watch mode; CI uses `npm test -- --run`) |
+| `npm run test:e2e` | `playwright test` |
 
 ---
 
@@ -161,63 +205,40 @@ unless `DEV_SEED_ALLOWED=true` is explicitly set.
 
 ---
 
+## 5c. Try It in the Browser
+
+With the stack up and demo data seeded, these routes exist in `apps/web/src/app/`
+and are the quickest manual smoke path:
+
+1. https://localhost:3000/signup — create an account (or `/login` with the demo user)
+2. `/browse` — catalogue (anonymous requests are redirected to `/login`; that is correct)
+3. `/watch/<id>` — open a title from the catalogue
+4. `/my-list`, `/account`, `/billing` — list, profile and subscription pages
+5. `/creator`, `/admin` — creator and admin consoles (admin needs the `admin` role)
+
+---
+
 ## 6. Run the Test Suite
 
-### Backend Unit Tests (per service)
-
-Backend tests must run **per service** (every service has its own top-level
-`app` package, so a combined `pytest services/` sweep from the repo root breaks
-on shadowed `app.*` imports):
+[`HOW_TO_RUN_TESTS.md`](../HOW_TO_RUN_TESTS.md) is the single source for test
+commands and dated test counts; [`TEST_GUIDE.md`](TEST_GUIDE.md) covers how to
+write and debug tests. The short version:
 
 ```bash
-# All 15 services + SDK
+# Backend: per service, from the service's own directory (a repo-root
+# `pytest services/` sweep breaks on shadowed `app.*` imports)
 for svc in services/*/; do
   (cd "$svc" && PYTHONPATH="$PWD" pytest tests --asyncio-mode=auto) || exit 1
 done
 
-# One service
-cd services/auth-service
-pytest tests --asyncio-mode=auto
-```
-
-### Live-Stack Integration Suite
-
-Needs the compose stack up (~12 min, 110 tests):
-
-```bash
-poetry run pytest tests/integration -q
-```
-
-### Frontend Tests
-
-```bash
-cd apps/web
-
-# Unit tests (Vitest) — 866 tests across 46 files
-npx vitest run
-
-# E2E tests (Playwright) — 122 tests across 10 files, 15 routes
-npm run dev         # in separate terminal
-npx playwright test
-```
-
-### CI Test Commands (reference)
-
-```bash
-# Backend unit tests (runs in CI per service)
-poetry run pytest tests --asyncio-mode=auto
-
-# Frontend unit tests
-cd apps/web && npx vitest run
-
-# Frontend E2E tests (Playwright) - runs in CI
-cd apps/web && npx playwright test
-
-# Integration tests (needs docker compose stack)
-poetry run pytest tests/integration -q
-
-# Contract tests (route drift)
+# Contract tests (repo root)
 pytest tests/contract -q
+
+# Live-stack integration suite (stack must be up)
+scripts/test-integration.sh
+
+# Frontend
+cd apps/web && npx vitest run && npx playwright test
 ```
 
 ---
@@ -249,6 +270,7 @@ curl -k https://localhost:8001/health
 | Port | Service |
 |---|---|
 | 8000 | API Gateway (HTTPS catch-all) |
+| 8080 | API Gateway, plain-HTTP mirror for tooling that cannot trust the dev cert (dev only) |
 | 8001 | Auth |
 | 8002 | User |
 | 8003 | Content |
@@ -263,10 +285,13 @@ curl -k https://localhost:8001/health
 | 8012 | Creators |
 | 8013 | Moderation |
 | 8014 | Uploads |
-| 3000 | Frontend (Next.js) |
-| 9090 | Prometheus |
-| 3001 | Grafana (monitoring) |
-| 16686 | Jaeger |
+| 3000 | Frontend (Next.js `web` container, via Caddy) |
+| 9090 | Prometheus (via Caddy) |
+| 3001 | Grafana (published by the `grafana` container on `127.0.0.1` only, HTTPS) |
+| 3100 | Loki (via Caddy) |
+| 5050 | pgAdmin (via Caddy) |
+| 16686 | Jaeger UI (via Caddy) |
+| 5432 | PostgreSQL (direct) |
 
 ---
 
@@ -306,8 +331,16 @@ data-destructive operation and verify the volume owner and retention needs first
 docker compose -f deployments/docker-compose.dev.yml up -d --build
 ```
 
-`./start_services.sh` is **not** a supported alternative: it hardcodes
-`/home/phoenix/Desktop/wildframe` and cannot run from another clone.
+**Rebuilt a service but still see old code?** The layer cache can ship stale
+code and `up -d` can reuse the old container. Force both:
+```bash
+docker compose -f deployments/docker-compose.dev.yml build --no-cache auth-service
+docker compose -f deployments/docker-compose.dev.yml up -d --no-deps --force-recreate auth-service
+```
+
+`./start_services.sh` and `./backend-quickstart.sh` are **not** supported
+alternatives: both hardcode `/home/phoenix/Desktop/wildframe` and cannot run
+from another clone. Use the `docker compose` commands above.
 
 ---
 

@@ -82,7 +82,7 @@ Pages: home, login, signup, browse, watch, my-list, account, billing.
 | Asset | Location | Notes |
 |---|---|---|
 | Docker Compose (dev) | `deployments/docker-compose.dev.yml` | 14 containers, hot reload |
-| Kubernetes manifests | `infrastructure/kubernetes/` | Auth service template, HPA, RBAC, NetworkPolicy |
+| Helm chart (Kubernetes) | `infrastructure/helm/wildframe/` | Deployment, Service, Ingress, NetworkPolicy, default-deny, PDB, Kafka topics, migration job |
 | Terraform | `infrastructure/terraform/` | EKS, RDS, ElastiCache, S3, CloudFront, VPC, IAM |
 | Database init | `infrastructure/database/init-databases.sql` | Creates 12 databases on first boot |
 | GitHub Actions | `.github/workflows/` | CI for lint + test + build |
@@ -107,7 +107,6 @@ Coverage targets: 75–85% per backend service, 70% on frontend components.
 |---|---|
 | `INDEX.md` | This index |
 | `QUICKSTART.md` | 10-minute local setup |
-| `QUICK_LOCAL_SETUP.md` | Checklist variant of QUICKSTART |
 | `ARCHITECTURE.md` | System design |
 | `SERVICE_ARCHITECTURE_PATTERN.md` | Per-service layout & conventions |
 | `DATABASE_SCHEMA.md` | Schema per service |

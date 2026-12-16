@@ -713,5 +713,5 @@ Wildframe will support webhooks for:
 ## See Also
 
 - [Streaming Guide](DEVELOPMENT.md)
-- [Testing API](../TEST_GUIDE.md#testing-apis)
+- [Running the tests](../HOW_TO_RUN_TESTS.md)
 - [Status Page](https://status.wildframe.com)

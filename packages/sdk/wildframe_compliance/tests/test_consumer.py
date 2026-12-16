@@ -1,7 +1,7 @@
 """Tests for consumer - PolicyChangeConsumer."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 from wildframe_compliance.consumer import PolicyChangeConsumer, PolicyChangeHandler
 from wildframe_compliance.jurisdiction import Jurisdiction
@@ -200,6 +200,7 @@ async def test_handler_swallows_a_non_dict_event():
 async def test_handler_swallows_a_callback_failure():
     """A failing application callback must not escape into the consumer loop
     (the adapter would retry and then DLQ a policy change that already applied)."""
+
     async def exploding(policy_event):
         raise RuntimeError("app callback failed")
 

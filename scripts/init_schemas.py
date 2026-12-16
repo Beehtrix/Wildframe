@@ -139,7 +139,8 @@ def main() -> None:
             # column that actually failed.
             _err = (proc.stderr or "").strip().splitlines()
             _keep = [
-                ln for ln in _err
+                ln
+                for ln in _err
                 if "sqlalchemy.exc." in ln or ln.strip().startswith("[SQL:") or "Error" in ln
             ]
             tail = (_keep or _err)[-3:] or ["unknown error"]

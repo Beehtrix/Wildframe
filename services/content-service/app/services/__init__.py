@@ -413,7 +413,24 @@ class ContentService:
         episode = await self.episode_repo.get_by_id(episode_id)
         if not episode or episode.season_id != season_id:
             return None
+        if episode.is_available is False:  # removed by an admin: hidden from users
+            return None
         return episode
+
+    async def set_episode_availability(self, episode_id: UUID, is_available: bool):
+        """Show or hide one episode by id. The row is never deleted.
+
+        Admin "removed" for an episode lands here: episodes are not rows of the
+        ``content`` table, so ``publish_content`` cannot reach them.
+        """
+        try:
+            episode = await self.episode_repo.update(episode_id, is_available=is_available)
+            await self.episode_repo.commit()
+            return episode
+        except Exception as e:
+            await self.episode_repo.rollback()
+            logger.error(f"Failed to set episode availability: {e}")
+            raise
 
     async def list_season_episodes(self, season_id: UUID):
         """List all episodes in season."""
@@ -424,7 +441,8 @@ class ContentService:
         season = await self.season_repo.get_by_id(season_id)
         if not season or season.content_id != content_id:
             return []
-        return await self.episode_repo.get_season_episodes(season_id)
+        episodes = await self.episode_repo.get_season_episodes(season_id)
+        return [e for e in episodes if getattr(e, "is_available", True) is not False]
 
     async def delete_episode(self, content_id: UUID, season_id: UUID, episode_id: UUID):
         """Delete an episode."""

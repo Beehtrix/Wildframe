@@ -1,3 +1,5 @@
+> **Historical snapshot (22 August 2026), not current status.** See README.md and STATUS.md.
+
 > [!WARNING]
 > **Historical snapshot — generated 2026-08-22** against HEAD `6297fde`. Its
 > tallies ("N closed / 0 open") describe the tracker on that date and are

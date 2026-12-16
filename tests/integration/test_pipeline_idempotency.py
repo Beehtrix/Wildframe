@@ -50,15 +50,11 @@ class TestPipelineIdempotency:
         upload_session_id = str(uuidlib.uuid4())
         idempotency_key = str(uuidlib.uuid4())
 
-        first = self._start_job(
-            client, user_a, upload_session_id, content_id, idempotency_key
-        )
+        first = self._start_job(client, user_a, upload_session_id, content_id, idempotency_key)
         assert first.status_code == 200, first.text
         job_id = first.json()["job_id"]
 
-        replay = self._start_job(
-            client, user_a, upload_session_id, content_id, idempotency_key
-        )
+        replay = self._start_job(client, user_a, upload_session_id, content_id, idempotency_key)
         assert replay.status_code == 200, replay.text
         assert replay.json()["job_id"] == job_id, "replayed start must return the same job"
 

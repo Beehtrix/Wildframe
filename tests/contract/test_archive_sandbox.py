@@ -16,7 +16,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-
 REPO = Path(__file__).resolve().parents[2]
 
 ARCHIVE_APIS = re.compile(
@@ -36,7 +35,13 @@ def _archive_api_hits() -> list[tuple[str, str]]:
     for base in TARGET_DIRS:
         for path in sorted(base.rglob("*")):
             if not path.is_file() or path.suffix not in (
-                ".py", ".ts", ".tsx", ".sh", ".yml", ".yaml", ".json",
+                ".py",
+                ".ts",
+                ".tsx",
+                ".sh",
+                ".yml",
+                ".yaml",
+                ".json",
             ):
                 continue
             if any(

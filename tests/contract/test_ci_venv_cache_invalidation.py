@@ -36,11 +36,7 @@ def _workflow_text() -> str:
 def test_service_venv_cache_key_hashes_the_sdk() -> None:
     """A cache key built only from the service's own files cannot see an SDK change."""
     text = _workflow_text()
-    key_lines = [
-        line
-        for line in text.splitlines()
-        if line.strip().startswith("key: venv-")
-    ]
+    key_lines = [line for line in text.splitlines() if line.strip().startswith("key: venv-")]
     assert key_lines, "no service virtualenv cache key found in the workflow"
 
     for line in key_lines:
@@ -59,22 +55,13 @@ def test_restore_keys_use_the_same_prefix_as_the_key() -> None:
     cosmetic.
     """
     text = _workflow_text()
-    key = next(
-        line.strip()
-        for line in text.splitlines()
-        if line.strip().startswith("key: venv-")
-    )
+    key = next(line.strip() for line in text.splitlines() if line.strip().startswith("key: venv-"))
     prefix = key.split("${{")[0].strip()
 
     restore = re.findall(r"^\s*venv-\d+-.*$", text, re.MULTILINE)
-    stale = [
-        r.strip()
-        for r in restore
-        if r.strip() != prefix and r.strip().startswith("venv-")
-    ]
+    stale = [r.strip() for r in restore if r.strip() != prefix and r.strip().startswith("venv-")]
     assert not stale, (
-        f"restore-keys reference prefixes other than the current key {prefix!r}: "
-        f"{stale}"
+        f"restore-keys reference prefixes other than the current key {prefix!r}: " f"{stale}"
     )
 
 
@@ -86,6 +73,6 @@ def test_workflow_still_parses_and_pins_actions() -> None:
     # supply-chain regression and this file is in the security-scan path.
     for match in re.finditer(r"uses:\s*([^\s#]+)@([^\s#]+)", _workflow_text()):
         ref = match.group(2).strip()
-        assert re.fullmatch(r"[0-9a-f]{40}", ref), (
-            f"action {match.group(1)} is not pinned to a 40-char SHA: {ref!r}"
-        )
+        assert re.fullmatch(
+            r"[0-9a-f]{40}", ref
+        ), f"action {match.group(1)} is not pinned to a 40-char SHA: {ref!r}"

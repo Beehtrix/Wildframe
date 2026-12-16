@@ -52,13 +52,21 @@ async def _decode_token(token: str, expected_type: str = "access") -> dict:
             detail="Token verification is unavailable",
         ) from exc
     except JWTError as exc:
-        raise HTTPException(status_code=401, detail="Invalid token") from exc
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
 
 
 async def _enforce_auth_version(authorization: str, payload: dict) -> None:
     token_version = payload.get("av")
     if type(token_version) is not int:
-        raise HTTPException(status_code=401, detail="Invalid token payload")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     try:
         async with httpx.AsyncClient(timeout=2.0) as client:
             response = await client.get(
@@ -71,29 +79,53 @@ async def _enforce_auth_version(authorization: str, payload: dict) -> None:
             detail="Auth service unavailable",
         ) from exc
     except Exception as exc:
-        raise HTTPException(status_code=401, detail="Invalid or expired token") from exc
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
     if response.status_code >= 500:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Auth service unavailable",
         )
     if response.status_code != 200:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     try:
         current_version = response.json()["auth_version"]
     except (ValueError, KeyError, TypeError) as exc:
-        raise HTTPException(status_code=401, detail="Invalid token payload") from exc
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
     if type(current_version) is not int:
-        raise HTTPException(status_code=401, detail="Invalid token payload")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     if current_version != token_version:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
 
 async def get_current_admin_id(
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> str:
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid Authorization header",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     token = authorization.replace("Bearer ", "")
     payload = await _decode_token(token)
     await _enforce_auth_version(authorization, payload)
@@ -107,7 +139,11 @@ async def get_current_admin_id(
         raise HTTPException(status_code=403, detail="Admin privileges required")
     subject = payload.get("sub") or payload.get("user_id")
     if not isinstance(subject, str) or not subject:
-        raise HTTPException(status_code=401, detail="Invalid token subject")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token subject",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return subject
 
 
@@ -142,15 +178,27 @@ async def verify_admin_reauth(
 ) -> str:
     if not x_admin_reauth:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="Step-up authentication required: X-Admin-Reauth header missing",
         )
-    payload = await _decode_token(x_admin_reauth, expected_type="admin_step_up")
+    try:
+        payload = await _decode_token(x_admin_reauth, expected_type="admin_step_up")
+    except HTTPException as exc:
+        # The primary access token has already authenticated the admin.
+        # A missing, malformed, or expired step-up grant is an authorization
+        # refusal, not an expired application session; keep it out of the
+        # frontend's 401 refresh/logout path.
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Step-up credential is invalid or expired",
+            ) from exc
+        raise
     if authorization:
         access_payload = await _decode_token(authorization.removeprefix("Bearer "))
         if payload.get("av") != access_payload.get("av"):
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
+                status_code=status.HTTP_403_FORBIDDEN,
                 detail="Reauth token has been revoked",
             )
     if payload.get("role") != "admin":
@@ -170,12 +218,12 @@ async def verify_admin_reauth(
     amr = payload.get("amr") or []
     if "pwd" not in amr:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Insufficient authentication strength"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient authentication strength"
         )
     jti = payload.get("jti")
     if not isinstance(jti, str) or not jti:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Reauth token missing jti"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Reauth token missing jti"
         )
     try:
         was_used = await _consume_stepup_jti(jti, payload.get("exp"))
@@ -186,7 +234,7 @@ async def verify_admin_reauth(
         ) from exc
     if was_used:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Reauth token already used"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Reauth token already used"
         )
     return admin_id
 
@@ -266,21 +314,34 @@ async def list_moderated_users(
     return await service.list_moderated_users(status, limit, offset)
 
 
-async def _hide_content_in_catalog(content_id: str, authorization: str | None) -> None:
+async def _hide_content_in_catalog(
+    content_id: str, content_type: str, authorization: str | None
+) -> None:
     """Make content-service stop serving removed content (owner decision 2026-12-09).
 
-    Archives the title through content-service's publish path, which emits
-    ``content.unpublished`` so search de-indexes it. Nothing is deleted: the
-    row and its stored media objects stay. Called before the moderation row
-    is written so a failed call never records a removal that did not happen.
+    Titles (movie/show) are archived through content-service's publish path, which
+    emits ``content.unpublished`` so search de-indexes them. Episodes live in their
+    own table, so they are marked unavailable through the episode endpoint instead
+    (posting an episode id to ``/content/{id}/publish`` is a 404). Nothing is
+    deleted: the row and its stored media objects stay. Called before the
+    moderation row is written so a failed call never records a removal that did not
+    happen.
     """
+    base = settings.CONTENT_SERVICE_URL
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            resp = await client.post(
-                f"{settings.CONTENT_SERVICE_URL}/api/v1/content/{content_id}/publish",
-                json={"status": "archived"},
-                headers={"Authorization": authorization or ""},
-            )
+            if content_type == "episode":
+                resp = await client.put(
+                    f"{base}/api/v1/episodes/{content_id}/availability",
+                    json={"is_available": False},
+                    headers={"Authorization": authorization or ""},
+                )
+            else:
+                resp = await client.post(
+                    f"{base}/api/v1/content/{content_id}/publish",
+                    json={"status": "archived"},
+                    headers={"Authorization": authorization or ""},
+                )
     except httpx.HTTPError as exc:
         logger.error("content-service unreachable while removing %s: %s", content_id, exc)
         raise HTTPException(status_code=502, detail="Content service unavailable") from exc
@@ -308,7 +369,7 @@ async def flag_content(
         admin_id = await verify_admin_reauth(admin_id, x_admin_reauth, authorization)
 
     if request.status == "removed":
-        await _hide_content_in_catalog(request.content_id, authorization)
+        await _hide_content_in_catalog(request.content_id, request.content_type, authorization)
 
     service = AdminService(db)
     return await service.flag_content(
@@ -334,9 +395,12 @@ async def resolve_content_flag(
 
     Step-up reauth required.
     """
-    if status == "removed":
-        await _hide_content_in_catalog(content_id, authorization)
     service = AdminService(db)
+    if status == "removed":
+        known = await service.content_repo.get_by_content_id(content_id)
+        await _hide_content_in_catalog(
+            content_id, known.content_type if known else "movie", authorization
+        )
     result = await service.resolve_content_flag(
         content_id, status, admin_id, _client_ip(request_meta)
     )

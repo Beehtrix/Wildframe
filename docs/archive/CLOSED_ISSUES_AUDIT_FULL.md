@@ -1,3 +1,5 @@
+> **Historical snapshot (22 August 2026), not current status.** See README.md and STATUS.md.
+
 > [!WARNING]
 > **Historical snapshot — generated 2026-08-22** against HEAD `dc1f52c`.
 > Companion to `CLOSED_ISSUES_AUDIT.md`, with the same caveat: its issue

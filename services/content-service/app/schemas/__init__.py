@@ -212,6 +212,12 @@ class EpisodeUpdateRequest(BaseModel):
     is_available: bool | None = None
 
 
+class EpisodeAvailabilityRequest(BaseModel):
+    """Show or hide one episode (admin "removed" sets ``is_available`` false)."""
+
+    is_available: bool
+
+
 class SeasonCreateRequest(BaseModel):
     """Season creation request schema."""
 

@@ -105,3 +105,110 @@ async def test_archiving_emits_unpublished_event(db_session, monkeypatch):
     )
     assert [str(e.topic) for e in published] == ["content.unpublished"]
     assert (await ContentRepository(db_session).get_by_id(content.id)) is not None
+
+
+# --- episodes: admin "removed" must reach the episode table ---------------------------
+
+
+async def test_publish_endpoint_cannot_remove_an_episode(db_session):
+    """Why admin needs a dedicated episode path: an episode id is not a content id."""
+    from app.schemas import EpisodeCreateRequest, SeasonCreateRequest
+
+    service = ContentService(db_session)
+    content = await service.create_content(_series_request())
+    season = await service.create_season(
+        content.id, SeasonCreateRequest(season_number=1, title="S1")
+    )
+    episode = await service.create_episode(
+        content.id,
+        season.id,
+        EpisodeCreateRequest(episode_number=1, title="Pilot", duration_minutes=20),
+    )
+    assert (
+        await service.publish_content(episode.id, ContentPublishRequest(status="archived")) is None
+    )
+
+
+async def test_removed_episode_is_hidden_from_users_but_kept(db_session):
+    from app.schemas import EpisodeCreateRequest, SeasonCreateRequest
+
+    service = ContentService(db_session)
+    content = await service.create_content(_series_request())
+    season = await service.create_season(
+        content.id, SeasonCreateRequest(season_number=1, title="S1")
+    )
+    keep = await service.create_episode(
+        content.id,
+        season.id,
+        EpisodeCreateRequest(episode_number=1, title="Keep", duration_minutes=20),
+    )
+    gone = await service.create_episode(
+        content.id,
+        season.id,
+        EpisodeCreateRequest(episode_number=2, title="Gone", duration_minutes=20),
+    )
+
+    hidden = await service.set_episode_availability(gone.id, False)
+
+    assert hidden is not None and hidden.is_available is False
+    assert [e.id for e in await service.list_episodes(content.id, season.id)] == [keep.id]
+    assert await service.get_episode(content.id, season.id, gone.id) is None
+    # Not deleted: the row is still there and can be shown again.
+    restored = await service.set_episode_availability(gone.id, True)
+    assert restored is not None
+    assert {e.id for e in await service.list_episodes(content.id, season.id)} == {keep.id, gone.id}
+    assert await service.set_episode_availability(uuid4(), False) is None
+
+
+def _series_request():
+    from tests.test_content_extra import _content_request
+
+    return _content_request(
+        slug=f"series-{uuid4().hex[:8]}", content_type="series", duration_minutes=None
+    )
+
+
+@pytest.fixture
+async def admin_episode_client():
+    service = make_service(set_episode_availability=_episode_row())
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_content_service] = lambda: service
+    app.state.service = service
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        ac.service = service
+        yield ac
+
+
+def _episode_row():
+    from tests.test_routes import _episode
+
+    return _episode()
+
+
+async def test_episode_availability_endpoint_is_admin_only_and_calls_the_service(
+    admin_episode_client,
+):
+    eid = uuid4()
+    url = f"/api/v1/episodes/{eid}/availability"
+    # no credentials -> rejected before the service is touched
+    denied = await admin_episode_client.put(url, json={"is_available": False})
+    assert denied.status_code in (401, 403)
+    admin_episode_client.service.set_episode_availability.assert_not_awaited()
+
+
+async def test_episode_availability_endpoint_hides_and_404s_unknown(admin_episode_client):
+    from app.api.routes import get_admin_identity
+
+    app = admin_episode_client._transport.app
+    app.dependency_overrides[get_admin_identity] = lambda: "admin-1"
+    eid = uuid4()
+    url = f"/api/v1/episodes/{eid}/availability"
+    ok = await admin_episode_client.put(url, json={"is_available": False})
+    assert ok.status_code == 200
+    admin_episode_client.service.set_episode_availability.assert_awaited_once_with(eid, False)
+    admin_episode_client.service.set_episode_availability.return_value = None
+    missing = await admin_episode_client.put(url, json={"is_available": False})
+    assert missing.status_code == 404
+    bad = await admin_episode_client.put(url, json={})
+    assert bad.status_code == 422

@@ -1,3 +1,5 @@
+> **Historical snapshot (October 2026, added 2026-10-18 with PR #938), not current status.** See README.md and STATUS.md.
+
 # Spawn Board — 100-agent read-only UX wave (adversarial, browser-level)
 
 ## READ FIRST — four traps that have already cost this session real time

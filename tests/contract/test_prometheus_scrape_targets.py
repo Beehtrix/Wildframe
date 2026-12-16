@@ -57,8 +57,7 @@ def test_scrape_targets_are_exactly_the_gated_services() -> None:
     gated, targets = _gated_services(), set(_targets())
 
     assert not (gated - targets), (
-        f"gated but never scraped, so their metrics are invisible: "
-        f"{sorted(gated - targets)}"
+        f"gated but never scraped, so their metrics are invisible: " f"{sorted(gated - targets)}"
     )
     assert not (targets - gated), (
         f"scraped but no longer gated, so Prometheus will get 401 from: "

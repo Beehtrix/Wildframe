@@ -43,9 +43,7 @@ def test_service_health(direct_clients: dict[str, httpx.Client], service: str) -
 
 
 @pytest.mark.parametrize("service", sorted(SERVICE_PORTS))
-def test_service_ready_when_defined(
-    direct_clients: dict[str, httpx.Client], service: str
-) -> None:
+def test_service_ready_when_defined(direct_clients: dict[str, httpx.Client], service: str) -> None:
     response = direct_clients[service].get("/ready")
     # /ready is optional per service; when present it must succeed.
     assert response.status_code in (200, 404), f"{service} /ready: {response.status_code}"

@@ -498,7 +498,9 @@ class KafkaEventSubscriber(EventSubscriber):
                     )
                     await self._send_to_dlq(event, exc, attempt, "permanent_failure")
                     break
-                except Exception as exc:  # noqa: BLE001 - handler errors are quarantined, never fatal
+                except (
+                    Exception
+                ) as exc:  # noqa: BLE001 - handler errors are quarantined, never fatal
                     if attempt >= self.max_retries:
                         await self._send_to_dlq(event, exc, attempt, "retries_exhausted")
                         break

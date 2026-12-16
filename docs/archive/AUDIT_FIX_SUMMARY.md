@@ -1,12 +1,14 @@
+> **Historical snapshot (4-9 August 2026), not current status.** See README.md and STATUS.md.
+
 > [!WARNING]
 > **Historical document — superseded, dated August 2026.** Kept only for project
 > history. It is **not** a current reference: its service counts, test counts,
 > ports, paths and commands do not describe the repo as it stands.
 >
-> **Use instead:** [`README.md`](README.md) (overview),
-> [`AGENTS.md`](AGENTS.md) (how it is actually built),
-> [`STATUS.md`](STATUS.md) (current status),
-> [`DOCS_INDEX.md`](DOCS_INDEX.md) (which document is authoritative for what).
+> **Use instead:** [`README.md`](../../README.md) (overview),
+> [`AGENTS.md`](../../AGENTS.md) (how it is actually built),
+> [`STATUS.md`](../../STATUS.md) (current status),
+> [`DOCS_INDEX.md`](../../DOCS_INDEX.md) (which document is authoritative for what).
 
 # Wildframe Audit & Fix Summary
 
