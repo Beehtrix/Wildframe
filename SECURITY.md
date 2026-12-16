@@ -59,7 +59,7 @@ could mint a token carrying any `sub` and `role: "admin"`.
 
 - There are exactly three `jwt.decode` call sites outside tests, and all three
   pass a **JWK resolved from the JWKS by `kid`** — never a shared secret:
-  `packages/sdk/wildframe_auth/verifier.py`,
+  `packages/sdk/wildframe_auth/wildframe_auth/verifier.py`,
   `services/billing-service/app/core/jwt_verifier.py`, and
   `services/auth-service/app/security/__init__.py` (the issuer).
 - The `algorithms` set is closed to `{"RS256"}` in every verifier, and the

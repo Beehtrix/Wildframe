@@ -81,11 +81,11 @@ We've consolidated 10 separate documentation files into 4 main guides for easier
 ```bash
 # Clone and setup
 git clone https://github.com/shobhit727/Wildframe.git
-cd platform
+cd Wildframe
 
-# Backend setup
-pip install -r requirements.txt
-docker-compose -f deployments/docker-compose.dev.yml up -d
+# Backend setup (each service has its own requirements.txt; there is no root one)
+bash scripts/generate-dev-certs.sh
+docker compose -f deployments/docker-compose.dev.yml up -d
 
 # Frontend setup
 npm install
@@ -97,14 +97,15 @@ See [DEVELOPMENT.md](DEVELOPMENT.md#development-setup) for full instructions.
 ### 3. Run the Platform
 
 ```bash
-# Start services
-python -m uvicorn services/auth-service/app/main:app --reload --port 8001
+# Start services (the compose stack above already runs all of them).
+# To run one service from source instead, from its own directory:
+cd services/auth-service && python -m uvicorn app.main:app --reload --port 8001
 
 # Access
 - Frontend: https://localhost:3000
 - API: https://localhost:8001
 - Prometheus: https://localhost:9090
-- Grafana: https://localhost:3000 (admin/admin)
+- Grafana: https://localhost:3001 (admin/admin)
 ```
 
 ---

@@ -348,3 +348,43 @@ class TestEnvironmentVariablesAreRead:
         monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_realvalue")
         with pytest.raises(ValidationError, match="live key in production"):
             Settings(_env_file=None)
+
+
+class TestStripeApiBase:
+    """``STRIPE_API_BASE`` points the Stripe SDK at a local stand-in (stripe-mock).
+
+    Default ``None`` means the real Stripe. These tests set the value through
+    the *environment*, never as a constructor kwarg: kwargs bypass the env
+    source, which is how the ``env_prefix`` bug (PR #1226) hid for weeks.
+    """
+
+    def test_default_is_none_meaning_real_stripe(self, monkeypatch):
+        monkeypatch.delenv("STRIPE_API_BASE", raising=False)
+        assert Settings(_env_file=None).STRIPE_API_BASE is None
+
+    def test_blank_env_value_is_treated_as_unset(self, monkeypatch):
+        # compose renders an unset ${STRIPE_API_BASE:-} as an empty string.
+        monkeypatch.setenv("STRIPE_API_BASE", "  ")
+        assert Settings(_env_file=None).STRIPE_API_BASE is None
+
+    def test_value_is_read_from_the_environment(self, monkeypatch):
+        monkeypatch.setenv("STRIPE_API_BASE", "http://stripe-mock:12111")
+        assert Settings(_env_file=None).STRIPE_API_BASE == "http://stripe-mock:12111"
+
+    def test_http_base_is_allowed_outside_production(self, monkeypatch):
+        monkeypatch.setenv("ENVIRONMENT", "development")
+        monkeypatch.setenv("STRIPE_API_BASE", "http://stripe-mock:12111")
+        Settings(_env_file=None)
+
+    def test_production_refuses_a_non_https_base_from_the_environment(self, monkeypatch):
+        for key, value in _PROD.items():
+            monkeypatch.setenv(key, value)
+        monkeypatch.setenv("STRIPE_API_BASE", "http://stripe-mock:12111")
+        with pytest.raises(ValidationError, match="STRIPE_API_BASE must use https"):
+            Settings(_env_file=None)
+
+    def test_production_accepts_an_https_base(self, monkeypatch):
+        for key, value in _PROD.items():
+            monkeypatch.setenv(key, value)
+        monkeypatch.setenv("STRIPE_API_BASE", "https://stripe-proxy.internal")
+        assert Settings(_env_file=None).STRIPE_API_BASE == "https://stripe-proxy.internal"
