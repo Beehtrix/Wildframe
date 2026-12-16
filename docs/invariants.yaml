@@ -1,0 +1,75 @@
+# Security/business invariants for the production readiness matrix
+# (docs/PRODUCTION_READINESS.md). A row is filled when a test carries the line
+#   # covers-invariant: <ID>
+# and is a property, concurrency or counterexample test (or IMPOSSIBLE.md names the ID).
+# Sources are the code/doc the statement was extracted from; owner decisions are in
+# /home/user/swarm/WAVE3_BRIEF.md "Owner decisions" and AGENTS.md.
+invariants:
+  - id: AUTH-001
+    area: auth
+    statement: A logged-out access or refresh token is rejected immediately by every service (logout revokes tokens at once).
+    source: services/auth-service/app/api/routes/auth.py (logout, "Token has been revoked")
+  - id: AUTH-002
+    area: auth
+    statement: A refresh token is single-use; replaying a rotated refresh token revokes the whole token family.
+    source: services/auth-service/app/repositories/__init__.py (revoke_all_for_user)
+  - id: AUTH-003
+    area: auth
+    statement: No service verifies a JWT with a shared secret; tokens are verified only against the auth service JWKS.
+    source: tests/contract/test_no_shared_secret_jwt_verification.py
+  - id: AUTH-004
+    area: auth
+    statement: Admin endpoints reject any token whose role is not admin; a user token never reaches admin data.
+    source: services/admin-service/app/api/routes/admin.py (get_current_admin_id)
+  - id: AUTH-005
+    area: auth
+    statement: A user can never read or modify another user's resource (no IDOR) on any /users, /billing, /creators or /notifications route.
+    source: docs/INTERNAL_AUTHZ.md
+  - id: AUTH-006
+    area: auth
+    statement: Credential endpoints (login, refresh, register, step-up) are rate limited per bucket and the limiter fails closed.
+    source: services/auth-service/app/core/rate_limit.py
+  - id: AUTH-007
+    area: auth
+    statement: Clients cannot spoof trusted identity headers; the gateway strips them before proxying.
+    source: services/api-gateway/app/middleware.py (HeaderSanitizerMiddleware)
+  - id: BILL-001
+    area: billing
+    statement: A Stripe webhook event is applied at most once under concurrent or replayed delivery (event id is the idempotency key).
+    source: services/billing-service/app/api/webhook_routes.py
+  - id: BILL-002
+    area: billing
+    statement: A webhook with a missing or invalid Stripe-Signature is rejected before any state change.
+    source: services/billing-service/app/api/webhook_routes.py
+  - id: BILL-003
+    area: billing
+    statement: Refund processing is idempotent; a refund never makes a ledger balance negative or double credits.
+    source: services/billing-service/app/services.py
+  - id: BILL-004
+    area: billing
+    statement: Creator payout ledger entries are append-only and reconcile (sum of entries equals payout total) under concurrent payouts.
+    source: AGENTS.md (payout ledger and reconciliation invariants), services/creators-service/app/repositories.py
+  - id: CONS-001
+    area: consent
+    statement: Every consent grant or withdrawal writes an audit record (who, what, when) in the same transaction as the change.
+    source: packages/sdk/wildframe_compliance, services/analytics-service/app/api/routes/tracking.py
+  - id: CONS-002
+    area: consent
+    statement: Tracking and ads are never served or recorded for a user without consent or for a minor (age gate).
+    source: services/api-gateway/app/core/age_gate.py, services/api-gateway/app/core/ads_gate.py
+  - id: CONS-003
+    area: consent
+    statement: A DSAR export contains all of a user's data across services, and a completed erasure leaves no personal data behind.
+    source: services/*/app/api/routes/dsar.py, services/auth-service/app/api/routes/dsar_verify.py
+  - id: REM-001
+    area: removed-content
+    statement: Content marked removed stays in object storage but is hidden from every user-facing endpoint (content, search, recommendations, streaming).
+    source: owner decision (WAVE3_BRIEF.md), services/search-service/app/core/events.py
+  - id: REM-002
+    area: removed-content
+    statement: A removed or unpublished content id is deleted from the search index and never returned by search after the event is consumed.
+    source: services/search-service/app/core/event_consumer.py
+  - id: REM-003
+    area: removed-content
+    statement: A removed content id never yields a playback manifest or signed streaming URL.
+    source: services/streaming-service/app/api/routes
