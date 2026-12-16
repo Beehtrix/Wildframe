@@ -15,7 +15,7 @@ import pytest
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from identity_helpers import AUTH, USERS, bearer, env_int, new_account, register, totp
+from identity_helpers import AUTH, USERS, bearer, env_int, new_account
 
 from wfe2e import db_row
 

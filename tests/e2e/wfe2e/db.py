@@ -1,4 +1,5 @@
 """Read-only database assertions. Tests observe state; they never write it."""
+
 from __future__ import annotations
 
 from typing import Any

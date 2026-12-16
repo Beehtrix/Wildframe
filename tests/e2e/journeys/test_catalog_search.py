@@ -16,7 +16,6 @@ from __future__ import annotations
 import pytest
 from catalog_helpers import (
     CONTENT,
-    admin,
     make_content,
     make_genre,
     search_ids,  # noqa: F401
@@ -30,7 +29,10 @@ pytestmark = [pytest.mark.journey, pytest.mark.kafka, pytest.mark.es]
 
 
 def _gone_from_search(client, viewer, item):
-    """GET _doc is real-time but _search only sees a delete after the next ES refresh (~1 s): wait, do not assert once."""
+    """GET _doc is real-time but _search only sees a delete after the next ES refresh (~1 s).
+
+    So wait for it; do not assert once.
+    """
     wait_until(
         lambda: item["id"] not in search_ids(client, viewer, item["word"]),
         timeout=None,

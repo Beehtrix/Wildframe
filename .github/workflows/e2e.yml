@@ -61,6 +61,8 @@ jobs:
           E2E_PG_PORT: "5432"
           E2E_MAILPIT_URL: ""
           E2E_ES_URL: http://127.0.0.1:9200
+          # The dev compose file's public, committed auth JWT_SECRET_KEY (not a secret): #767 journey.
+          E2E_JWT_SECRET_KEY: dev-secret-key
         run: python -m pytest tests/e2e -v
 
       # Real-browser journeys (apps/web/e2e-real, NO mocks) against the same Compose stack: the web

@@ -2,9 +2,11 @@
 
 Facts the assertions rest on (read from streaming-service and observed on the stack):
   * GET /manifests/{id} and GET /episodes/{id}/manifest need an ACTIVE playback session of the caller for that exact
-    episode + content (``require_manifest_session``); without one the answer is 403. That guard is the "entitlement" #1024
+    episode + content (``require_manifest_session``); without one the answer is 403.
+    That guard is the "entitlement" #1024
     restored. (Subscription tiers are NOT checked by streaming-service: a product question, not asserted here.)
-  * Signed URL = HMAC(secret, session|episode|expiry): tampering with signature or expiry is 403, and it dies with the session.
+  * Signed URL = HMAC(secret, session|episode|expiry): tampering with signature or expiry is 403,
+    and it dies with the session.
   * MAX_ACTIVE_SESSIONS = 5 per user and the policy is NEWEST DEVICE WINS (#490): session N+1 is ACCEPTED and the OLDEST
     active session is completed, so the active count never exceeds 5. It is not "N+1 rejected".
 
@@ -19,8 +21,6 @@ import uuid
 import pytest
 from catalog_helpers import (
     STREAMING,
-    admin,
-    fire_parallel,
     make_content,
     make_episode,
     fire_parallel,

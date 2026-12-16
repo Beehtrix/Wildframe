@@ -12,6 +12,7 @@ loops that go through ``socket.getaddrinfo``: uvloop does NOT, so the stack
 runs uvicorn with ``--loop asyncio``. anyio hands in ``bytes`` hosts, which is
 why bytes are decoded here.
 """
+
 import os
 import socket
 

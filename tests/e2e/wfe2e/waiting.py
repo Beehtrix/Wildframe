@@ -1,4 +1,5 @@
 """wait_until: the only way a test waits. No time.sleep in tests."""
+
 from __future__ import annotations
 
 import time
@@ -54,8 +55,10 @@ def wait_until(
         if time.monotonic() >= deadline:
             break
         time.sleep(interval)
-    msg = (f"timed out after {budget:g}s ({attempts} attempts) waiting for: {desc}\n"
-           f"  last value: {last_value!r}\n  last error: {last_exc!r}")
+    msg = (
+        f"timed out after {budget:g}s ({attempts} attempts) waiting for: {desc}\n"
+        f"  last value: {last_value!r}\n  last error: {last_exc!r}"
+    )
     tails = _log_tails(logs)
     if tails:
         msg += "\n" + tails
