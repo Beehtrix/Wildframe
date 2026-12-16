@@ -274,13 +274,16 @@ jobs:
           # PyYAML is imported by two of the three files; pytest-cov is
           # required because the repo-root pyproject.toml puts --cov in
           # addopts, so pytest cannot even start without the plugin.
-          python -m pip install --quiet "pytest<8" "pytest-cov<5" "PyYAML>=6.0,<7"
+          python -m pip install --quiet "pytest<8" "pytest-cov<5" "PyYAML>=6.0,<7" \
+            "pydantic>=2,<3" "pydantic-settings>=2,<3" \
+            -e packages/sdk/wildframe_compliance
           python -m pytest \
             infrastructure/helm/tests/test_production_external.py \
             infrastructure/helm/tests/test_search_cursor_secret_gate.py \
             infrastructure/helm/tests/test_metrics_token_secret.py \
             infrastructure/helm/tests/test_billing_stripe_secrets.py \
             infrastructure/helm/tests/test_kafka_topic_cr_names.py \
+            infrastructure/helm/tests/test_helm_settings_contract.py \
             --no-cov -q
 
       - name: Run chart security baseline test (#796)
