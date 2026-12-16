@@ -32,7 +32,7 @@ Services: [admin-service](#admin-service), [analytics-service](#analytics-servic
 
 ## admin-service
 
-Source: `services/admin-service/app/core/settings.py` (30 settings, case-sensitive).
+Source: `services/admin-service/app/core/settings.py` (31 settings, case-sensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ Source: `services/admin-service/app/core/settings.py` (30 settings, case-sensiti
 | `JWT_ALGORITHM` | `str` | `'RS256'` | no | - |
 | `JWT_JWKS_URL` | `str` | `'http://auth-service:8000/.well-known/jwks.json'` | no | - |
 | `AUTH_SERVICE_URL` | `str` | `'http://auth-service:8000'` | no | - |
+| `CONTENT_SERVICE_URL` | `str` | `'http://content-service:8000'` | no | - |
 | `JWT_AUDIENCE` | `str` | `'wildframe-api'` | no | - |
 | `JWT_ISSUER` | `str` | `'wildframe-auth'` | no | - |
 | `LOG_LEVEL` | `str` | `'INFO'` | no | - |
@@ -633,7 +634,7 @@ Source: `services/search-service/app/core/settings.py` (34 settings, case-insens
 
 ## streaming-service
 
-Source: `services/streaming-service/app/core/settings.py` (35 settings, case-sensitive).
+Source: `services/streaming-service/app/core/settings.py` (36 settings, case-sensitive).
 
 | Name | Type | Default | Required in prod | Description |
 |---|---|---|---|---|
@@ -647,6 +648,7 @@ Source: `services/streaming-service/app/core/settings.py` (35 settings, case-sen
 | `JWT_ALGORITHM` | `str` | `'RS256'` | no | - |
 | `JWT_JWKS_URL` | `str` | `'http://auth-service:8000/.well-known/jwks.json'` | no | - |
 | `AUTH_SERVICE_URL` | `str` | `'http://auth-service:8000'` | no | - |
+| `CONTENT_SERVICE_URL` | `str` | `'http://content-service:8000'` | no | - |
 | `JWT_ISSUER` | `str` | `'wildframe-auth'` | no | - |
 | `JWT_AUDIENCE` | `str` | `'wildframe-api'` | no | - |
 | `ADMIN_ROLE_VERSION` | `int` | `0` | no | - |

@@ -413,7 +413,7 @@ class ContentService:
         episode = await self.episode_repo.get_by_id(episode_id)
         if not episode or episode.season_id != season_id:
             return None
-        if episode.is_available is False:  # removed by an admin: hidden from users
+        if episode.is_available is not None and not episode.is_available:  # removed by an admin: hidden from users
             return None
         return episode
 
