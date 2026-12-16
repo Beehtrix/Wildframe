@@ -13,4 +13,3 @@ def test_every_metric_in_the_runbook_is_defined():
     assert names
     for n in names:
         assert f'"{n}"' in METRICS, n
-
