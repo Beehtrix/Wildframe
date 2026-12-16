@@ -100,9 +100,13 @@ spec:
         - name: SERVICE_NAME
           value: {{ $name }}
         - name: ENVIRONMENT
-          value: {{ $svc.environment | default "production" }}
+          value: {{ $svc.environment | default $.Values.environment | quote }}
         - name: SERVER_PORT
           value: {{ $svc.containerPort | quote }}
+        {{- with $svc.eventPublisher }}
+        - name: EVENT_PUBLISHER
+          value: {{ . | quote }}
+        {{- end }}
         - name: KAFKA_BOOTSTRAP_SERVERS
           value: {{ $.Values.infra.kafkaBootstrap }}
         {{- if $.Values.kafka.sasl.enabled }}
@@ -140,6 +144,24 @@ spec:
             secretKeyRef:
               name: {{ $.Values.secrets.existingSecret }}
               key: {{ $.Values.secrets.searchCursorSecretKey }}
+        {{- end }}
+        {{- if eq $name "auth-service" }}
+        {{- with trim (default "" $.Values.secrets.jwtPrivateKeyKey) }}
+        - name: JWT_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ $.Values.secrets.existingSecret }}
+              key: {{ . }}
+        {{- end }}
+        {{- end }}
+        {{- if eq $name "streaming-service" }}
+        {{- with trim (default "" $.Values.secrets.playbackUrlSigningSecretKey) }}
+        - name: PLAYBACK_URL_SIGNING_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ $.Values.secrets.existingSecret }}
+              key: {{ . }}
+        {{- end }}
         {{- end }}
         {{- with trim (default "" $.Values.secrets.metricsTokenKey) }}
         - name: METRICS_TOKEN
