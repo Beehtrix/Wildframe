@@ -27,6 +27,22 @@ infra:
   kafkaPort: 9092
   jaegerAgentHost: jaeger-agent
   jaegerAgentPort: 6831
+# Log shipping (#1118): a Promtail DaemonSet tails this namespace's container
+# logs and pushes them to Loki. Off by default (compose ships logs locally);
+# values-staging.yaml / values-production.yaml turn it on.
+logging:
+  shipper:
+    enabled: false
+    image: grafana/promtail:3.2.1
+    lokiUrl: "http://loki:3100/loki/api/v1/push"
+    lokiPort: 3100
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
 strategy:
   maxSurge: 1
   maxUnavailable: 0

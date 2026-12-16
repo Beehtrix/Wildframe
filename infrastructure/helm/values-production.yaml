@@ -27,6 +27,11 @@ infra:
   redisPort: 6379
   kafkaBootstrap: "kafka-prod:9092"
 
+# Ship logs to Loki (see logging.shipper in the chart values).
+logging:
+  shipper:
+    enabled: true
+
 ingress:
   enabled: true
   host: app.wildframe.com

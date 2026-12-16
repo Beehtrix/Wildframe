@@ -1,0 +1,158 @@
+{{- if .Values.logging.shipper.enabled }}
+{{- $ns := .Values.namespace }}
+# Promtail DaemonSet: tails this namespace's pods from the node's /var/log/pods
+# and pushes to Loki (#1118). Labels: service (from the `app` label), namespace,
+# pod, and `level` parsed from the services' JSON log lines.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: promtail
+  namespace: {{ $ns }}
+  labels:
+    app: promtail
+    {{- include "wildframe.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: promtail
+  namespace: {{ $ns }}
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: promtail
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: promtail
+subjects:
+- kind: ServiceAccount
+  name: promtail
+  namespace: {{ $ns }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: promtail-config
+  namespace: {{ $ns }}
+data:
+  config.yml: |
+    server:
+      http_listen_port: 9080
+      grpc_listen_port: 0
+    positions:
+      filename: /run/promtail/positions.yaml
+    clients:
+      - url: {{ .Values.logging.shipper.lokiUrl }}
+    scrape_configs:
+      - job_name: wildframe-pods
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [{{ $ns }}]
+        pipeline_stages:
+          - cri: {}
+          - json:
+              expressions:
+                level: level
+          - labels:
+              level:
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            target_label: service
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          - source_labels: [__meta_kubernetes_pod_uid, __meta_kubernetes_pod_container_name]
+            separator: /
+            target_label: __path__
+            replacement: /var/log/pods/*$1/*.log
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: promtail
+  namespace: {{ $ns }}
+  labels:
+    app: promtail
+    app.kubernetes.io/component: log-shipper
+    {{- include "wildframe.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app: promtail
+  template:
+    metadata:
+      labels:
+        app: promtail
+        {{- include "wildframe.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: promtail
+      containers:
+      - name: promtail
+        image: {{ .Values.logging.shipper.image | quote }}
+        args: ["-config.file=/etc/promtail/config.yml"]
+        env:
+        - name: HOSTNAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        ports:
+        - {name: http, containerPort: 9080}
+        readinessProbe:
+          httpGet: {path: /ready, port: http}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          {{- toYaml .Values.logging.shipper.resources | nindent 10 }}
+        volumeMounts:
+        - {name: config, mountPath: /etc/promtail}
+        - {name: positions, mountPath: /run/promtail}
+        - {name: pods, mountPath: /var/log/pods, readOnly: true}
+      volumes:
+      - name: config
+        configMap:
+          name: promtail-config
+      - name: positions
+        emptyDir: {}
+      - name: pods
+        hostPath:
+          path: /var/log/pods
+---
+# The namespace is default-deny: allow DNS, the API server (pod discovery) and Loki.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: promtail-netpol
+  namespace: {{ $ns }}
+spec:
+  podSelector:
+    matchLabels:
+      app: promtail
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}
+  - ports:
+    - {protocol: TCP, port: {{ .Values.logging.shipper.lokiPort }}}
+    - {protocol: TCP, port: 443}
+    - {protocol: TCP, port: 6443}
+{{- end }}

@@ -1,0 +1,31 @@
+# Ships container logs to Loki (#1118). Compose uses Docker service discovery;
+# the Helm DaemonSet renders its own kubernetes_sd variant from the chart values.
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+positions:
+  filename: /positions/positions.yaml
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+scrape_configs:
+  - job_name: wildframe-containers
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 10s
+        filters:
+          - name: label
+            values: ["com.docker.compose.project"]
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: service
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
+        target_label: compose_project
+    pipeline_stages:
+      # Services log one JSON object per line (shared SDK schema). Keep `level`
+      # as a label (low cardinality); trace_id/request_id stay in the line and
+      # are queried with `| json`.
+      - json:
+          expressions:
+            level: level
+      - labels:
+          level:
