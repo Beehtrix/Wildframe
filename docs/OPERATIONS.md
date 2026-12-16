@@ -537,14 +537,17 @@ kubectl patch hpa auth-service -p '{"spec":{"minReplicas":3,"maxReplicas":20}}' 
 
 ```bash
 # Create snapshot
-aws rds create-db-snapshot \
-  --db-instance-identifier wildframe-prod \
-  --db-snapshot-identifier wildframe-prod-$(date +%Y%m%d-%H%M%S)
+# The database is an Aurora cluster: use the cluster APIs
+# (see docs/runbooks/disaster-recovery.md for the full procedure).
+aws rds create-db-cluster-snapshot \
+  --db-cluster-identifier wildframe-production \
+  --db-cluster-snapshot-identifier wildframe-production-$(date +%Y%m%d-%H%M%S)
 
-# Restore from snapshot
-aws rds restore-db-instance-from-db-snapshot \
-  --db-instance-identifier wildframe-restore \
-  --db-snapshot-identifier wildframe-prod-20240101-120000
+# Restore from snapshot into a NEW cluster, then add instances
+aws rds restore-db-cluster-from-snapshot \
+  --db-cluster-identifier wildframe-production-restore \
+  --engine aurora-postgresql \
+  --snapshot-identifier wildframe-production-20240101-120000
 ```
 
 #### Redis Management
@@ -686,10 +689,12 @@ helm rollback wildframe 1 --cleanup-on-fail -n wildframe-prod
 # Restore from backup
 psql -U postgres -d postgres < backup.sql
 
-# Or using RDS Backtrack
-aws rds restore-db-instance-from-db-snapshot \
-  --db-instance-identifier wildframe-restore \
-  --db-snapshot-identifier wildframe-snapshot
+# Or restore the Aurora cluster to a point in time (new cluster; see
+# docs/runbooks/disaster-recovery.md)
+aws rds restore-db-cluster-to-point-in-time \
+  --db-cluster-identifier wildframe-production-pitr \
+  --source-db-cluster-identifier wildframe-production \
+  --use-latest-restorable-time
 ```
 
 ---

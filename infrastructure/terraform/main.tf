@@ -176,6 +176,8 @@ resource "aws_route_table_association" "private" {
 }
 
 locals {
+  # Aurora Global Database: on in production unless overridden (see variables.tf).
+  aurora_global      = var.aurora_global_enabled == null ? var.environment == "production" : var.aurora_global_enabled
   public_subnet_ids  = aws_subnet.public[*].id
   private_subnet_ids = aws_subnet.private[*].id
 }
@@ -437,9 +439,13 @@ resource "aws_rds_cluster" "postgres" {
   manage_master_user_password = true
   backup_retention_period     = var.db_backup_retention
   preferred_backup_window     = "03:00-04:00"
+  # Aurora continuous backup gives point-in-time restore to within ~5 min
+  # (RPO 15 min in-region, see docs/runbooks/disaster-recovery.md). Keep the
+  # automated backups if the cluster is ever deleted so PITR survives it.
+  delete_automated_backups = false
 
   # Deletion protection + final snapshot in production (#362/#364/#400).
-  deletion_protection       = var.environment == "production"
+  deletion_protection       = var.environment != "development"
   skip_final_snapshot       = var.environment != "production"
   final_snapshot_identifier = var.environment == "production" ? "wildframe-${var.environment}-final" : null
   copy_tags_to_snapshot     = true
@@ -455,6 +461,10 @@ resource "aws_rds_cluster" "postgres" {
 
   storage_encrypted = true
   kms_key_id        = aws_kms_key.rds.arn
+
+  # Aurora Global Database (dr_aurora_global.tf): attach this cluster as the
+  # primary. null when the global database is disabled.
+  global_cluster_identifier = local.aurora_global ? aws_rds_global_cluster.postgres[0].id : null
 
   tags = {
     Name = "wildframe-${var.environment}"
