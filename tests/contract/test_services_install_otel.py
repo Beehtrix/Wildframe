@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pytest
 
-SERVICES = sorted(p for p in (Path(__file__).resolve().parents[2] / "services").glob("*/requirements.txt"))
+SERVICES = sorted(
+    p for p in (Path(__file__).resolve().parents[2] / "services").glob("*/requirements.txt")
+)
 REQUIRED = (
     "opentelemetry-api",
     "opentelemetry-sdk",
@@ -27,8 +29,6 @@ REQUIRED = (
 def test_service_requirements_include_the_otel_runtime(req: Path):
     text = req.read_text()
     missing = [
-        name
-        for name in REQUIRED
-        if not re.search(rf"^{re.escape(name)}==\S+", text, re.MULTILINE)
+        name for name in REQUIRED if not re.search(rf"^{re.escape(name)}==\S+", text, re.MULTILINE)
     ]
     assert not missing, f"{req.parent.name} requirements.txt lacks pinned {missing}"

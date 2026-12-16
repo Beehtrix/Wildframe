@@ -58,7 +58,11 @@ def test_staging_and_production_enable_tracing_with_a_backend(values: Path):
         assert env["OTEL_TRACES_SAMPLER"] == "parentbased_traceidratio", name
         assert "OTEL_TRACES_SAMPLER_ARG" in env, name
     k = kinds(r.stdout)
-    assert {("Deployment", "jaeger"), ("Service", "jaeger-collector"), ("Service", "jaeger-query")} <= k
+    assert {
+        ("Deployment", "jaeger"),
+        ("Service", "jaeger-collector"),
+        ("Service", "jaeger-query"),
+    } <= k
 
 
 def test_production_keeps_traces_on_a_pvc_and_samples_a_fraction():
