@@ -24,20 +24,17 @@ def test_loki_derived_field_points_at_the_trace_datasource():
     assert ds["Jaeger"]["type"] == "jaeger"
 
 
-def test_derived_field_regex_matches_a_real_log_line():
-    from wildframe_observability.logging import JSONFormatter
-    import logging
-
-    from opentelemetry.sdk.trace import TracerProvider
-
+def test_derived_field_regex_matches_the_documented_log_line_shape():
+    """Matches the SDK's json.dumps output (`"trace_id": "<32 hex>"`); the SDK test
+    test_log_inside_a_span_carries_its_trace_and_span_ids pins that the formatter emits it."""
     field = _datasources()["Loki"]["jsonData"]["derivedFields"][0]
-    with TracerProvider().get_tracer("t").start_as_current_span("op") as span:
-        line = JSONFormatter(service_name="svc").format(
-            logging.LogRecord("t", logging.INFO, "f", 1, "m", None, None)
-        )
+    trace_id = "0af7651916cd43dd8448eb211c80319c"
+    line = json.dumps(
+        {"level": "INFO", "message": "m", "trace_id": trace_id, "span_id": "b7ad6b7169203331"}
+    )
     m = re.search(field["matcherRegex"], line)
-    assert m and m.group(1) == format(span.get_span_context().trace_id, "032x")
-    json.loads(line)
+    assert m and m.group(1) == trace_id
+    assert not re.search(field["matcherRegex"], json.dumps({"trace_id": ""}))
 
 
 def test_every_datasource_uid_is_unique():
