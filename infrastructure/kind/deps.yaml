@@ -1,0 +1,335 @@
+# In-cluster dependencies for the kind rehearsal (CI only, never production):
+# Postgres primary + streaming replica (WAL archiving to a backup volume),
+# Redis, single-broker KRaft Kafka and LocalStack (S3). Names and labels match what the
+# chart expects (infra.postgresHost=postgres, redisHost=redis-master,
+# kafkaBootstrap=kafka:9092; NetworkPolicies select app: postgres/redis/kafka).
+# Credentials come from Secrets the workflow generates per run; none are committed.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: pg-init, namespace: wildframe}
+data:
+  10-init.sh: |
+    #!/bin/bash
+    set -e
+    psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres <<SQL
+    CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD '${POSTGRES_PASSWORD}';
+    SQL
+    for db in auth_db users_db content_db streaming_db search_db recommendation_db billing_db \
+              analytics_db notification_db media_db creators_db moderation_db uploads_db admin_db drill; do
+      psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE $db"
+    done
+    echo "host replication replicator all scram-sha-256" >> "$PGDATA/pg_hba.conf"
+  restore.sh: |
+    #!/bin/bash
+    # Init container: if a restore was requested (flag file on the backup
+    # volume) and the data directory is empty, unpack the base backup and arm
+    # point-in-time recovery from the WAL archive. Otherwise do nothing.
+    set -e
+    if [ -f /backup/RESTORE_REQUESTED ] && [ ! -s "$PGDATA/PG_VERSION" ]; then
+      echo "restore: unpacking base backup"
+      mkdir -p "$PGDATA"; chmod 700 "$PGDATA"
+      tar xzf /backup/base/base.tar.gz -C "$PGDATA"
+      touch "$PGDATA/recovery.signal"
+      echo "restore_command = 'cp /backup/wal/%f %p'" >> "$PGDATA/postgresql.auto.conf"
+      rm -f /backup/RESTORE_REQUESTED
+      echo "restore: ready for WAL replay"
+    else
+      echo "restore: not requested or data present, skipping"
+    fi
+  replica.sh: |
+    #!/bin/bash
+    set -e
+    if [ ! -s "$PGDATA/PG_VERSION" ]; then
+      mkdir -p "$PGDATA"; chmod 700 "$PGDATA"
+      until pg_isready -h postgres -U wildframe; do sleep 2; done
+      PGPASSWORD="$POSTGRES_PASSWORD" pg_basebackup -h postgres -U replicator -D "$PGDATA" -R -X stream -w
+    fi
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres, namespace: wildframe, labels: {app: postgres}}
+spec:
+  clusterIP: None
+  selector: {app: postgres}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: pgbackup, namespace: wildframe}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: postgres, namespace: wildframe}
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      enableServiceLinks: false
+      initContainers:
+      - name: prep-backup-volume
+        image: public.ecr.aws/docker/library/busybox:1.37
+        command: [sh, -c, "mkdir -p /backup/wal /backup/base && chown -R 999:999 /backup && mkdir -p /var/lib/postgresql/data && chown 999:999 /var/lib/postgresql/data"]
+        volumeMounts:
+        - {name: backup, mountPath: /backup}
+        - {name: data, mountPath: /var/lib/postgresql/data}
+      - name: restore
+        image: public.ecr.aws/docker/library/postgres:16
+        securityContext: {runAsUser: 999}
+        command: [bash, /scripts/restore.sh]
+        env: [{name: PGDATA, value: /var/lib/postgresql/data/pgdata}]
+        volumeMounts:
+        - {name: backup, mountPath: /backup}
+        - {name: data, mountPath: /var/lib/postgresql/data}
+        - {name: scripts, mountPath: /scripts}
+      containers:
+      - name: postgres
+        image: public.ecr.aws/docker/library/postgres:16
+        args:
+        - -c
+        - wal_level=replica
+        - -c
+        - max_wal_senders=5
+        - -c
+        - archive_mode=on
+        - -c
+        - archive_timeout=5
+        - -c
+        - "archive_command=test ! -f /backup/wal/%f && cp %p /backup/wal/%f"
+        env:
+        - {name: POSTGRES_USER, value: wildframe}
+        - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: wildframe-runtime, key: POSTGRES_PASSWORD}}
+        ports: [{containerPort: 5432}]
+        readinessProbe:
+          exec: {command: [pg_isready, -U, wildframe]}
+          periodSeconds: 3
+        resources: {requests: {cpu: 100m, memory: 256Mi}}
+        volumeMounts:
+        - {name: data, mountPath: /var/lib/postgresql/data}
+        - {name: backup, mountPath: /backup}
+        - {name: scripts, mountPath: /docker-entrypoint-initdb.d/10-init.sh, subPath: 10-init.sh}
+      volumes:
+      - name: backup
+        persistentVolumeClaim: {claimName: pgbackup}
+      - name: scripts
+        configMap: {name: pg-init, defaultMode: 0755}
+  volumeClaimTemplates:
+  - metadata: {name: data}
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres-replica, namespace: wildframe, labels: {app: postgres-replica}}
+spec:
+  clusterIP: None
+  selector: {app: postgres-replica}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: postgres-replica, namespace: wildframe}
+spec:
+  serviceName: postgres-replica
+  replicas: 1
+  selector: {matchLabels: {app: postgres-replica}}
+  template:
+    metadata: {labels: {app: postgres-replica}}
+    spec:
+      enableServiceLinks: false
+      initContainers:
+      - name: prep
+        image: public.ecr.aws/docker/library/busybox:1.37
+        command: [sh, -c, "mkdir -p /var/lib/postgresql/data && chown 999:999 /var/lib/postgresql/data"]
+        volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      - name: basebackup
+        image: public.ecr.aws/docker/library/postgres:16
+        securityContext: {runAsUser: 999}
+        command: [bash, /scripts/replica.sh]
+        env:
+        - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: wildframe-runtime, key: POSTGRES_PASSWORD}}
+        volumeMounts:
+        - {name: data, mountPath: /var/lib/postgresql/data}
+        - {name: scripts, mountPath: /scripts}
+      containers:
+      - name: postgres
+        image: public.ecr.aws/docker/library/postgres:16
+        securityContext: {runAsUser: 999}
+        args: [-c, hot_standby=on]
+        command: [docker-entrypoint.sh, postgres]
+        env:
+        - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: wildframe-runtime, key: POSTGRES_PASSWORD}}
+        ports: [{containerPort: 5432}]
+        readinessProbe:
+          exec: {command: [pg_isready, -U, wildframe]}
+          periodSeconds: 3
+        resources: {requests: {cpu: 50m, memory: 128Mi}}
+        volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      volumes:
+      - name: scripts
+        configMap: {name: pg-init, defaultMode: 0755}
+  volumeClaimTemplates:
+  - metadata: {name: data}
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redis-master, namespace: wildframe, labels: {app: redis}}
+spec:
+  selector: {app: redis}
+  ports: [{name: redis, port: 6379}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redis, namespace: wildframe}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis}}
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: redis
+        image: public.ecr.aws/docker/library/redis:7-alpine
+        ports: [{containerPort: 6379}]
+        readinessProbe:
+          exec: {command: [redis-cli, ping]}
+          periodSeconds: 3
+        resources: {requests: {cpu: 20m, memory: 32Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: kafka, namespace: wildframe, labels: {app: kafka}}
+spec:
+  selector: {app: kafka}
+  ports: [{name: kafka, port: 9092}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: kafka, namespace: wildframe}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: kafka}}
+  template:
+    metadata: {labels: {app: kafka}}
+    spec:
+      # A Service named "kafka" would inject KAFKA_PORT=tcp://..., which the
+      # image's config generator misreads as a broker setting.
+      enableServiceLinks: false
+      containers:
+      - name: kafka
+        image: apache/kafka:3.9.0
+        env:
+        - {name: KAFKA_NODE_ID, value: "1"}
+        - {name: KAFKA_PROCESS_ROLES, value: "broker,controller"}
+        - {name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093"}
+        - {name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka:9092"}
+        - {name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER}
+        - {name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"}
+        - {name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093"}
+        - {name: KAFKA_INTER_BROKER_LISTENER_NAME, value: PLAINTEXT}
+        - {name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1"}
+        - {name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR, value: "1"}
+        - {name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1"}
+        - {name: KAFKA_AUTO_CREATE_TOPICS_ENABLE, value: "true"}
+        - {name: KAFKA_HEAP_OPTS, value: "-Xmx512m -Xms256m"}
+        ports: [{containerPort: 9092}]
+        readinessProbe:
+          tcpSocket: {port: 9092}
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        resources: {requests: {cpu: 100m, memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: localstack, namespace: wildframe, labels: {app: localstack}}
+spec:
+  selector: {app: localstack}
+  ports: [{name: s3, port: 4566}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: localstack, namespace: wildframe}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: localstack}}
+  template:
+    metadata: {labels: {app: localstack}}
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: localstack
+        # Pinned to 3.8.1: newer LocalStack images require an auth token.
+        image: localstack/localstack:3.8.1
+        env: [{name: SERVICES, value: s3}]
+        ports: [{containerPort: 4566}]
+        readinessProbe:
+          httpGet: {path: /_localstack/health, port: 4566}
+          periodSeconds: 3
+        resources: {requests: {cpu: 100m, memory: 256Mi}}
+---
+# The chart installs a namespace-wide default-deny NetworkPolicy. These two
+# policies are ADDITIVE: the first covers rehearsal-only pods, the second lets
+# Prometheus and the load generator reach the services. The chart's own
+# per-service policies are not edited.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: rehearsal-infra-allow, namespace: wildframe}
+spec:
+  podSelector:
+    matchExpressions:
+    - {key: app, operator: In, values: [postgres, postgres-replica, redis, kafka, localstack, prometheus, rehearsal-tools]}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from: [{podSelector: {}}]
+  egress:
+  - {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: rehearsal-prometheus-scrape, namespace: wildframe}
+spec:
+  podSelector:
+    matchExpressions:
+    - {key: app, operator: In, values: [api-gateway, auth-service, user-service, content-service]}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchExpressions: [{key: app, operator: In, values: [prometheus, rehearsal-tools]}]
+---
+# Holds the backup volume so the drill can arm a restore while postgres is down.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backup-tools, namespace: wildframe}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: rehearsal-tools, role: backup}}
+  template:
+    metadata: {labels: {app: rehearsal-tools, role: backup}}
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: tools
+        image: public.ecr.aws/docker/library/busybox:1.37
+        command: [sleep, "86400"]
+        volumeMounts: [{name: backup, mountPath: /backup}]
+      volumes:
+      - name: backup
+        persistentVolumeClaim: {claimName: pgbackup}

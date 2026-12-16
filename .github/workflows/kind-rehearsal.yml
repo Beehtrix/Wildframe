@@ -1,0 +1,375 @@
+# Production rehearsal on a local Kubernetes cluster (kind), no cloud account.
+#
+# Installs the REAL Helm chart (infrastructure/helm/wildframe + values-kind.yaml)
+# next to in-cluster Postgres (primary + streaming replica), Redis, Kafka (KRaft),
+# LocalStack S3 and Prometheus, then proves the deploy pipeline's safety net:
+#   1. migrate.sh -> helm install -> scripts/deploy/smoke.sh against the gateway
+#   2. forced bad deploy: watch-prometheus.sh must TRIP, `helm rollback` must restore health
+#   3. Postgres backup -> destroy -> restore drill (5 runs, RPO/RTO labelled "emulated")
+#
+# Red proofs (the job must FAIL, and does): put one of these tokens in the HEAD
+# commit message (or pass workflow_dispatch input red_proof):
+#   [kind-red:no-rollback]  skips `helm rollback`; the health assertion fails
+#   [kind-red:no-restore]   skips arming the Postgres restore; row verification fails
+# A token can only make this job fail; it never skips an assertion.
+#
+# Cannot run on the swarm dev containers (cgroup v1 host, apt blocked); runs on
+# GitHub-hosted ubuntu runners (cgroup v2, Docker).
+name: Kind Rehearsal
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/kind-rehearsal.yml"
+      - "infrastructure/helm/**"
+      - "infrastructure/kind/**"
+      - "scripts/deploy/**"
+      - "scripts/kind/**"
+      - "scripts/schema_bootstrap.py"
+      - "services/api-gateway/**"
+      - "services/auth-service/**"
+      - "services/user-service/**"
+      - "services/content-service/**"
+      - "packages/sdk/**"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      red_proof:
+        description: "Inject a failure to prove the job goes red: none | no-rollback | no-restore"
+        default: none
+        type: choice
+        options: [none, no-rollback, no-restore]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KIND_VERSION: v0.30.0
+  # sha256 of kind-linux-amd64 v0.30.0
+  KIND_SHA256: 517ab7fc89ddeed5fa65abf71530d90648d9638ef0c4cde22c2c11f8097b8889
+  KIND_NODE_IMAGE: kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309a2a30ba309614e8ec94d976dc5a
+  NS: wildframe
+  RELEASE: wildframe
+  IMG_REPO: ghcr.io/shobhit727/wildframe
+  ARTIFACT_DIR: artifacts
+  CORE_SERVICES: api-gateway auth-service user-service content-service
+  DR_RUNS: "5"
+
+jobs:
+  rehearsal:
+    name: Kind production rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Decide red-proof mode
+        env:
+          INPUT_RED: ${{ inputs.red_proof }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mode="${INPUT_RED:-none}"
+          git fetch -q --depth=1 origin "$HEAD_SHA" || true
+          msg="$(git log -1 --format=%B "$HEAD_SHA" 2>/dev/null || true)"
+          case "$msg" in
+            *"[kind-red:no-rollback]"*) mode=no-rollback ;;
+            *"[kind-red:no-restore]"*)  mode=no-restore ;;
+          esac
+          echo "RED_PROOF=$mode" >> "$GITHUB_ENV"
+          echo "red-proof mode: $mode"
+          mkdir -p "$ARTIFACT_DIR"; scripts/kind/lap.sh start
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.14.0
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
+
+      - name: Install kind (checksum verified)
+        run: |
+          curl -fsSL -o kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_SHA256}  kind" | sha256sum -c -
+          sudo install -m 0755 kind /usr/local/bin/kind
+          kind version
+
+      - name: Build service images and the deliberately broken image
+        run: |
+          set -euo pipefail
+          # Same production target the push pipeline ships (services/*/Dockerfile).
+          for s in $CORE_SERVICES; do
+            ( docker build -q --target production -f "services/$s/Dockerfile" -t "$IMG_REPO/$s:kind" . > "build-$s.log" 2>&1 \
+                || { cat "build-$s.log"; exit 1; } ) &
+          done
+          docker build -q -t "$IMG_REPO/content-service:broken" infrastructure/kind/broken-service &
+          wait
+          for s in $CORE_SERVICES; do docker image inspect "$IMG_REPO/$s:kind" >/dev/null; done
+          # Release 2 ("broken") is a copy of release 1 for every service except
+          # content-service, which is replaced by the stub that answers 5xx.
+          for s in $CORE_SERVICES; do
+            [ "$s" = content-service ] || docker tag "$IMG_REPO/$s:kind" "$IMG_REPO/$s:broken"
+          done
+          docker images "$IMG_REPO/*"
+          scripts/kind/lap.sh images-built
+
+      - name: Create kind cluster
+        run: |
+          set -euo pipefail
+          kind create cluster --name wf --image "$KIND_NODE_IMAGE" --config infrastructure/kind/kind-config.yaml --wait 180s
+          kubectl get nodes -o wide
+          # Pre-pull the two Docker Hub images (retry: shared runner IPs get rate limited).
+          for img in apache/kafka:3.9.0 localstack/localstack:3.8.1; do
+            for i in 1 2 3 4 5; do docker pull -q "$img" && break || sleep $((i * 10)); done
+            kind load docker-image --name wf "$img"
+          done
+          for s in $CORE_SERVICES; do kind load docker-image --name wf "$IMG_REPO/$s:kind" "$IMG_REPO/$s:broken"; done
+          scripts/kind/lap.sh cluster-ready
+
+      - name: Create namespace and runtime secrets (generated per run, never committed)
+        run: |
+          set -euo pipefail
+          kubectl create namespace "$NS"
+          openssl genrsa -out /tmp/jwt.pem 2048 2>/dev/null
+          rnd() { openssl rand -hex 24; }
+          kubectl -n "$NS" create secret generic wildframe-runtime \
+            --from-literal=JWT_SECRET_KEY="$(rnd)" \
+            --from-literal=SEARCH_CURSOR_SECRET="$(rnd)" \
+            --from-literal=METRICS_TOKEN="$(rnd)" \
+            --from-literal=STRIPE_API_KEY="sk_test_$(rnd)" \
+            --from-literal=STRIPE_WEBHOOK_SECRET="whsec_$(rnd)" \
+            --from-literal=PLAYBACK_URL_SIGNING_SECRET="$(rnd)" \
+            --from-literal=POSTGRES_PASSWORD="$(rnd)" \
+            --from-file=JWT_PRIVATE_KEY=/tmp/jwt.pem
+          rm -f /tmp/jwt.pem
+
+      - name: Install in-cluster dependencies
+        run: |
+          set -euo pipefail
+          kubectl apply -f infrastructure/kind/deps.yaml
+          kubectl -n "$NS" rollout status statefulset/postgres --timeout=300s
+          kubectl -n "$NS" rollout status statefulset/postgres-replica --timeout=300s
+          for d in redis kafka localstack backup-tools; do kubectl -n "$NS" rollout status "deployment/$d" --timeout=300s; done
+          kubectl -n "$NS" get pods -o wide
+          scripts/kind/lap.sh deps-ready
+
+      - name: Verify dependencies (replication, Redis, Kafka, S3)
+        run: |
+          set -euo pipefail
+          K="kubectl -n $NS"
+          # Postgres: replica is streaming and sees a row written on the primary.
+          $K exec postgres-0 -c postgres -- psql -U wildframe -d drill -qtAX -c "create table if not exists repl_probe(v text); insert into repl_probe values ('probe')"
+          for i in $(seq 1 30); do
+            n="$($K exec postgres-replica-0 -c postgres -- psql -U wildframe -d drill -qtAX -c "select count(*) from repl_probe" 2>/dev/null || echo 0)"
+            [ "$n" = 1 ] && break; sleep 2
+          done
+          [ "$n" = 1 ] || { echo "replica did not receive the probe row"; exit 1; }
+          $K exec postgres-0 -c postgres -- psql -U wildframe -d postgres -qtAX -c "select client_addr, state, sync_state from pg_stat_replication"
+          [ "$($K exec postgres-replica-0 -c postgres -- psql -U wildframe -d postgres -qtAX -c 'select pg_is_in_recovery()')" = t ]
+          $K exec postgres-0 -c postgres -- psql -U wildframe -d drill -qtAX -c "drop table repl_probe"
+          # Redis
+          [ "$($K exec deploy/redis -- redis-cli ping)" = PONG ]
+          # Kafka: create a topic, produce, consume
+          $K exec deploy/kafka -- bash -c '
+            /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --topic rehearsal.probe --partitions 1 --replication-factor 1
+            echo probe-message | /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic rehearsal.probe
+            /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic rehearsal.probe --from-beginning --max-messages 1 --timeout-ms 20000 | grep -q probe-message'
+          # S3 (LocalStack): bucket + put + get. The keys are LocalStack's dummy
+          # values, not credentials for any real account.
+          $K run s3-probe --rm -i --restart=Never --labels=app=rehearsal-tools \
+            --image=amazon/aws-cli:2.17.0 --env=AWS_ACCESS_KEY_ID=localstack-dummy --env=AWS_SECRET_ACCESS_KEY=localstack-dummy \
+            --env=AWS_DEFAULT_REGION=us-east-1 --command -- sh -c '
+              aws --endpoint-url http://localstack:4566 s3 mb s3://rehearsal &&
+              echo s3-ok > /tmp/o && aws --endpoint-url http://localstack:4566 s3 cp /tmp/o s3://rehearsal/o &&
+              aws --endpoint-url http://localstack:4566 s3 cp s3://rehearsal/o - | grep -q s3-ok'
+          scripts/kind/lap.sh deps-verified
+
+      - name: Install Prometheus and load generator manifests
+        run: |
+          kubectl apply -f infrastructure/kind/prometheus.yaml
+          kubectl -n "$NS" rollout status deployment/prometheus --timeout=180s
+
+      - name: Helm lint with the kind overlay
+        run: helm lint infrastructure/helm/wildframe -f infrastructure/helm/values-kind.yaml
+
+      - name: Run database migrations (scripts/deploy/migrate.sh, gated, before rollout)
+        run: |
+          set -euo pipefail
+          # Exactly the deploy-staging step. A no-op until services/*/alembic.ini
+          # lands (#1137); after that it runs the chart's <svc>-migrate Jobs.
+          scripts/deploy/migrate.sh "$RELEASE" "$NS" infrastructure/helm/values-kind.yaml kind \
+            | tee "$ARTIFACT_DIR/migrate.log"
+          scripts/kind/lap.sh migrated
+
+      - name: helm install (release 1, real chart + values-kind.yaml)
+        run: |
+          set -euo pipefail
+          helm upgrade --install "$RELEASE" infrastructure/helm/wildframe \
+            -f infrastructure/helm/values-kind.yaml --namespace "$NS" \
+            --set-string image.tag=kind --set migration.enabled=false \
+            --atomic --wait --timeout 8m
+          helm -n "$NS" history "$RELEASE"
+          kubectl -n "$NS" get pods -o wide
+          scripts/kind/lap.sh helm-installed
+
+      - name: Create schemas until Alembic lands (same as compose-smoke.sh)
+        run: |
+          set -euo pipefail
+          if compgen -G "services/*/alembic.ini" >/dev/null; then
+            echo "Alembic present: schemas come from migrate.sh, nothing to bootstrap"; exit 0
+          fi
+          for s in auth-service user-service content-service; do
+            kubectl -n "$NS" exec -i "deploy/$s" -- sh -c 'cd /app && python - ' < scripts/schema_bootstrap.py
+          done
+
+      - name: Start synthetic traffic through the gateway
+        run: |
+          set -euo pipefail
+          kubectl apply -f infrastructure/kind/loadgen.yaml
+          kubectl -n "$NS" rollout status deployment/loadgen --timeout=120s
+
+      - name: Smoke test release 1 (scripts/deploy/smoke.sh via gateway port-forward)
+        run: |
+          set -euo pipefail
+          kubectl -n "$NS" port-forward svc/api-gateway 18080:8000 >/dev/null 2>&1 &
+          pf=$!; trap 'kill $pf 2>/dev/null || true' EXIT; sleep 5
+          SMOKE_BASE_URL=http://127.0.0.1:18080 SMOKE_RETRIES=12 SMOKE_RETRY_DELAY=5 \
+            scripts/deploy/smoke.sh | tee "$ARTIFACT_DIR/smoke-release1.log"
+          scripts/kind/lap.sh smoke-release1
+
+      - name: Watch Prometheus on the healthy release (control, must stay clean)
+        run: |
+          set -euo pipefail
+          kubectl -n "$NS" port-forward svc/prometheus 19090:9090 >/dev/null 2>&1 &
+          pf=$!; trap 'kill $pf 2>/dev/null || true' EXIT; sleep 3
+          # Let two minutes of traffic accumulate so rate([2m]) windows are populated.
+          sleep 90
+          PROMETHEUS_URL=http://127.0.0.1:19090 PROM_SELECTOR='namespace="wildframe",app="api-gateway"' \
+            WATCH_MINUTES=1 WATCH_INTERVAL=10 scripts/deploy/watch-prometheus.sh | tee "$ARTIFACT_DIR/watch-control.log"
+          scripts/kind/lap.sh watch-control-clean
+
+      - name: Forced bad deploy (release 2 = content-service answers 5xx)
+        id: bad
+        run: |
+          set -euo pipefail
+          prev="$(helm -n "$NS" history "$RELEASE" -o json | python3 -c 'import json,sys; print([x["revision"] for x in json.load(sys.stdin) if x["status"]=="deployed"][-1])')"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+          helm upgrade "$RELEASE" infrastructure/helm/wildframe \
+            -f infrastructure/helm/values-kind.yaml --namespace "$NS" \
+            --set-string image.tag=broken --set migration.enabled=false --wait --timeout 6m
+          helm -n "$NS" history "$RELEASE"
+          scripts/kind/lap.sh bad-deployed
+
+      - name: Assert watch-prometheus.sh TRIPS on the bad release
+        run: |
+          set -uo pipefail
+          kubectl -n "$NS" port-forward svc/prometheus 19090:9090 >/dev/null 2>&1 &
+          pf=$!; trap 'kill $pf 2>/dev/null || true' EXIT; sleep 3
+          PROMETHEUS_URL=http://127.0.0.1:19090 PROM_SELECTOR='namespace="wildframe",app="api-gateway"' \
+            WATCH_MINUTES=4 WATCH_INTERVAL=10 BREACH_SAMPLES=3 scripts/deploy/watch-prometheus.sh \
+            | tee "$ARTIFACT_DIR/watch-bad.log"
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -eq 0 ]; then
+            echo "::error::watch-prometheus.sh did NOT trip on a release returning 5xx"; exit 1
+          fi
+          grep -q BREACH "$ARTIFACT_DIR/watch-bad.log" || { echo "::error::watch failed but not with a BREACH verdict"; exit 1; }
+          echo "watch tripped as required (exit $rc)"
+          scripts/kind/lap.sh watch-tripped
+
+      - name: Roll back (helm rollback to the last good revision)
+        run: |
+          set -euo pipefail
+          if [ "$RED_PROOF" = no-rollback ]; then
+            echo "::warning::RED PROOF: skipping helm rollback on purpose"; exit 0
+          fi
+          helm rollback "$RELEASE" "${{ steps.bad.outputs.prev }}" -n "$NS" --wait --timeout 6m
+          helm -n "$NS" history "$RELEASE"
+          scripts/kind/lap.sh rolled-back
+
+      - name: Assert health is restored after rollback
+        run: |
+          set -euo pipefail
+          # The rollout must be back on the release-1 images ...
+          img="$(kubectl -n "$NS" get deploy content-service -o jsonpath='{.spec.template.spec.containers[0].image}')"
+          echo "content-service image: $img"
+          [ "$img" = "$IMG_REPO/content-service:kind" ] || { echo "::error::content-service still on $img"; exit 1; }
+          kubectl -n "$NS" rollout status deploy/content-service --timeout=180s
+          # ... and the real journeys must pass again.
+          kubectl -n "$NS" port-forward svc/api-gateway 18080:8000 >/dev/null 2>&1 &
+          pf=$!; trap 'kill $pf 2>/dev/null || true' EXIT; sleep 5
+          SMOKE_BASE_URL=http://127.0.0.1:18080 SMOKE_RETRIES=12 SMOKE_RETRY_DELAY=5 \
+            scripts/deploy/smoke.sh | tee "$ARTIFACT_DIR/smoke-after-rollback.log"
+          scripts/kind/lap.sh health-restored
+
+      - name: Postgres backup -> restore drill (EMULATED RPO/RTO)
+        run: |
+          set -uo pipefail
+          if [ "$RED_PROOF" = no-restore ]; then
+            echo "::warning::RED PROOF: restore will not be armed"; export DRILL_SKIP_RESTORE=1
+          fi
+          scripts/kind/pg-dr-drill.sh "$DR_RUNS" "$ARTIFACT_DIR/dr-drill.json"
+          rc=$?
+          cat "$ARTIFACT_DIR/dr-drill.json" 2>/dev/null || true
+          scripts/kind/lap.sh dr-drill-done
+          exit $rc
+
+      - name: App recovers after the database restore
+        run: |
+          set -euo pipefail
+          # Connection pools opened against the destroyed primary are stale; a restart
+          # after a restore is the documented operator action (docs/runbooks).
+          for s in $CORE_SERVICES; do kubectl -n "$NS" rollout restart "deploy/$s"; done
+          for s in $CORE_SERVICES; do kubectl -n "$NS" rollout status "deploy/$s" --timeout=300s; done
+          kubectl -n "$NS" port-forward svc/api-gateway 18080:8000 >/dev/null 2>&1 &
+          pf=$!; trap 'kill $pf 2>/dev/null || true' EXIT; sleep 5
+          SMOKE_BASE_URL=http://127.0.0.1:18080 SMOKE_RETRIES=12 SMOKE_RETRY_DELAY=5 \
+            scripts/deploy/smoke.sh | tee "$ARTIFACT_DIR/smoke-after-restore.log"
+          scripts/kind/lap.sh app-recovered
+
+      - name: Summarise timings
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY" "$ARTIFACT_DIR/summary.md"
+          import json, os
+          d = os.environ["ARTIFACT_DIR"]
+          print("## Kind rehearsal (red-proof mode: %s)" % os.environ.get("RED_PROOF", "?"))
+          try:
+              laps = [l.split("\t") for l in open(f"{d}/timings.tsv").read().splitlines()]
+              print("\n| phase | seconds since previous |\n|---|---|")
+              for (n0, t0), (n1, t1) in zip(laps, laps[1:]):
+                  print(f"| {n1} | {float(t1) - float(t0):.1f} |")
+          except Exception as e:
+              print("no timings:", e)
+          try:
+              j = json.load(open(f"{d}/dr-drill.json"))
+              print("\n### Postgres DR drill (**emulated**: kind, local-path PVC; not the production 15 min RPO / 4 h RTO)")
+              print(f"- runs: {len(j['runs'])}, all verified: {j['all_verified']}")
+              for k in ("rpo_seconds", "rto_seconds", "backup_seconds"):
+                  v = j[k]
+                  if v: print(f"- {k}: median {v['median']}, min {v['min']}, max {v['max']}")
+          except Exception as e:
+              print("\nno DR results:", e)
+          PY
+
+      - name: Collect cluster logs
+        if: always()
+        run: scripts/kind/collect-logs.sh
+
+      - name: Upload logs and timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: kind-rehearsal-${{ github.run_id }}
+          path: |
+            artifacts/
+            build-*.log
+          if-no-files-found: warn

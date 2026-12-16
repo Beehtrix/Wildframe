@@ -1,0 +1,24 @@
+# Steady synthetic traffic through the gateway so watch-prometheus.sh has a
+# signal (it ignores samples below MIN_RPS). Paths mirror scripts/deploy/smoke.sh.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loadgen, namespace: wildframe}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: rehearsal-tools, role: loadgen}}
+  template:
+    metadata: {labels: {app: rehearsal-tools, role: loadgen}}
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: loadgen
+        image: public.ecr.aws/docker/library/busybox:1.37
+        command:
+        - sh
+        - -c
+        - |
+          while true; do
+            wget -q -O /dev/null -T 3 http://api-gateway:8000/api/v1/genres || true
+            wget -q -O /dev/null -T 3 "http://api-gateway:8000/api/v1/content?page=1&page_size=1" || true
+            sleep 0.2
+          done

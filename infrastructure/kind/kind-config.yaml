@@ -1,0 +1,6 @@
+# Single-node kind cluster for the production rehearsal. Needs a cgroup v2 host
+# (GitHub-hosted ubuntu runners are); it does not start on cgroup v1 hosts.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane

@@ -1,0 +1,96 @@
+# Minimal Prometheus for the rehearsal (instead of the full kube-prometheus-stack,
+# which does not fit a 4 vCPU runner next to the app). It discovers pods through
+# the same prometheus.io/* annotations the chart already sets and scrapes
+# /metrics with METRICS_TOKEN, so scripts/deploy/watch-prometheus.sh queries the
+# real http_requests_total series the services emit.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus, namespace: wildframe}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: prometheus-pods, namespace: wildframe}
+rules:
+- {apiGroups: [""], resources: [pods], verbs: [get, list, watch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: prometheus-pods, namespace: wildframe}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: prometheus-pods}
+subjects: [{kind: ServiceAccount, name: prometheus, namespace: wildframe}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus-config, namespace: wildframe}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 15s
+    scrape_configs:
+    - job_name: wildframe-pods
+      kubernetes_sd_configs:
+      - role: pod
+        namespaces: {names: [wildframe]}
+      authorization:
+        credentials_file: /secrets/METRICS_TOKEN
+      relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        action: keep
+        regex: "true"
+      - source_labels: [__meta_kubernetes_pod_phase]
+        action: keep
+        regex: Running
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+        action: replace
+        target_label: __metrics_path__
+        regex: (.+)
+      - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        action: replace
+        regex: ([^:]+)(?::\d+)?;(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: app
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus, namespace: wildframe, labels: {app: prometheus}}
+spec:
+  selector: {app: prometheus}
+  ports: [{name: http, port: 9090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, namespace: wildframe}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      serviceAccountName: prometheus
+      enableServiceLinks: false
+      containers:
+      - name: prometheus
+        image: quay.io/prometheus/prometheus:v3.5.5
+        args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=2h]
+        ports: [{containerPort: 9090}]
+        readinessProbe:
+          httpGet: {path: /-/ready, port: 9090}
+          periodSeconds: 3
+        resources: {requests: {cpu: 50m, memory: 128Mi}}
+        volumeMounts:
+        - {name: config, mountPath: /etc/prometheus}
+        - {name: secrets, mountPath: /secrets, readOnly: true}
+      volumes:
+      - name: config
+        configMap: {name: prometheus-config}
+      - name: secrets
+        secret:
+          secretName: wildframe-runtime
+          items: [{key: METRICS_TOKEN, path: METRICS_TOKEN}]

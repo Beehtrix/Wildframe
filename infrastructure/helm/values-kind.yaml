@@ -1,0 +1,59 @@
+# CI-only overlay for the kind production rehearsal (.github/workflows/kind-rehearsal.yml).
+# Layered on top of the chart defaults; it never edits values.yaml,
+# values-staging.yaml or values-production.yaml, and no production check is
+# relaxed here (environment stays "development" because kind has no managed
+# RDS/ElastiCache, so the production gate in templates/validate-external.yaml
+# cannot be satisfied by design).
+#
+# Differences from the chart defaults, and why:
+#  - in-cluster Postgres/Redis/Kafka from infrastructure/kind/deps.yaml
+#  - Kafka SASL/ACL/Strimzi topic CRs off: the rehearsal broker is a single
+#    plaintext KRaft node and Strimzi CRDs are not installed
+#  - only the request path the smoke test exercises is deployed
+#    (gateway, auth, user, content); the other 11 services are nulled out so
+#    the rehearsal fits a 4 vCPU / 16 GB runner. Helm deletes a key set to null.
+#  - service.port 8000: the gateway's ServiceRegistry addresses every backend
+#    as http://<svc>:8000, the chart default (80) does not match. Tracked as a
+#    chart finding by the rehearsal; production values are unchanged here.
+#  - migration hook off: scripts/deploy/migrate.sh owns migrations, exactly as
+#    in the deploy-staging/deploy-production jobs.
+environment: development
+namespace: wildframe
+replicaCount: 1
+image:
+  repository: ghcr.io/shobhit727/wildframe
+  tag: kind
+  pullPolicy: Never
+service:
+  port: 8000
+migration:
+  hook: ""
+kafka:
+  enabled: false
+  sasl:
+    enabled: false
+  acl:
+    enabled: false
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+topologySpread:
+  enabled: false
+services:
+  api-gateway:
+    replicas: 1
+  streaming-service: null
+  search-service: null
+  recommendation-service: null
+  billing-service: null
+  analytics-service: null
+  notification-service: null
+  media-pipeline: null
+  creators-service: null
+  moderation-service: null
+  uploads-service: null
+  admin-service: null
