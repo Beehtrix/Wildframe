@@ -130,9 +130,17 @@ jobs:
           # Pre-pull the two Docker Hub images (retry: shared runner IPs get rate limited).
           for img in apache/kafka:3.9.0 localstack/localstack:3.8.1; do
             for i in 1 2 3 4 5; do if docker pull -q "$img"; then break; fi; sleep $((i * 10)); done
-            kind load docker-image --name wf "$img"
           done
-          for s in $CORE_SERVICES; do kind load docker-image --name wf "$IMG_REPO/$s:kind" "$IMG_REPO/$s:broken"; done
+          # `kind load docker-image` fails with Docker 29's containerd image store
+          # ("content digest ... not found"); saving a single platform and loading
+          # the archive works.
+          imgs="apache/kafka:3.9.0 localstack/localstack:3.8.1"
+          for s in $CORE_SERVICES; do imgs="$imgs $IMG_REPO/$s:kind $IMG_REPO/$s:broken"; done
+          for img in $imgs; do
+            docker save --platform linux/amd64 -o /tmp/img.tar "$img"
+            kind load image-archive --name wf /tmp/img.tar
+          done
+          rm -f /tmp/img.tar
           scripts/kind/lap.sh cluster-ready
 
       - name: Create namespace and runtime secrets (generated per run, never committed)
