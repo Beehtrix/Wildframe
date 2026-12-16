@@ -47,7 +47,7 @@ class UserRepository(BaseRepository):
             user = User(email=normalize_email(email), password_hash=password_hash, **kwargs)
             self.session.add(user)
             await self.flush()
-            logger.info(f"Created user", extra={"user_id": str(user.id)})
+            logger.info("Created user", extra={"user_id": str(user.id)})
             return user
         except Exception as e:
             await self.rollback()

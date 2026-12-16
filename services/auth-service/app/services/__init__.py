@@ -60,7 +60,7 @@ class AuthService:
         # Check if user exists
         existing_user = await self.user_repo.get_by_email(request.email)
         if existing_user:
-            logger.warning(f"Registration failed: user already exists")
+            logger.warning("Registration failed: user already exists")
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="User with this email already exists",
@@ -108,7 +108,7 @@ class AuthService:
         user = await self.user_repo.get_by_email(request.email)
 
         if not user:
-            logger.warning(f"Login failed: user not found")
+            logger.warning("Login failed: user not found")
             # Timing equalization (#163/#436): burn the same bcrypt work as a
             # real verification so unknown-user is not distinguishable from
             # wrong-password by response latency.
