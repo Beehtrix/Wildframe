@@ -630,3 +630,24 @@ mypy app/
 - Create an issue for clarification
 
 **Thank you for contributing!** 🙏
+
+## Required before merge: check the merge result, not the branch
+
+A PR that is green on its own can turn `main` red once other PRs land (#1234 black,
+#1310 `ENV_REFERENCE.md`). Until a GitHub merge queue is enabled (a repo setting, not
+changed here), whoever merges runs this first, from a clone with `black`, `ruff` and the
+contract-test dependencies installed (see the `backend-route-contract` job in `ci-cd.yml`):
+
+```bash
+scripts/ci/check_mergeable_against_main.sh <pr-number|branch>
+```
+
+It merges the PR head with the current `origin/main` in a throwaway worktree (your checkout
+is untouched, nothing is pushed) and runs `black --check .`, `ruff check .` and
+`pytest tests/contract -o addopts=`, about 90 seconds. Exit 0 means mergeable, 1 means a
+check failed on the merged result, 2 means a merge conflict. Merge only on exit 0 plus green PR CI.
+
+After the merge, the `Main Health` workflow (`.github/workflows/main-health.yml`) runs the same
+checks plus mypy on every push to `main`. On failure it opens or updates one issue labelled
+`main-red` with the failing output and the merge commits since the last green run, and closes it
+on the next green run. It never pushes: fix `main` by PR.
