@@ -720,6 +720,72 @@ class TestContentModerationRoutes:
         assert body["content_id"] == "c-1"
         assert body["status"] == "flagged"
 
+    async def test_flag_content_honours_a_removed_status(self, admin_client):
+        from tests.test_step_up import _mint_step_up
+
+        headers = {**_bearer(_mint()), "X-Admin-Reauth": _mint_step_up(ADMIN)}
+        resp = await admin_client.post(
+            "/api/v1/admin/content/flag",
+            json={
+                "content_id": "c-removed",
+                "content_type": "movie",
+                "status": "removed",
+                "reason": "policy",
+            },
+            headers=headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "removed"
+        assert resp.json()["resolved_at"] is not None
+
+    async def test_flag_content_with_removed_status_does_not_reuse_an_open_flag(self, admin_client):
+        from tests.test_step_up import _mint_step_up
+
+        access_header = _bearer(_mint())
+        await admin_client.post(
+            "/api/v1/admin/content/flag",
+            json={"content_id": "c-open", "content_type": "movie", "status": "flagged"},
+            headers=access_header,
+        )
+        resp = await admin_client.post(
+            "/api/v1/admin/content/flag",
+            json={"content_id": "c-open", "content_type": "movie", "status": "removed"},
+            headers={**access_header, "X-Admin-Reauth": _mint_step_up(ADMIN)},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "removed"
+        assert resp.json()["resolved_at"] is not None
+
+    async def test_non_flagging_content_status_requires_step_up(self, admin_client):
+        from sqlalchemy import func, select
+
+        from app.models.admin import ContentModeration
+
+        async def counts():
+            async with DatabaseManager.session_factory() as session:
+                flags = (
+                    await session.execute(select(func.count()).select_from(ContentModeration))
+                ).scalar()
+                audits = (
+                    await session.execute(select(func.count()).select_from(AdminAuditLog))
+                ).scalar()
+            return flags, audits
+
+        before = await counts()
+        for requested_status in ("active", "removed"):
+            resp = await admin_client.post(
+                "/api/v1/admin/content/flag",
+                json={
+                    "content_id": f"c-step-up-{requested_status}",
+                    "content_type": "movie",
+                    "status": requested_status,
+                },
+                headers=_bearer(_mint()),
+            )
+            assert resp.status_code == 403
+        # Step-up is checked before the write: no flag row, no audit entry.
+        assert await counts() == before
+
     async def test_flag_content_rejects_an_unknown_content_type(self, admin_client):
         resp = await admin_client.post(
             "/api/v1/admin/content/flag",

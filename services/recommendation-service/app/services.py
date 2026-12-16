@@ -130,7 +130,8 @@ class ContentCatalogClient:
 
     async def fetch_by_genre(self, genre_id, page_size: int = 100) -> list[dict]:
         resp = await self.client.get(
-            f"/api/v1/genres/{genre_id}/content", params={"limit": page_size}
+            "/api/v1/content",
+            params={"genre_id": str(genre_id), "status": "published", "page_size": page_size},
         )
         resp.raise_for_status()
         return list(resp.json())

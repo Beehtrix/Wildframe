@@ -4,8 +4,9 @@ import pytest
 from decimal import Decimal
 from app.models.subscription_tier import SubscriptionTier
 from app.models.commerce import CommerceRecord
-from app.models.payout_ledger import PayoutLedger
 from app.models import (
+    PayoutLedger,
+    PayoutStatus,
     Subscription,
     Purchase,
     Refund,
@@ -47,13 +48,15 @@ def test_commerce_record_defaults():
 
 def test_payout_ledger_defaults():
     ledger = PayoutLedger(
-        payout_id=uuid.uuid4(),
         creator_id=uuid.uuid4(),
-        gross_cents=10000,
-        tax_cents=2000,
-        net_cents=8000,
+        amount=Decimal("100.00"),
+        idempotency_key="k-defaults",
+        breakdown={},
+        cycle_start=datetime(2026, 1, 1),
+        cycle_end=datetime(2026, 2, 1),
     )
-    assert ledger.reconciled in (None, False)
+    # Column defaults apply at INSERT, so they are None on a bare instance.
+    assert ledger.status in (None, PayoutStatus.ACCRUED)
     assert ledger.created_at is None or isinstance(ledger.created_at, datetime)
 
 
