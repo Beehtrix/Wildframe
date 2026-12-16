@@ -1,0 +1,85 @@
+# Main-health gate: after every push to main, re-run the fast subset of CI on
+# the merged result. Each PR can be green on its own while the combination of
+# merges is red (#1234 black, #1310 ENV_REFERENCE). This catches that within
+# minutes and opens/updates ONE issue labelled `main-red`; it never pushes.
+#
+# Token scope: contents:read, actions:read (to find the last green run) and
+# issues:write (the only write). Fixes go in by PR, never by direct push.
+
+name: Main Health
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-health
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.13"
+  POETRY_VERSION: "2.4.1"
+  SERVICES: >-
+    api-gateway auth-service user-service content-service streaming-service
+    search-service recommendation-service billing-service analytics-service
+    notification-service media-pipeline creators-service moderation-service
+    uploads-service admin-service
+
+jobs:
+  main-health:
+    name: main-health (black, ruff, mypy, contract tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install tools (same pins as the CI Lint and route-contract jobs)
+        run: >-
+          python -m pip install --quiet
+          "ruff==0.11.10" "black==26.5.1"
+          "pytest<8" "pytest-cov<5"
+          "cryptography" "python-jose[cryptography]" "PyYAML>=6.0,<7"
+
+      - name: Install shared compliance package
+        run: python -m pip install --quiet -e packages/sdk/wildframe_compliance
+
+      - name: Install Poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Run fast checks
+        id: checks
+        env:
+          WITH_MYPY: "1"
+          FAST_CHECKS_LOG: ${{ runner.temp }}/fast-checks.log
+        run: bash scripts/ci/run_fast_checks.sh
+
+      - name: Open or update the main-red issue
+        if: failure() && steps.checks.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOG: ${{ runner.temp }}/fast-checks.log
+        run: python scripts/ci/main_health_issue.py red "$LOG" "$LOG.failed"
+
+      - name: Close the main-red issue (main is green again)
+        if: steps.checks.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/ci/main_health_issue.py green
