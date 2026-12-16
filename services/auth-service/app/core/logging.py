@@ -4,6 +4,7 @@ Implements JSON logging with correlation IDs for distributed tracing.
 """
 
 import logging
+import re
 import logging.config
 import uuid
 from contextvars import ContextVar
@@ -54,7 +55,7 @@ class HeaderRedactionFilter(logging.Filter):
         # 1. Sanitize the rendered message for log-injection vectors.
         msg = record.getMessage()
         if msg:
-            record.msg = _sanitize_message(msg)
+            record.msg = _mask_emails(_sanitize_message(msg))
             record.args = ()
 
         # 2. Walk the record's own attributes (covers extra= fields too,
@@ -67,6 +68,14 @@ class HeaderRedactionFilter(logging.Filter):
                 setattr(record, attr, _REDACTED_VALUE)
 
         return True
+
+
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+
+def _mask_emails(message: str) -> str:
+    """Backstop (#1302): never let an address reach the log pipeline."""
+    return _EMAIL_RE.sub("[email]", message)
 
 
 def _sanitize_message(message: str) -> str:

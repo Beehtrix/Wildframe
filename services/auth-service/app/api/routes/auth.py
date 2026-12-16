@@ -242,7 +242,7 @@ async def register(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:  # noqa: BLE001
         await db.rollback()
-        logger.error(f"Registration error: {e}")
+        logger.error("Registration error: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal server error"
         )
@@ -598,7 +598,7 @@ async def verify_email(
             token_hash=token_hash, user_id=token_user_id, expires_at=expires_at
         )
         await db.commit()
-        logger.info(f"Email verified for user: {user.email}")
+        logger.info(f"Email verified for user: {user.id}")
     except IntegrityError:
         # Concurrent use won the consumption race — treat as replay.
         await db.rollback()
@@ -655,11 +655,11 @@ async def resend_verification(
     if not user or user.email_verified:
         # Indistinguishable from the real send, for unknown and verified
         # addresses alike — no 404, no "already verified" signal.
-        logger.info("Resend-verification requested for %s (no email issued)", email)
+        logger.info("Resend-verification requested (no email issued)")
         return {"message": _ENUMERATION_SAFE_MESSAGE}
 
     token = TokenManager.create_email_verification_token(user.id, user.email)
-    logger.info("Email verification token issued for %s", user.email)
+    logger.info("Email verification token issued for %s", user.id)
 
     # Production already returned 503 above, so this is always non-production:
     # the token is the only delivery path that exists.
@@ -711,7 +711,7 @@ async def setup_mfa(
 
     user.mfa_secret = SecretCipher.encrypt(secret)
     await db.commit()
-    logger.info(f"MFA setup issued for user: {user.email}")
+    logger.info(f"MFA setup issued for user: {user.id}")
 
     return {"secret": secret, "totp_uri": totp_uri}
 
@@ -752,7 +752,7 @@ async def verify_mfa(
 
     user.mfa_enabled = True
     await db.commit()
-    logger.info(f"MFA enabled for user: {user.email}")
+    logger.info(f"MFA enabled for user: {user.id}")
     return {"message": "MFA enabled successfully"}
 
 
@@ -791,7 +791,7 @@ async def disable_mfa(
     user.mfa_enabled = False
     user.mfa_secret = None
     await db.commit()
-    logger.info(f"MFA disabled for user: {user.email}")
+    logger.info(f"MFA disabled for user: {user.id}")
     return {"message": "MFA disabled successfully"}
 
 

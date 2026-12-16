@@ -60,7 +60,7 @@ class AuthService:
         # Check if user exists
         existing_user = await self.user_repo.get_by_email(request.email)
         if existing_user:
-            logger.warning(f"Registration failed: user already exists: {request.email}")
+            logger.warning("Registration failed: user already exists")
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="User with this email already exists",
@@ -78,7 +78,7 @@ class AuthService:
                 last_name=request.last_name,
             )
             await self.user_repo.commit()
-            logger.info(f"User registered: {request.email}")
+            logger.info(f"User registered: {user.id}")
 
             # Fan out so user-service provisions the default profile and
             # notification-service can welcome the user. Publishing failures
@@ -88,7 +88,7 @@ class AuthService:
             try:
                 await get_event_publisher().publish(user_registered_event(str(user.id), user.email))
             except Exception:  # noqa: BLE001
-                logger.exception("failed to publish user.registered for %s", user.email)
+                logger.exception("failed to publish user.registered for %s", user.id)
 
             return UserResponse.from_orm(user)
         except Exception as e:  # noqa: BLE001
@@ -108,7 +108,7 @@ class AuthService:
         user = await self.user_repo.get_by_email(request.email)
 
         if not user:
-            logger.warning(f"Login failed: user not found: {request.email}")
+            logger.warning("Login failed: user not found")
             # Timing equalization (#163/#436): burn the same bcrypt work as a
             # real verification so unknown-user is not distinguishable from
             # wrong-password by response latency.
@@ -131,7 +131,7 @@ class AuthService:
         # TypeError (naive vs aware) on the stored value, turning the 429 into a
         # 500 and skipping the "locked" audit row.
         if user.is_locked:
-            logger.warning(f"Login failed: user locked: {user.email}")
+            logger.warning(f"Login failed: user locked: {user.id}")
             await self.audit_repo.create(
                 user_id=user.id,
                 status="locked",
@@ -163,7 +163,7 @@ class AuthService:
 
         # Verify password
         if not self.password_manager.verify_password(request.password, user.password_hash):
-            logger.warning(f"Login failed: invalid password: {user.email}")
+            logger.warning(f"Login failed: invalid password: {user.id}")
 
             # Increment failed attempts
             user = await self.user_repo.increment_login_attempts(user.id)
@@ -219,7 +219,7 @@ class AuthService:
         # MFA gate: password verified, but the user must prove TOTP possession
         if user.mfa_enabled:
             challenge = self.token_manager.create_mfa_challenge_token(user.id, user.email)
-            logger.info(f"Login awaiting MFA challenge for user: {user.email}")
+            logger.info(f"Login awaiting MFA challenge for user: {user.id}")
             raise MfaChallengeRequired(challenge)
 
         # Generate tokens
@@ -240,7 +240,7 @@ class AuthService:
         )
         await self.token_repo.commit()
 
-        logger.info(f"User logged in: {user.email}")
+        logger.info(f"User logged in: {user.id}")
         return TokenResponse(
             access_token=access_token,
             refresh_token=refresh_token_str,
@@ -330,7 +330,7 @@ class AuthService:
         )
         await self.token_repo.commit()
 
-        logger.info(f"MFA login completed for user: {user.email}")
+        logger.info(f"MFA login completed for user: {user.id}")
         return TokenResponse(
             access_token=access_token,
             refresh_token=refresh_token_str,
@@ -405,7 +405,7 @@ class AuthService:
         )
         await self.token_repo.commit()
 
-        logger.info(f"Token refreshed for user: {user.email}")
+        logger.info(f"Token refreshed for user: {user.id}")
         return TokenResponse(
             access_token=access_token,
             refresh_token=new_refresh_token,
@@ -453,7 +453,7 @@ class AuthService:
 
         # Verify old password
         if not self.password_manager.verify_password(old_password, user.password_hash):
-            logger.warning(f"Password change failed: invalid password: {user.email}")
+            logger.warning(f"Password change failed: invalid password: {user.id}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid password",
@@ -475,5 +475,5 @@ class AuthService:
         # stolen token cannot outlive the credential rotation (#221).
         revoked = await self.token_repo.revoke_all_for_user(user_id)
         await self.token_repo.commit()
-        logger.info(f"Password changed for user: {user.email}; revoked {revoked} refresh token(s)")
+        logger.info(f"Password changed for user: {user.id}; revoked {revoked} refresh token(s)")
         return True
