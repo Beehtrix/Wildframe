@@ -260,3 +260,13 @@ def test_aurora_global_secondary_is_monitored_backed_up_and_flow_logged():
 def test_dr_kms_keys_have_explicit_policies():
     for name in ("dr_rds", "dr_sns", "dr_logs", "dr_backup", "dr_s3"):
         assert "policy" in _one("aws_kms_key", name), name
+
+
+def test_dr_media_replica_has_logging_lifecycle_and_notifications_and_keeps_versions():
+    assert "aws_s3_bucket.dr_logs" in str(
+        _one("aws_s3_bucket_logging", "videos_dr")["target_bucket"]
+    )
+    assert _one("aws_s3_bucket_notification", "videos_dr")["eventbridge"] is True
+    life = _sub(_one("aws_s3_bucket_lifecycle_configuration", "videos_dr"), "rule")
+    # "Removed" content stays in S3: lifecycle may tier but never expire.
+    assert "expiration" not in life and "noncurrent_version_expiration" not in life

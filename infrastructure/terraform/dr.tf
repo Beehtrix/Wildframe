@@ -228,6 +228,180 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "videos_dr" {
   }
 }
 
+# Access logging, lifecycle and event notifications for the replica.
+# The log bucket takes S3 server access logs, which cannot be delivered to an
+# SSE-KMS bucket, so it uses SSE-S3 (see the skip below).
+
+resource "aws_s3_bucket" "dr_logs" {
+  # checkov:skip=CKV_AWS_145:S3 server access log delivery does not support SSE-KMS target buckets; SSE-S3 is the only option for a log bucket
+  # checkov:skip=CKV_AWS_144:Access logs are diagnostic and regenerable; the bucket is already in the DR region, so cross-region replication would only copy logs back to the failed region
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket = "wildframe-logs-${var.environment}-${data.aws_caller_identity.current.account_id}-dr"
+
+  tags = {
+    Name = "wildframe-logs-${var.environment}-dr"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "dr_logs" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.dr_logs[0].id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "dr_logs" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.dr_logs[0].id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "dr_logs" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.dr_logs[0].id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "dr_logs" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.dr_logs[0].id
+
+  rule {
+    id     = "expire-access-logs"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+
+    expiration {
+      days = 365
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "dr_logs" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.dr_logs[0].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.dr_logs[0].arn, "${aws_s3_bucket.dr_logs[0].arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+      {
+        Sid       = "AllowS3ServerAccessLogs"
+        Effect    = "Allow"
+        Principal = { Service = "logging.s3.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.dr_logs[0].arn}/*"
+        Condition = {
+          StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        }
+      },
+    ]
+  })
+}
+
+# The log bucket logs to itself (a log bucket cannot be logged elsewhere
+# without another bucket; self-logging is the AWS-documented terminal case).
+resource "aws_s3_bucket_logging" "dr_logs" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket        = aws_s3_bucket.dr_logs[0].id
+  target_bucket = aws_s3_bucket.dr_logs[0].id
+  target_prefix = "self/"
+}
+
+resource "aws_s3_bucket_logging" "videos_dr" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket        = aws_s3_bucket.videos_dr[0].id
+  target_bucket = aws_s3_bucket.dr_logs[0].id
+  target_prefix = "videos-dr/"
+}
+
+resource "aws_s3_bucket_notification" "dr_logs" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket      = aws_s3_bucket.dr_logs[0].id
+  eventbridge = true
+}
+
+# "Removed" content stays in S3: nothing here expires current objects or deletes
+# noncurrent versions. Only cost-tiering and cleanup of failed uploads.
+resource "aws_s3_bucket_lifecycle_configuration" "videos_dr" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.videos_dr[0].id
+
+  rule {
+    id     = "tier-noncurrent-and-abort-multipart"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+
+    noncurrent_version_transition {
+      noncurrent_days = 90
+      storage_class   = "GLACIER_IR"
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.videos_dr]
+}
+
+# EventBridge delivery of bucket events (no targets yet; rules can be added
+# without touching the bucket).
+resource "aws_s3_bucket_notification" "videos_dr" {
+  count    = var.dr_enabled ? 1 : 0
+  provider = aws.dr
+
+  bucket      = aws_s3_bucket.videos_dr[0].id
+  eventbridge = true
+}
+
 resource "aws_iam_role" "s3_replication" {
   count = var.dr_enabled ? 1 : 0
 
