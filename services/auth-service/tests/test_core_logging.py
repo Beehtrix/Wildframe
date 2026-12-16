@@ -599,7 +599,7 @@ class TestNoPiiInAuthLogs:
         repo.flush = AsyncMock()
         repo.rollback = AsyncMock()
         with caplog.at_level(logging.INFO):
-            user = await repo.create("alice@example.com", "hash")
+            await repo.create("alice@example.com", "hash")
             repo.flush = AsyncMock(
                 side_effect=RuntimeError("INSERT INTO users (email) VALUES ('alice@example.com')")
             )
