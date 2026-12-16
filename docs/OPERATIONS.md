@@ -447,7 +447,7 @@ annotation variable; the HTTP alerts derive the service from `$labels.service`.
 - **First steps:** treat as an active outage of that service: check recent deploys
   (roll back if one lines up), then the failing endpoints with
   `sum by (endpoint, status_code) (rate(http_requests_total{service="<service>",status_code=~"5.."}[5m]))`.
-  Declare an incident per [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md).
+  Declare an incident following the incident process (docs/INCIDENT_RESPONSE.md, added in a separate PR).
 
 #### Alert: WildframeSLOAvailabilitySlowBurn <a id="alert-wildframesloavailabilityslowburn"></a>
 
