@@ -1,0 +1,126 @@
+# promtool unit tests for infrastructure/prometheus/rules/wildframe-slo.yml.
+#
+# Run with:
+#   docker run --rm -v "$PWD/infrastructure/prometheus:/p:ro" \
+#     --entrypoint promtool prom/prometheus:latest \
+#     test rules /p/tests/wildframe-slo.test.yml
+#
+# Synthetic counters, one sample per minute. 1 request/s = +60 per minute.
+
+rule_files:
+  - ../rules/wildframe-slo.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 10 % 5xx for 2h: 100x burn of the 0.1 % budget. Fast burn fires; the 1h
+  # recording rule reports the ratio.
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="wildframe-services", service="billing-service", status_code="200"}'
+        values: "0+54x180"
+      - series: 'http_requests_total{job="wildframe-services", service="billing-service", status_code="500"}'
+        values: "0+6x180"
+    promql_expr_test:
+      - expr: service:http_error_ratio:rate1h
+        eval_time: 90m
+        exp_samples:
+          - labels: 'service:http_error_ratio:rate1h{service="billing-service"}'
+            value: 0.1
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: WildframeSLOAvailabilityFastBurn
+        exp_alerts:
+          - exp_labels:
+              service: billing-service
+              severity: critical
+              slo: availability
+            exp_annotations:
+              summary: "billing-service fast availability burn (2 % of the 30-day budget per hour)"
+              description: "billing-service is burning its availability error budget at more than 14.4x (1h and 5m windows)."
+              runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframesloavailabilityfastburn"
+
+  # 1 % 5xx is a 10x burn: below the 14.4x fast threshold, above the 6x slow one.
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="wildframe-services", service="auth-service", status_code="200"}'
+        values: "0+59.4x500"
+      - series: 'http_requests_total{job="wildframe-services", service="auth-service", status_code="503"}'
+        values: "0+0.6x500"
+    alert_rule_test:
+      - eval_time: 400m
+        alertname: WildframeSLOAvailabilityFastBurn
+        exp_alerts: []
+      - eval_time: 400m
+        alertname: WildframeSLOAvailabilitySlowBurn
+        exp_alerts:
+          - exp_labels:
+              service: auth-service
+              severity: critical
+              slo: availability
+            exp_annotations:
+              summary: "auth-service slow availability burn (5 % of the 30-day budget in 6 hours)"
+              description: "auth-service is burning its availability error budget at more than 6x (6h and 30m windows)."
+              runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframesloavailabilityslowburn"
+
+  # Half the requests slower than 500 ms: 10x burn of the 5 % latency budget.
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="wildframe-services", service="content-service", status_code="200"}'
+        values: "0+60x120"
+      - series: 'http_request_duration_seconds_count{job="wildframe-services", service="content-service"}'
+        values: "0+60x120"
+      - series: 'http_request_duration_seconds_bucket{job="wildframe-services", service="content-service", le="0.5"}'
+        values: "0+30x120"
+    promql_expr_test:
+      - expr: service:http_slow_ratio:rate1h
+        eval_time: 90m
+        exp_samples:
+          - labels: 'service:http_slow_ratio:rate1h{service="content-service"}'
+            value: 0.5
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: WildframeSLOLatencyFastBurn
+        exp_alerts:
+          - exp_labels:
+              service: content-service
+              severity: critical
+              slo: latency
+            exp_annotations:
+              summary: "content-service fast latency burn (more than 30 % of requests over 500 ms)"
+              description: "content-service is burning its latency error budget at more than 6x (1h and 5m windows)."
+              runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframeslolatencyfastburn"
+
+  # Healthy service (0.01 % errors, all requests fast): nothing fires.
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="wildframe-services", service="user-service", status_code="200"}'
+        values: "0+59.994x500"
+      - series: 'http_requests_total{job="wildframe-services", service="user-service", status_code="500"}'
+        values: "0+0.006x500"
+      - series: 'http_request_duration_seconds_count{job="wildframe-services", service="user-service"}'
+        values: "0+60x500"
+      - series: 'http_request_duration_seconds_bucket{job="wildframe-services", service="user-service", le="0.5"}'
+        values: "0+60x500"
+    alert_rule_test:
+      - eval_time: 400m
+        alertname: WildframeSLOAvailabilityFastBurn
+        exp_alerts: []
+      - eval_time: 400m
+        alertname: WildframeSLOAvailabilitySlowBurn
+        exp_alerts: []
+      - eval_time: 400m
+        alertname: WildframeSLOLatencyFastBurn
+        exp_alerts: []
+
+  # An idle service (0.01 req/s, 100 % errors) must not page.
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="wildframe-services", service="idle-service", status_code="500"}'
+        values: "0+0.6x120"
+      - series: 'http_requests_total{job="wildframe-services", service="idle-service", status_code="200"}'
+        values: "0+0x120"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: WildframeSLOAvailabilityFastBurn
+        exp_alerts: []

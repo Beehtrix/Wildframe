@@ -143,6 +143,28 @@ jobs:
       - name: Check local Markdown links
         run: python .github/scripts/check_markdown_links.py
 
+  prometheus-rules:
+    name: Prometheus rules (promtool)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Image pinned by digest (promtool 3.16.0); bump deliberately.
+      - name: promtool check rules
+        run: |
+          docker run --rm -v "$PWD/infrastructure/prometheus:/p:ro" --entrypoint promtool \
+            prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            check rules /p/rules/wildframe-alerts.yml /p/rules/wildframe-slo.yml
+
+      - name: promtool test rules
+        run: |
+          docker run --rm -v "$PWD/infrastructure/prometheus:/p:ro" --entrypoint promtool \
+            prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            test rules /p/tests/wildframe-alerts.test.yml /p/tests/wildframe-slo.test.yml
+
   backend-lint:
     name: Backend Lint
     runs-on: ubuntu-latest
@@ -944,7 +966,7 @@ jobs:
 
   build-images:
     name: Build & Push (${{ matrix.service }})
-    needs: [backend-lint, backend-test, backend-sdk-test, helm-lint, security-scan, docker-build-smoke]
+    needs: [backend-lint, backend-test, backend-sdk-test, helm-lint, prometheus-rules, security-scan, docker-build-smoke]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
     permissions:

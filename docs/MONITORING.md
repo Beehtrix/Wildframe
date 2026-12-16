@@ -390,20 +390,39 @@ Kubernetes commands below use the base chart namespace `wildframe` (`values.yaml
 
 ## SLOs & SLIs
 
-### Service Level Objectives (targets, not yet encoded)
+### Service Level Objectives
 
-These targets are not implemented as recording rules or alerts anywhere in the repo.
+Encoded in `infrastructure/prometheus/rules/wildframe-slo.yml` (per `service`, 30-day window):
 
 | Metric | Target | SLI |
 |--------|--------|-----|
-| **Availability** | 99.9% | `avg_over_time(up{job="wildframe-services"}[15d])` (Prometheus retention is 15 days, so a 30-day window needs longer retention or remote storage) |
-| **Latency** | P95 < 500ms | `histogram_quantile(0.95, sum by (le, service) (rate(http_request_duration_seconds_bucket[5m])))` |
-| **Error Rate** | < 0.1% | `sum(rate(http_requests_total{status_code=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))` |
+| **Availability** | 99.9% of requests non-5xx | `service:http_error_ratio:rate<window>` |
+| **Latency** | P95 < 500ms (95% of requests within 500 ms) | `service:http_slow_ratio:rate<window>` (requests slower than the `le="0.5"` bucket) |
+
+The earlier target-state SLI `avg_over_time(up{...})` measures scrape success, not user
+requests, so burn-rate alerts use the request-based ratios above. The error-rate objective
+(< 0.1%) is the same ratio as availability.
+
+Recording rules exist for the 5m, 30m, 1h, 2h, 6h, 1d, 3d and 30d windows. Burn-rate alerts
+(multiwindow, all thresholds still `PROPOSED` pending owner approval):
+
+| Alert | Condition | Severity |
+|-------|-----------|----------|
+| `WildframeSLOAvailabilityFastBurn` | 14.4x burn, 1h and 5m | critical |
+| `WildframeSLOAvailabilitySlowBurn` | 6x burn, 6h and 30m | critical |
+| `WildframeSLOAvailabilityBudgetDrain` | 1x burn, 3d and 6h | warning |
+| `WildframeSLOLatencyFastBurn` | 6x burn of the 5% budget, 1h and 5m | critical |
+| `WildframeSLOLatencyBudgetDrain` | 1x burn, 3d and 6h | warning |
+
+Runbooks: [OPERATIONS.md](OPERATIONS.md#alert-wildframesloavailabilityfastburn). Unit tests:
+`infrastructure/prometheus/tests/wildframe-slo.test.yml` (promtool).
 
 ### Error Budget
 
-- Monthly availability target: 99.9% = 43.2 minutes of downtime allowed (30-day month); a full month cannot be measured yet with 15-day retention
-- Budget consumption is not tracked yet (no SLO recording rules).
+- Monthly availability target: 99.9% = 43.2 minutes of downtime allowed (30-day month).
+- Prometheus retention is 30 days (`deployments/docker-compose.dev.yml`) so the full window can be evaluated.
+- Remaining budget: `service:slo_availability_error_budget_remaining:ratio30d` and
+  `service:slo_latency_error_budget_remaining:ratio30d` (1 = untouched, 0 = spent).
 
 ---
 

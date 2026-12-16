@@ -1,0 +1,228 @@
+# Wildframe SLO recording rules and multiwindow burn-rate alerts.
+#
+# SLO targets come from docs/MONITORING.md (SLOs & SLIs):
+#   availability  99.9 % of requests answer non-5xx   (error budget 0.1 %)
+#   latency       95 % of requests finish within 500 ms (budget 5 %; "P95 < 500ms")
+# Both are evaluated per `service` over a 30-day window, so Prometheus needs at
+# least 30 days of retention (--storage.tsdb.retention.time=30d).
+#
+# Burn rate = observed bad-request ratio / error budget. A burn rate of 1 uses
+# exactly the whole budget over the SLO window. Alerts follow the multiwindow,
+# multi-burn-rate pattern (long window proves it is sustained, short window
+# proves it is still happening): 14.4x over 1h consumes 2 % of a 30-day budget.
+#
+# Every burn-rate threshold is a proposal. The owner has not approved any value
+# (the Alertmanager still routes everything to a null receiver).
+groups:
+  - name: wildframe-slo-recording
+    interval: 1m
+    rules:
+      - record: service:http_error_ratio:rate5m
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[5m]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[5m]))
+      - record: service:http_error_ratio:rate30m
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[30m]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[30m]))
+      - record: service:http_error_ratio:rate1h
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[1h]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[1h]))
+      - record: service:http_error_ratio:rate2h
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[2h]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[2h]))
+      - record: service:http_error_ratio:rate6h
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[6h]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[6h]))
+      - record: service:http_error_ratio:rate1d
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[1d]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[1d]))
+      - record: service:http_error_ratio:rate3d
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[3d]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[3d]))
+      - record: service:http_error_ratio:rate30d
+        expr: |
+          sum by (service) (rate(http_requests_total{job="wildframe-services",status_code=~"5.."}[30d]))
+          /
+          sum by (service) (rate(http_requests_total{job="wildframe-services"}[30d]))
+      - record: service:http_slow_ratio:rate5m
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[5m]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[5m]))
+          )
+      - record: service:http_slow_ratio:rate30m
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[30m]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[30m]))
+          )
+      - record: service:http_slow_ratio:rate1h
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[1h]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[1h]))
+          )
+      - record: service:http_slow_ratio:rate2h
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[2h]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[2h]))
+          )
+      - record: service:http_slow_ratio:rate6h
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[6h]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[6h]))
+          )
+      - record: service:http_slow_ratio:rate1d
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[1d]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[1d]))
+          )
+      - record: service:http_slow_ratio:rate3d
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[3d]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[3d]))
+          )
+      - record: service:http_slow_ratio:rate30d
+        # Share of requests slower than 500 ms (the SLO threshold is a histogram bucket).
+        expr: |
+          1 - (
+            sum by (service) (rate(http_request_duration_seconds_bucket{job="wildframe-services",le="0.5"}[30d]))
+            /
+            sum by (service) (rate(http_request_duration_seconds_count{job="wildframe-services"}[30d]))
+          )
+      - record: service:http_requests:rate1h
+        expr: sum by (service) (rate(http_requests_total{job="wildframe-services"}[1h]))
+      - record: service:slo_availability_error_budget_remaining:ratio30d
+        # 1 = untouched, 0 = spent, negative = SLO violated over the last 30 days.
+        expr: 1 - (service:http_error_ratio:rate30d / 0.001)
+      - record: service:slo_latency_error_budget_remaining:ratio30d
+        expr: 1 - (service:http_slow_ratio:rate30d / 0.05)
+
+  - name: wildframe-slo-alerts
+    rules:
+      - alert: WildframeSLOAvailabilityFastBurn
+        # PROPOSED threshold — owner approval required
+        # 14.4x burn of the 0.1 % budget: http_error_ratio > 0.0144 over 1h and 5m.
+        expr: |
+          (
+            service:http_error_ratio:rate1h > 0.0144
+            and
+            service:http_error_ratio:rate5m > 0.0144
+          )
+          and on (service) service:http_requests:rate1h > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          slo: availability
+        annotations:
+          summary: "{{ $labels.service }} fast availability burn (2 % of the 30-day budget per hour)"
+          description: "{{ $labels.service }} is burning its availability error budget at more than 14.4x (1h and 5m windows)."
+          runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframesloavailabilityfastburn"
+
+      - alert: WildframeSLOAvailabilitySlowBurn
+        # PROPOSED threshold — owner approval required
+        # 6x burn of the 0.1 % budget: http_error_ratio > 0.006 over 6h and 30m.
+        expr: |
+          (
+            service:http_error_ratio:rate6h > 0.006
+            and
+            service:http_error_ratio:rate30m > 0.006
+          )
+          and on (service) service:http_requests:rate1h > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          slo: availability
+        annotations:
+          summary: "{{ $labels.service }} slow availability burn (5 % of the 30-day budget in 6 hours)"
+          description: "{{ $labels.service }} is burning its availability error budget at more than 6x (6h and 30m windows)."
+          runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframesloavailabilityslowburn"
+
+      - alert: WildframeSLOAvailabilityBudgetDrain
+        # PROPOSED threshold — owner approval required
+        # 1x burn of the 0.1 % budget: http_error_ratio > 0.001 over 3d and 6h.
+        expr: |
+          (
+            service:http_error_ratio:rate3d > 0.001
+            and
+            service:http_error_ratio:rate6h > 0.001
+          )
+          and on (service) service:http_requests:rate1h > 0.1
+        for: 2m
+        labels:
+          severity: warning
+          slo: availability
+        annotations:
+          summary: "{{ $labels.service }} is steadily spending its whole availability budget"
+          description: "{{ $labels.service }} is burning its availability error budget at more than 1x (3d and 6h windows)."
+          runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframesloavailabilitybudgetdrain"
+
+      - alert: WildframeSLOLatencyFastBurn
+        # PROPOSED threshold — owner approval required
+        # 6x burn of the 5 % budget: http_slow_ratio > 0.3 over 1h and 5m.
+        expr: |
+          (
+            service:http_slow_ratio:rate1h > 0.3
+            and
+            service:http_slow_ratio:rate5m > 0.3
+          )
+          and on (service) service:http_requests:rate1h > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          slo: latency
+        annotations:
+          summary: "{{ $labels.service }} fast latency burn (more than 30 % of requests over 500 ms)"
+          description: "{{ $labels.service }} is burning its latency error budget at more than 6x (1h and 5m windows)."
+          runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframeslolatencyfastburn"
+
+      - alert: WildframeSLOLatencyBudgetDrain
+        # PROPOSED threshold — owner approval required
+        # 1x burn of the 5 % budget: http_slow_ratio > 0.05 over 3d and 6h.
+        expr: |
+          (
+            service:http_slow_ratio:rate3d > 0.05
+            and
+            service:http_slow_ratio:rate6h > 0.05
+          )
+          and on (service) service:http_requests:rate1h > 0.1
+        for: 2m
+        labels:
+          severity: warning
+          slo: latency
+        annotations:
+          summary: "{{ $labels.service }} is steadily spending its whole latency budget"
+          description: "{{ $labels.service }} is burning its latency error budget at more than 1x (3d and 6h windows)."
+          runbook_url: "https://github.com/shobhit727/Wildframe/blob/main/docs/OPERATIONS.md#alert-wildframeslolatencybudgetdrain"
+

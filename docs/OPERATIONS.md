@@ -439,6 +439,43 @@ annotation variable; the HTTP alerts derive the service from `$labels.service`.
   `histogram_quantile(0.95, sum by (endpoint, le) (rate(http_request_duration_seconds_bucket{service="<service>"}[5m])))`;
   check for database pool exhaustion or slow upstreams.
 
+#### Alert: WildframeSLOAvailabilityFastBurn <a id="alert-wildframesloavailabilityfastburn"></a>
+
+- **Rule:** one service's 5xx ratio is above 1.44 % (14.4x the 0.1 % budget of the
+  99.9 % availability SLO) over both 1h and 5m. At this rate 2 % of the 30-day
+  budget is spent per hour.
+- **First steps:** treat as an active outage of that service: check recent deploys
+  (roll back if one lines up), then the failing endpoints with
+  `sum by (endpoint, status_code) (rate(http_requests_total{service="<service>",status_code=~"5.."}[5m]))`.
+  Declare an incident following the incident process (docs/INCIDENT_RESPONSE.md, added in a separate PR).
+
+#### Alert: WildframeSLOAvailabilitySlowBurn <a id="alert-wildframesloavailabilityslowburn"></a>
+
+- **Rule:** 5xx ratio above 0.6 % (6x burn) over both 6h and 30m: 5 % of the monthly
+  budget in 6 hours.
+- **First steps:** same diagnosis as the fast burn; usually a partial failure (one
+  endpoint or dependency). Fix within the working day; escalate if it worsens.
+
+#### Alert: WildframeSLOAvailabilityBudgetDrain <a id="alert-wildframesloavailabilitybudgetdrain"></a>
+
+- **Rule:** 5xx ratio above 0.1 % (1x burn) over both 3d and 6h, warning. The
+  whole budget will be gone at the end of the window if this continues.
+- **First steps:** file an issue; check `service:slo_availability_error_budget_remaining:ratio30d`
+  and prioritize the reliability fix over feature work for that service.
+
+#### Alert: WildframeSLOLatencyFastBurn <a id="alert-wildframeslolatencyfastburn"></a>
+
+- **Rule:** more than 30 % of a service's requests took over 500 ms (6x the 5 % latency
+  budget of "P95 < 500ms") over both 1h and 5m.
+- **First steps:** see WildframeHighLatencyP95 above: slow endpoints, database pool
+  exhaustion, slow upstreams.
+
+#### Alert: WildframeSLOLatencyBudgetDrain <a id="alert-wildframeslolatencybudgetdrain"></a>
+
+- **Rule:** more than 5 % of requests over 500 ms (1x burn) across both 3d and 6h, warning.
+- **First steps:** find the slow endpoints and file a performance issue; see
+  `service:slo_latency_error_budget_remaining:ratio30d`.
+
 ---
 
 ## Daily Operations

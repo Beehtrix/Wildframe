@@ -52,7 +52,15 @@ FORBIDDEN_INTEGRATION_KEYS = (
 #: threshold comparison must carry the approval-needed marker. The absent()
 #: and up==0 alerts are not tunable proposals (absence is binary; a scrape
 #: is up or down), so only the ratio/latency thresholds below are checked.
-THRESHOLD_ALERTS = {"WildframeHighErrorRatio", "WildframeHighLatencyP95"}
+THRESHOLD_ALERTS = {
+    "WildframeHighErrorRatio",
+    "WildframeHighLatencyP95",
+    "WildframeSLOAvailabilityFastBurn",
+    "WildframeSLOAvailabilitySlowBurn",
+    "WildframeSLOAvailabilityBudgetDrain",
+    "WildframeSLOLatencyFastBurn",
+    "WildframeSLOLatencyBudgetDrain",
+}
 PROPOSED_MARKER = "PROPOSED threshold — owner approval required"
 
 
@@ -66,13 +74,19 @@ def _rules_files() -> list[Path]:
     return files
 
 
-def _all_rules() -> list[dict]:
+def _every_rule() -> list[dict]:
+    """Alerting and recording rules."""
     out: list[dict] = []
     for path in _rules_files():
         parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
         for group in parsed.get("groups", []):
             out.extend(group.get("rules", []))
     return out
+
+
+def _all_rules() -> list[dict]:
+    """Alerting rules only (recording rules carry no severity or runbook)."""
+    return [r for r in _every_rule() if "alert" in r]
 
 
 def _anchor_ids(markdown: str) -> set[str]:
@@ -256,3 +270,46 @@ def test_alertmanager_routes_only_to_null_receiver() -> None:
         assert sub.get("receiver") in {
             r.get("name") for r in receivers
         }, f"sub-route {sub} names no declared receiver"
+
+
+# --- SLO recording rules and burn-rate alerts (docs/MONITORING.md SLOs) -------
+
+SLO_ALERTS = {
+    "WildframeSLOAvailabilityFastBurn",
+    "WildframeSLOAvailabilitySlowBurn",
+    "WildframeSLOAvailabilityBudgetDrain",
+    "WildframeSLOLatencyFastBurn",
+    "WildframeSLOLatencyBudgetDrain",
+}
+COMPOSE = REPO / "deployments" / "docker-compose.dev.yml"
+
+
+def test_slo_recording_rules_and_burn_rate_alerts_exist() -> None:
+    records = {r["record"] for r in _every_rule() if "record" in r}
+    for name in (
+        "service:http_error_ratio:rate5m",
+        "service:http_error_ratio:rate1h",
+        "service:http_error_ratio:rate30d",
+        "service:http_slow_ratio:rate1h",
+        "service:http_slow_ratio:rate30d",
+        "service:slo_availability_error_budget_remaining:ratio30d",
+    ):
+        assert name in records, f"missing SLO recording rule {name}"
+    alerts = {r["alert"] for r in _all_rules()}
+    assert SLO_ALERTS <= alerts, f"missing SLO alerts: {sorted(SLO_ALERTS - alerts)}"
+
+
+def test_slo_burn_rate_alerts_use_two_windows() -> None:
+    """Multiwindow alerts: a long window (sustained) and a short one (still happening)."""
+    for rule in _all_rules():
+        if rule["alert"] not in SLO_ALERTS:
+            continue
+        windows = set(re.findall(r"_ratio:rate(\d+[mhd])", rule["expr"]))
+        assert len(windows) == 2, f"{rule['alert']} must combine two windows, got {windows}"
+
+
+def test_prometheus_retention_covers_the_30_day_slo_window() -> None:
+    match = re.search(r"--storage\.tsdb\.retention\.time=(\d+)([dwy])", COMPOSE.read_text())
+    assert match, "prometheus has no explicit --storage.tsdb.retention.time"
+    days = int(match.group(1)) * {"d": 1, "w": 7, "y": 365}[match.group(2)]
+    assert days >= 30, f"retention {days}d is shorter than the 30-day SLO window"
