@@ -63,12 +63,6 @@ def test_recommendations_are_private_to_the_user(client):
     assert client.get(f"{RECOMMENDATIONS}/for-user/{a.id}").status_code == 401
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="UNFILED (e3 report D4): recommendation-service calls GET "
-    "/api/v1/genres/{id}/content, which content-service does not serve (404), so "
-    "generation fails and a user with liked genres gets an EMPTY rail",
-)
 def test_liked_genre_drives_recommendations(client, admin):
     genre = make_genre(client, admin, "liked")
     item = make_content(client, admin, genre_ids=[genre["id"]])

@@ -70,7 +70,7 @@ def test_detail_matches_database(client, admin):
 
 
 def test_list_filters_and_pagination_match_database(client, admin):
-    # one title per genre: sharing a genre between titles loses the earlier association (xfail test below)
+    # one title per genre: sharing a genre between titles loses the earlier association
     genre = make_genre(client, admin, "list")
     item = make_content(client, admin, genre_ids=[genre["id"]], imdb_rating=6.5)
     set_status(client, admin, item["id"], "published")
@@ -105,7 +105,11 @@ def test_list_filters_and_pagination_match_database(client, admin):
     ).json()
     assert typed == []
 
-    # pagination over the whole catalog: bounded pages, disjoint, no 4xx
+    # pagination over the whole catalog: bounded pages, disjoint, no 4xx. Make sure at least
+    # four published titles exist so page 2 is full whatever ran before this test.
+    for _ in range(3):
+        extra = make_content(client, admin)
+        set_status(client, admin, extra["id"], "published")
     p1 = client.get(f"{CONTENT}/content", params={"page": 1, "page_size": 2}).json()
     p2 = client.get(f"{CONTENT}/content", params={"page": 2, "page_size": 2}).json()
     assert len(p1) == 2 and len(p2) == 2 and not ({c["id"] for c in p1} & {c["id"] for c in p2})
@@ -156,12 +160,6 @@ def test_reviews_route_is_not_exposed(client, admin):
 # ---- known defects (strict xfail: they turn red when fixed, then delete the marker) -------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='UNFILED (e3 report D1): Genre.content is typed Mapped["Content"] (scalar) in '
-    "services/content-service/app/models/__init__.py, so a second title in a genre "
-    "deletes the first title's content_genre row",
-)
 def test_genre_can_hold_many_titles(client, admin):
     genre = make_genre(client, admin, "shared")
     first = make_content(client, admin, genre_ids=[genre["id"]])
