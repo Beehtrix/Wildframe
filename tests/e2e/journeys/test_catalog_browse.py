@@ -8,7 +8,6 @@ from __future__ import annotations
 import pytest
 from catalog_helpers import (
     CONTENT,
-    admin,
     make_content,
     make_genre,
     set_status,  # noqa: F401

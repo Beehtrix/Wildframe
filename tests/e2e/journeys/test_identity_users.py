@@ -16,7 +16,8 @@ from wfe2e import db_row, wait_until
 def _profile_row(user_id):
     return db_row(
         "user",
-        "select bio, language, country, public_profile, is_active, completed_onboarding from user_profiles where user_id = %s",
+        "select bio, language, country, public_profile, is_active, completed_onboarding "
+        "from user_profiles where user_id = %s",
         (str(user_id),),
     )
 
@@ -84,9 +85,12 @@ def test_device_and_preference_lifecycle(client, unique_user):
     )
     assert r.status_code == 201, r.text
     dev_id = r.json()["id"]
-    row = lambda: db_row(
-        "user", "select device_name, is_active from user_devices where id = %s", (dev_id,)
-    )  # noqa: E731
+
+    def row():
+        return db_row(
+            "user", "select device_name, is_active from user_devices where id = %s", (dev_id,)
+        )
+
     assert row() == {"device_name": "Laptop", "is_active": True}
     assert [d["id"] for d in client.get(f"{USERS}/devices/{uid}", headers=h).json()] == [dev_id]
 

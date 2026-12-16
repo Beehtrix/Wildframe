@@ -4,6 +4,7 @@ There is NO skip path here. If the stack is not up, the session ends with a non-
 exit and a message that says what to start. (tests/integration/conftest.py skips
 instead, which turns a dead stack into a green run; this suite must never do that.)
 """
+
 from __future__ import annotations
 
 import httpx
@@ -31,14 +32,20 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 @pytest.fixture(scope="session")
 def client() -> httpx.Client:
     """httpx client bound to the gateway. TLS is verified against the dev cert (see wfe2e.settings)."""
-    with httpx.Client(base_url=SETTINGS.base_url, verify=SETTINGS.tls_verify,
-                      timeout=SETTINGS.request_timeout, follow_redirects=False) as c:
+    with httpx.Client(
+        base_url=SETTINGS.base_url,
+        verify=SETTINGS.tls_verify,
+        timeout=SETTINGS.request_timeout,
+        follow_redirects=False,
+    ) as c:
         yield c
 
 
 @pytest.fixture()
 def unique_user():
     """Factory: ``unique_user()`` -> a fresh E2EUser. Call it as often as the test needs identities."""
+
     def factory(tag: str = "user") -> E2EUser:
         return new_user(tag)
+
     return factory

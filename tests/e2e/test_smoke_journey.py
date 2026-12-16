@@ -13,6 +13,7 @@ Proven able to fail (AGENTS.md 19.1), see the PR body for the output:
          the service stays healthy) -> test_smoke_journey goes red in the
          "user-service profile" wait, naming the hop, while every HTTP step is still green.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -31,7 +32,9 @@ def _bearer(token: str) -> dict[str, str]:
 def _refresh_row(token: str):
     """auth_db row that backs a refresh token (stored as sha256(token)); None once consumed/revoked."""
     digest = hashlib.sha256(token.encode()).hexdigest()
-    return db_row("auth", "select user_id, expires_at from refresh_tokens where token_hash = %s", (digest,))
+    return db_row(
+        "auth", "select user_id, expires_at from refresh_tokens where token_hash = %s", (digest,)
+    )
 
 
 @pytest.mark.smoke
@@ -62,7 +65,9 @@ def test_register_login_me_refresh_logout(client, unique_user):
 
     # --- observable effect of the user.registered event (Kafka -> user-service consumer -> users_db)
     profile = wait_until(
-        lambda: db_row("user", "select user_id, is_active from user_profiles where user_id = %s", (user_id,)),
+        lambda: db_row(
+            "user", "select user_id, is_active from user_profiles where user_id = %s", (user_id,)
+        ),
         timeout=None,
         desc=f"user.registered -> user-service default profile row for user {user_id}",
         logs=("user-service", "auth-service"),
@@ -86,11 +91,15 @@ def test_register_login_me_refresh_logout(client, unique_user):
     assert client.get(f"{AUTH}/me", headers=_bearer(new_access)).status_code == 200
 
     # --- logout (refresh token in the body, as the web app does) revokes the refresh token
-    r = client.post(f"{AUTH}/logout", json={"refresh_token": new_refresh}, headers=_bearer(new_access))
+    r = client.post(
+        f"{AUTH}/logout", json={"refresh_token": new_refresh}, headers=_bearer(new_access)
+    )
     assert r.status_code == 204, r.text
     assert _refresh_row(new_refresh) is None, "logout must delete the refresh token row"
     r = client.post(f"{AUTH}/refresh", json={"refresh_token": new_refresh})
-    assert r.status_code == 401, f"a logged-out refresh token must be refused, got {r.status_code}: {r.text}"
+    assert (
+        r.status_code == 401
+    ), f"a logged-out refresh token must be refused, got {r.status_code}: {r.text}"
 
 
 # KNOWN BUG, one assertion only: through the gateway a body-less POST /auth/logout answers 502
@@ -98,7 +107,9 @@ def test_register_login_me_refresh_logout(client, unique_user):
 # TODO(#1232): remove this marker when #1232 merges. It is strict, so once the fix is on the stack
 # this test XPASSes and therefore FAILS, which is the reminder to delete the marker.
 @pytest.mark.journey
-@pytest.mark.xfail(strict=True, reason="gateway 502 on body-less POST /auth/logout, see PR #1232 (f2)")
+@pytest.mark.xfail(
+    strict=True, reason="gateway 502 on body-less POST /auth/logout, see PR #1232 (f2)"
+)
 def test_logout_with_bearer_only_through_gateway(client, unique_user):
     user = unique_user("logout")
     tokens = client.post(f"{AUTH}/register", json=user.register_payload()).json()

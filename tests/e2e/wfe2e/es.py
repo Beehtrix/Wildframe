@@ -1,4 +1,5 @@
 """Elasticsearch assertions over plain HTTP (no client library needed)."""
+
 from __future__ import annotations
 
 from typing import Any

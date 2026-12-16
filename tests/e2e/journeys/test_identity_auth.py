@@ -6,7 +6,6 @@ refused follow-up request, not on status codes alone.
 
 from __future__ import annotations
 
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -297,7 +296,10 @@ def test_logout_revokes_refresh_token(client, unique_user):
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
-    reason="logout via refresh_token body does not blacklist the access token (still 200 on /auth/me); needs owner decision",
+    reason=(
+        "logout via refresh_token body does not blacklist the access token "
+        "(still 200 on /auth/me); needs owner decision"
+    ),
 )
 def test_logout_with_refresh_body_also_kills_the_access_token(client, unique_user):
     user = unique_user("out2")

@@ -6,7 +6,11 @@ compose service declares is carried over, ${VAR:-default} is expanded, and only
 infra hostnames are rewritten to the host-published ports.
 usage: hoststack_env.py <compose.yml> <service>
 """
-import os, re, shlex, sys
+
+import os
+import re
+import shlex
+import sys
 import yaml
 
 compose, svc = sys.argv[1], sys.argv[2]
@@ -21,12 +25,16 @@ env = d["services"][svc].get("environment", {})
 if isinstance(env, list):
     env = dict(e.split("=", 1) for e in env)
 
+
 def expand(v):
     v = str(v)
+
     def sub(m):
         name, default = m.group(1), m.group(3) or ""
         return os.environ.get(name, default)
+
     return re.sub(r"\$\{([A-Za-z_0-9]+)(:-([^}]*))?\}", sub, v)
+
 
 out = {}
 for k, v in env.items():
