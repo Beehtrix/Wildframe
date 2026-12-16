@@ -123,7 +123,7 @@ def _verify_via_jwks(token: str, token_type: str) -> dict:
     # these, so absence is always tampering or a foreign signer. Checked here
     # rather than via jose options so the rule survives a library swap.
     missing = sorted(c for c in REQUIRED_TOKEN_CLAIMS if c not in payload)
-    if not (payload.get("sub") or payload.get("user_id")):
+    if "sub" not in payload and "user_id" not in payload:
         missing.append("sub")
     if missing:
         raise JWTError(f"missing required claims: {', '.join(missing)}")
