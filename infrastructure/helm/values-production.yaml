@@ -43,6 +43,8 @@ secrets:
   existingSecret: wildframe-runtime
   searchCursorSecretKey: SEARCH_CURSOR_SECRET
   metricsTokenKey: METRICS_TOKEN
+  # Full rediss://:<token>@host:port/0 URL for ElastiCache (TLS + AUTH); key name only.
+  redisUrlKey: REDIS_URL
   stripeApiKeyKey: STRIPE_API_KEY
   stripeWebhookSecretKey: STRIPE_WEBHOOK_SECRET
 

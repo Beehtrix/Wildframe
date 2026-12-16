@@ -228,6 +228,7 @@ JWT_SECRET_KEY
 POSTGRES_PASSWORD
 SEARCH_CURSOR_SECRET
 METRICS_TOKEN
+REDIS_URL            (production only: rediss://:<token>@host:6379/0)
 ```
 
 (`JWT_SECRET_KEY` is a legacy value, kept only because services still validate
@@ -235,6 +236,12 @@ it at startup; token signing uses `JWT_PRIVATE_KEY`, see "Rotating JWT signing
 keys" below. Every setting is listed in [ENV_REFERENCE.md](ENV_REFERENCE.md).)
 
 The deployment workflow must create/update that secret from GitHub Environment secrets before running Helm.
+
+### Redis AUTH and TLS (production)
+
+ElastiCache runs with TLS required and an AUTH token. Terraform generates the token (`random_password.redis_auth`) and writes it, with the full URL, to the Secrets Manager secret named by the `redis_secret_name` output (JSON keys `REDIS_AUTH_TOKEN` and `REDIS_URL`; the URL has the form `rediss://:<token>@<primary endpoint>:6379/0`). The Helm chart reads `REDIS_URL` from the `wildframe-runtime` Secret (`secrets.redisUrlKey: REDIS_URL` in `values-production.yaml`), so the deployment Secret must contain a `REDIS_URL` key.
+
+Owner actions (BLOCKED: no AWS access yet): after the first `terraform apply`, copy the `REDIS_URL` value from that secret into `wildframe-runtime` (ExternalSecrets or the manual `kubectl create secret` step above), then deploy. Pods without the key fail to start (fail closed); there is no plaintext fallback in production. To rotate: `terraform taint random_password.redis_auth` and apply (ElastiCache applies the new token in place with `auth_token_update_strategy = "ROTATE"`, no replacement), re-sync `REDIS_URL`, restart the services. Turning AUTH on for a group that already exists without it needs `auth_token_update_strategy = "SET"` for that one apply; enabling transit encryption on a group that has it off first needs `transit_encryption_mode = "preferred"`, and changing `transit_encryption_enabled` itself forces replacement (not an issue for a new stack). The token is in Terraform state (it is `sensitive` and never an output), so the state bucket's KMS encryption and access list are what protect it; this belongs in `docs/runbooks/terraform-state-migration.md` (PR #1312) when that lands: the per-env state move carries this secret with it.
 
 Do not commit real credentials to `values.yaml`, `values-staging.yaml`, `values-production.yaml`, or any Markdown file.
 

@@ -194,8 +194,19 @@ spec:
             secretKeyRef:
               name: {{ $.Values.secrets.existingSecret }}
               key: {{ $.Values.secrets.postgresPasswordKey }}
+        {{- with trim (default "" $.Values.secrets.redisUrlKey) }}
+        {{- /* Managed Redis (ElastiCache) requires TLS and an AUTH token, so the
+               full rediss://:<token>@host:port/0 URL comes from the runtime Secret,
+               never from values. Dev leaves redisUrlKey empty and uses the plain URL. */}}
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: {{ $.Values.secrets.existingSecret }}
+              key: {{ . }}
+        {{- else }}
         - name: REDIS_URL
           value: "redis://{{ $.Values.infra.redisHost }}:{{ $.Values.infra.redisPort }}/0"
+        {{- end }}
         {{- if $svc.db }}
         - name: DATABASE_URL
           value: "postgresql+asyncpg://wildframe:$(POSTGRES_PASSWORD)@{{ $.Values.infra.postgresHost }}:{{ $.Values.infra.postgresPort }}/{{ $svc.db }}"

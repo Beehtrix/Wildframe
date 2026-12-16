@@ -193,6 +193,10 @@ secrets:
   # must present the same value: see docs/MONITORING.md ("Kubernetes scrape
   # authentication").
   metricsTokenKey: METRICS_TOKEN
+  # Key in existingSecret holding the full REDIS_URL (rediss://:<token>@host:port/0).
+  # Empty (dev default) builds a plain redis:// URL from infra.redisHost/redisPort.
+  # Production values set it: managed Redis needs TLS and an AUTH token.
+  redisUrlKey: ""
   # Stripe credentials, injected into billing-service only. Production rejects
   # the sk_test_/whsec_default placeholders, so both keys must exist in the Secret.
   stripeApiKeyKey: STRIPE_API_KEY
