@@ -143,3 +143,79 @@ def test_dr_bucket_is_private_and_kms_encrypted_in_the_dr_region():
     assert _unq(sse["sse_algorithm"]) == "aws:kms"
     key = _one("aws_kms_key", "dr_s3")
     assert key["provider"] == "${aws.dr}" and key["enable_key_rotation"] is True
+
+
+# --- Aurora Global Database: cross-region RPO of seconds ---------------------
+
+
+def test_aurora_global_cluster_exists_and_is_protected():
+    g = _one("aws_rds_global_cluster", "postgres")
+    assert _unq(g["engine"]) == "aurora-postgresql"
+    assert g["deletion_protection"] is True
+    assert g["storage_encrypted"] is True
+    # Engine version must follow the primary's, or the secondary cannot join.
+    assert "var.postgres_version" in str(g["engine_version"])
+    assert _one("aws_rds_cluster", "postgres")["engine_version"] == "${var.postgres_version}"
+
+
+def test_aurora_global_primary_is_attached():
+    primary = _one("aws_rds_cluster", "postgres")
+    assert "aws_rds_global_cluster.postgres" in str(primary["global_cluster_identifier"])
+
+
+def test_aurora_global_secondary_is_in_the_dr_region_and_a_member():
+    sec = _one("aws_rds_cluster", "postgres_dr")
+    assert sec["provider"] == "${aws.dr}"
+    assert "aws_rds_global_cluster.postgres" in str(sec["global_cluster_identifier"])
+    assert "aws_kms_key.dr_rds" in str(sec["kms_key_id"])
+    assert sec["storage_encrypted"] is True
+    assert sec["deletion_protection"] is True
+    # A Global Database member must not carry its own credentials or a
+    # replication source (that is a regular cross-region replica instead).
+    for forbidden in ("master_username", "master_password", "manage_master_user_password",
+                      "replication_source_identifier"):
+        assert forbidden not in sec, forbidden
+    assert "aws_rds_cluster_instance.postgres" in str(sec["depends_on"])
+    inst = _one("aws_rds_cluster_instance", "postgres_dr")
+    assert inst["provider"] == "${aws.dr}"
+    assert "aws_rds_cluster.postgres_dr" in str(inst["cluster_identifier"])
+    for name in ("aws_db_subnet_group", "aws_security_group", "aws_rds_cluster_parameter_group"):
+        assert _one(name, "postgres_dr")["provider"] == "${aws.dr}", name
+    assert _one("aws_kms_key", "dr_rds")["provider"] == "${aws.dr}"
+    assert _one("aws_kms_key", "dr_rds")["enable_key_rotation"] is True
+
+
+def test_aurora_global_is_gated_by_the_variable_and_on_in_production():
+    gate = _variables()["aurora_global_enabled"]
+    assert _unq(gate["type"]) in ("bool", "${bool}") and gate["default"] is None
+    main = (TF_DIR / "main.tf").read_text()
+    # null -> production only; an explicit true/false always wins.
+    assert 'var.aurora_global_enabled == null ? var.environment == "production"' in main
+    for rtype, name in (
+        ("aws_rds_global_cluster", "postgres"),
+        ("aws_rds_cluster", "postgres_dr"),
+        ("aws_rds_cluster_instance", "postgres_dr"),
+        ("aws_kms_key", "dr_rds"),
+        ("aws_db_subnet_group", "postgres_dr"),
+        ("aws_security_group", "postgres_dr"),
+        ("aws_cloudwatch_metric_alarm", "aurora_global_replication_lag"),
+    ):
+        assert "local.aurora_global" in str(_one(rtype, name)["count"]), (rtype, name)
+    assert "local.aurora_global" in str(_one("aws_rds_cluster", "postgres")["global_cluster_identifier"])
+
+
+def test_aurora_global_replication_lag_alarm_fires_over_60_seconds():
+    a = _one("aws_cloudwatch_metric_alarm", "aurora_global_replication_lag")
+    assert a["provider"] == "${aws.dr}"  # the metric is published in the DR region
+    assert _unq(a["metric_name"]) == "AuroraGlobalDBReplicationLag"
+    assert _unq(a["namespace"]) == "AWS/RDS"
+    assert a["threshold"] == 60000  # milliseconds
+    assert _unq(a["comparison_operator"]) == "GreaterThanThreshold"
+    assert _unq(a["treat_missing_data"]) == "breaching"
+    assert "aws_rds_cluster.postgres_dr" in str(a["dimensions"])
+
+
+def test_aws_backup_stays_as_second_layer_for_logical_corruption():
+    # A Global Database replicates a bad write; recovery points are the way back.
+    assert _one("aws_backup_plan", "aurora")
+    assert "aws_rds_cluster.postgres.arn" in str(_one("aws_backup_selection", "aurora")["resources"])

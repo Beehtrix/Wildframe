@@ -3,12 +3,13 @@
 # Targets (owner decision): RPO 15 min, RTO 4 h, cross-region.
 #   * Aurora, in-region: automated backups + native PITR (aws_rds_cluster
 #     backup_retention_period, see main.tf). Restorable to ~5 min ago.
-#   * Aurora, cross-region: AWS Backup takes an hourly snapshot and copies it
-#     to dr_region. NOTE: aws_db_instance_automated_backups_replication is for
-#     RDS *instances* and is not supported on Aurora clusters, so AWS Backup
-#     (cluster snapshot copy) is the supported route. Cross-region RPO is
-#     therefore ~1 h + copy time, not 15 min; closing it to seconds needs an
-#     Aurora Global Database (decision recorded in the DR runbook).
+#   * Aurora, cross-region (seconds): Aurora Global Database, see
+#     dr_aurora_global.tf (production by default, `aurora_global_enabled`).
+#   * Aurora, cross-region (second layer): AWS Backup takes an hourly snapshot
+#     and copies it to dr_region. Kept because a Global Database replicates
+#     logical corruption within a second; recovery points are the way back.
+#     (aws_db_instance_automated_backups_replication is for RDS *instances* and
+#     is not supported on Aurora clusters.) Alone it gives ~1-2 h RPO.
 #   * S3 media: versioning + replication with S3 Replication Time Control
 #     (99.99% of objects within 15 min) into a KMS-encrypted DR bucket.
 #     Delete markers are NOT replicated: removed content stays in S3.

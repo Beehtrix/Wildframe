@@ -216,3 +216,61 @@ variable "dr_backup_retention_days" {
     error_message = "DR backup retention must be at least 7 days."
   }
 }
+
+# ---------------------------------------------------------------------------
+# Aurora Global Database (cross-region RPO of seconds). See
+# dr_aurora_global.tf and docs/runbooks/disaster-recovery.md.
+# ---------------------------------------------------------------------------
+
+variable "aurora_global_enabled" {
+  description = "Create an Aurora Global Database with a standing secondary cluster in dr_region (cross-region RPO of seconds). null (default) means true in production and false elsewhere; staging and development may leave it off to save cost."
+  type        = bool
+  default     = null
+}
+
+variable "aurora_global_instance_count" {
+  description = "Instances in the standing secondary (DR-region) Aurora cluster. 1 is the minimum; add instances at failover (runbook 4.3)."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.aurora_global_instance_count >= 1
+    error_message = "The secondary cluster needs at least one instance."
+  }
+}
+
+variable "aurora_global_instance_class" {
+  description = "Instance class of the secondary cluster. null means db_instance_class. Must be a class that supports Aurora Global Database (not db.t3.small or db.t4g.medium)."
+  type        = string
+  default     = null
+}
+
+variable "dr_vpc_cidr_block" {
+  description = "CIDR of the standing database-only VPC in dr_region that hosts the secondary Aurora cluster. Must not overlap the DR-region application VPC it is peered with at failover."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "dr_db_subnet_cidrs" {
+  description = "One private subnet CIDR per entry of dr_availability_zones, inside dr_vpc_cidr_block"
+  type        = list(string)
+  default     = ["10.20.1.0/24", "10.20.2.0/24", "10.20.3.0/24"]
+}
+
+variable "dr_availability_zones" {
+  description = "Availability zones in dr_region for the secondary Aurora subnets (same length as dr_db_subnet_cidrs)"
+  type        = list(string)
+  default     = ["us-west-2a", "us-west-2b", "us-west-2c"]
+}
+
+variable "dr_app_cidr_blocks" {
+  description = "CIDRs allowed to reach the secondary cluster on 5432 once promoted: the DR-region EKS VPC (peered at failover, runbook 4.1)"
+  type        = list(string)
+  default     = ["10.1.0.0/16"]
+}
+
+variable "dr_alarm_actions" {
+  description = "SNS topic ARNs in dr_region notified by the Aurora Global Database lag alarms. Empty until an on-call destination exists (docs/OPERATIONS.md)."
+  type        = list(string)
+  default     = []
+}
