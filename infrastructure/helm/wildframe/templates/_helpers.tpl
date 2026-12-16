@@ -51,6 +51,14 @@ postgresql://wildframe:$(POSTGRES_PASSWORD)@{{ .Values.infra.postgresHost }}:{{ 
 {{- if empty (trim (default "" .Values.secrets.stripeWebhookSecretKey)) }}
 {{- fail "production requires secrets.stripeWebhookSecretKey set to the key name holding the Stripe webhook secret inside secrets.existingSecret" }}
 {{- end }}
+{{- /* auth-service and streaming-service refuse to start in production without
+       these, so an empty key name would silently drop the env var. */}}
+{{- if empty (trim (default "" .Values.secrets.jwtPrivateKeyKey)) }}
+{{- fail "production requires secrets.jwtPrivateKeyKey set to the key name holding the auth-service JWT private key (PEM) inside secrets.existingSecret" }}
+{{- end }}
+{{- if empty (trim (default "" .Values.secrets.playbackUrlSigningSecretKey)) }}
+{{- fail "production requires secrets.playbackUrlSigningSecretKey set to the key name holding the playback URL signing secret inside secrets.existingSecret" }}
+{{- end }}
 {{- if empty .Values.secrets.existingSecret }}
 {{- fail "production requires secrets.existingSecret naming the Secret that holds runtime credentials" }}
 {{- end }}
