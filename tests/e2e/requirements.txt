@@ -2,3 +2,5 @@
 pytest>=8,<10
 httpx>=0.25,<0.30
 psycopg2-binary>=2.9,<3
+cryptography>=42  # identity journeys: Fernet check (#767) and forging JWTs
+pyjwt>=2.8,<3
