@@ -7,8 +7,8 @@ exit:  0 every service ready | 1 a service is in a terminal failure state | 2 st
 Rules (learned the hard way, see compose-smoke.sh): a one-shot (restart "no", no healthcheck;
 kafka-init) is READY only when it exited with code exactly 0; a service with no healthcheck only
 has to be running; a one-shot that is still running is PENDING; a service with a
-healthcheck must be running AND healthy; exited/dead is a terminal failure. An optional service list restricts the verdict (used to test this script on
-part of a stack).
+healthcheck must be running AND healthy; exited/dead is a terminal failure.
+An optional service list restricts the verdict (used to test this script on part of a stack).
 """
 
 import json
