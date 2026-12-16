@@ -27,13 +27,12 @@ terraform {
     }
   }
 
-  backend "s3" {
-    bucket         = "wildframe-terraform-state"
-    key            = "prod/terraform.tfstate"
-    region         = "us-east-1"
-    encrypt        = true
-    dynamodb_table = "terraform-locks"
-  }
+  # Partial backend configuration (#1274). Bucket, key, region and lock table
+  # come from backends/<environment>.hcl so every environment has its own state
+  # object: terraform init -backend-config=backends/<environment>.hcl
+  # Never add a literal `key` here; tests/contract/test_terraform_state_per_env.py
+  # fails if you do.
+  backend "s3" {}
 }
 
 provider "aws" {
