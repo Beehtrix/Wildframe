@@ -49,6 +49,9 @@ tracing:
       size: 10Gi
       storageClassName: ""
     maxTraces: 50000
+    # URL a cluster Grafana uses to query traces (rendered into the
+    # grafana-datasource-jaeger ConfigMap). Compose provisioning uses http://jaeger:16686.
+    queryUrl: "http://jaeger-query:16686"
     resources:
       requests:
         cpu: 100m

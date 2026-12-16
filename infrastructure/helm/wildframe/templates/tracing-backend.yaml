@@ -111,6 +111,26 @@ spec:
   ports:
   - {name: query, port: 16686, targetPort: 16686}
 ---
+# Grafana datasource for a cluster Grafana (picked up by the datasource sidecar via
+# the label). Same uid as infrastructure/grafana/provisioning so Loki's derived
+# field (log line -> trace) resolves; the compose file uses http://jaeger:16686.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource-jaeger
+  namespace: {{ .Values.namespace }}
+  labels:
+    grafana_datasource: "1"
+data:
+  jaeger-datasource.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Jaeger
+        uid: jaeger
+        type: jaeger
+        access: proxy
+        url: {{ $b.queryUrl }}
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -86,3 +86,14 @@ def test_services_may_egress_to_the_collector_only_when_tracing_is_on():
 
     assert has_otlp_rule(on)
     assert not has_otlp_rule(off)
+
+
+def test_cluster_grafana_gets_a_jaeger_datasource_with_the_cluster_url():
+    out = render(STAGING, "wildframe-staging", SECRETS).stdout
+    cm = next(
+        d
+        for d in docs(out)
+        if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "grafana-datasource-jaeger"
+    )
+    ds = yaml.safe_load(cm["data"]["jaeger-datasource.yaml"])["datasources"][0]
+    assert ds["uid"] == "jaeger" and ds["url"] == "http://jaeger-query:16686"
