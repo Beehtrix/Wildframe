@@ -5,6 +5,16 @@ tokens verified through the real ``get_current_user_id`` chain (JWKS stubbed, as
 ``test_auth_dependencies``); only the database session is swapped for SQLite.
 """
 
+# covers: user-service | POST /api/v1/child-accounts | authn,authz
+# covers: user-service | POST /api/v1/child-accounts/{child_id}/confirm | authn,authz
+# covers: user-service | DELETE /api/v1/child-accounts/{child_id} | authn,authz
+# covers: user-service | POST /api/v1/child-accounts/{child_id}/verify | authn,authz
+# covers: user-service | GET /api/v1/child-accounts/{user_id} | authn,authz
+# covers: user-service | POST /api/v1/dsar | authn,authz
+# covers: user-service | GET /api/v1/dsar/{dsar_id} | authn,authz
+# covers: user-service | POST /api/v1/privacy/consent | authn,authz
+# covers: user-service | GET /api/v1/privacy/consent | authn,authz
+# covers: user-service | GET /api/v1/privacy/preferences | authn,authz
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
