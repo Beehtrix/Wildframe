@@ -32,21 +32,21 @@
 locals {
   # Explicit key policies: account root delegates to IAM (same effect as the AWS
   # default policy, but declared), plus the AWS service principals each key needs.
-  dr_kms_root_statement = {
+  kms_root_statement = {
     Sid       = "EnableIAMPolicies"
     Effect    = "Allow"
     Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
     Action    = "kms:*"
     Resource  = "*"
   }
-  dr_kms_policy_default = jsonencode({
+  kms_policy_default = jsonencode({
     Version   = "2012-10-17"
-    Statement = [local.dr_kms_root_statement]
+    Statement = [local.kms_root_statement]
   })
   dr_kms_policy_sns = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      local.dr_kms_root_statement,
+      local.kms_root_statement,
       {
         Sid       = "AllowCloudWatchAlarmsToPublish"
         Effect    = "Allow"
@@ -59,7 +59,7 @@ locals {
   dr_kms_policy_logs = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      local.dr_kms_root_statement,
+      local.kms_root_statement,
       {
         Sid       = "AllowCloudWatchLogs"
         Effect    = "Allow"
@@ -78,7 +78,7 @@ resource "aws_kms_key" "dr_rds" {
   description             = "KMS key for the secondary Aurora cluster in the DR region"
   deletion_window_in_days = 30
   enable_key_rotation     = true
-  policy                  = local.dr_kms_policy_default
+  policy                  = local.kms_policy_default
 
   tags = {
     Name = "wildframe-${var.environment}-dr-rds"

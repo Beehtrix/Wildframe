@@ -146,12 +146,6 @@ variable "public_subnet_cidrs" {
   default     = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
 }
 
-variable "db_master_password_length" {
-  description = "Length of the generated RDS master password"
-  type        = number
-  default     = 32
-}
-
 variable "eks_public_access_cidrs" {
   description = <<-EOT
     CIDRs allowed to reach the EKS public endpoint (#355/#326/#327).
@@ -171,16 +165,6 @@ variable "manage_terraform_state_bucket" {
   description = "Set true once (bootstrap) to declare hardened state bucket + lock table (#380/#356/#329)"
   type        = bool
   default     = false
-}
-
-variable "tags" {
-  description = "Common tags for all resources"
-  type        = map(string)
-  default = {
-    Project    = "Wildframe"
-    ManagedBy  = "Terraform"
-    CostCenter = "Engineering"
-  }
 }
 
 # ---------------------------------------------------------------------------
