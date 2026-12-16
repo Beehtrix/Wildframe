@@ -117,7 +117,7 @@ docs/MONITORING.md).
 | Log shipping to Loki | `promtail` service, `infrastructure/promtail/` | `logging.shipper` values, Promtail DaemonSet |
 | Tracing on/off + endpoint | `JAEGER_ENABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT` in compose | `tracing.*` values: off by default, on in staging/production |
 | Trace backend | `jaeger` service | `tracing.backend` (Jaeger all-in-one, `jaeger-collector`/`jaeger-query`) |
-| Grafana datasources, log->trace link | `infrastructure/grafana/provisioning/datasources/` | same files; set the Jaeger URL to `jaeger-query:16686` |
+| Grafana datasources, log->trace link | `infrastructure/grafana/provisioning/datasources/` (Jaeger at `http://jaeger:16686`) | ConfigMap `grafana-datasource-jaeger` (Jaeger at `tracing.backend.queryUrl`, default `http://jaeger-query:16686`) |
 | Metrics | `/metrics` per service, `infrastructure/prometheus/` | pod annotations; `/metrics` needs `METRICS_TOKEN` in production |
 
 Alert rules and SLOs are owned separately (see docs/MONITORING.md).
