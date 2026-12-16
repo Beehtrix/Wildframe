@@ -66,6 +66,10 @@ class Settings(ComplianceSettingsMixin, BaseSettings):
     compliance_allowed_data_regions: list[str] = ["US", "EU", "IN", "SG"]
     LOG_LEVEL: str = "INFO"
     EVENT_PUBLISHER: str = "memory"
+    OUTBOX_BATCH_SIZE: int = 100
+    # A drain's claim on an outbox row expires after this long (crashed drain).
+    OUTBOX_CLAIM_TTL_SECONDS: int = 300
+    OUTBOX_POLL_INTERVAL_SECONDS: int = 5
     KAFKA_BOOTSTRAP_SERVERS: str | None = None
     METRICS_TOKEN: str = ""
 

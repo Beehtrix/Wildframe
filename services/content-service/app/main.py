@@ -23,6 +23,21 @@ from app.schemas import ErrorResponse, HealthCheckResponse
 logger = logging.getLogger(__name__)
 
 
+async def _drain_outbox_worker() -> None:
+    """Publish PENDING transactional-outbox rows to the event bus."""
+    import asyncio
+
+    from app.services import ContentService
+
+    while True:
+        try:
+            async with db_manager.get_session_factory()() as session:
+                await ContentService(session).drain_outbox()
+        except Exception:  # noqa: BLE001 - worker must survive transient errors
+            logger.exception("outbox drain iteration failed")
+        await asyncio.sleep(settings.OUTBOX_POLL_INTERVAL_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan management."""
@@ -50,9 +65,14 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("Database connection established")
 
+    import asyncio
+
+    drain_task = asyncio.create_task(_drain_outbox_worker())
+
     yield
 
     # Shutdown
+    drain_task.cancel()
     logger.info(f"Shutting down {settings.SERVICE_NAME}")
     await db_manager.close()
 

@@ -4,7 +4,7 @@ Manages animation content, episodes, seasons, genres, series, and recommendation
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 
 from sqlalchemy import (
@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     String,
     Table,
     Text,
@@ -430,3 +431,42 @@ class ContentSeries(Base):
     )
 
     __table_args__ = (Index("ix_content_series_status", "status"),)
+
+
+class OutboxEventStatus(str, Enum):
+    """Delivery status of a transactional-outbox row."""
+
+    PENDING = "pending"
+    DISPATCHED = "dispatched"
+
+
+class OutboxEvent(Base):
+    """A lifecycle event persisted in the same transaction as the state it describes.
+
+    content-service used to publish after ``commit()``, so a crash or broker
+    outage between the two lost the event and left search-service stale for
+    good (#1238). A background worker now publishes PENDING rows (at-least-once;
+    ``event_id`` is the row id, so consumers can dedupe) and marks them
+    DISPATCHED. Same pattern as moderation-service (#1145, #1169).
+    """
+
+    __tablename__ = "outbox_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    topic: Mapped[str] = mapped_column(Text, nullable=False)
+    event_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)
+    status: Mapped[OutboxEventStatus] = mapped_column(
+        SQLEnum(OutboxEventStatus),
+        default=OutboxEventStatus.PENDING,
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+    )
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    claimed_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (Index("idx_content_outbox_status_created", "status", "created_at"),)

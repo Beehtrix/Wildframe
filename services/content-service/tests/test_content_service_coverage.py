@@ -22,6 +22,7 @@ def service():
     svc.episode_repo = AsyncMock()
     svc.rating_repo = AsyncMock()
     svc.recommendation_repo = AsyncMock()
+    svc.outbox_repo = AsyncMock()
     return svc
 
 
@@ -185,89 +186,53 @@ class TestContentLifecycle:
         assert await service.delete_content(uuid4()) is True
         service.content_repo.commit.assert_awaited_once()
 
-    async def test_delete_content_emits_deleted_event(self, service, monkeypatch):
-        """#227: deleting content must publish content.deleted after commit."""
-        from app.core.events import get_event_publisher
-
-        published = []
-        real = get_event_publisher()
-        assert real is not None  # sanity: publisher exists before spying
-
-        async def _spy_publish(self, event):
-            published.append(event)
-
-        monkeypatch.setattr(
-            "app.core.events.get_event_publisher",
-            lambda: type("Spy", (), {"publish": _spy_publish})(),
-        )
+    async def test_delete_content_enqueues_deleted_event_before_commit(self, service):
+        """#227/#1238: content.deleted goes to the outbox in the same transaction."""
+        order = []
+        service.outbox_repo.enqueue.side_effect = lambda *a: order.append("enqueue")
+        service.content_repo.commit.side_effect = lambda: order.append("commit")
         service.content_repo.delete.return_value = True
 
         await service.delete_content(uuid4())
 
-        assert len(published) == 1
-        assert published[0].topic == "content.deleted"
-        assert published[0].key.startswith("deleted:")
+        topic, key, payload = service.outbox_repo.enqueue.await_args.args
+        assert topic == "content.deleted"
+        assert key.startswith("deleted:")
+        assert order == ["enqueue", "commit"]
 
-    async def test_delete_content_missing_emits_nothing(self, service, monkeypatch):
-
-        published = []
-
-        async def _spy_publish(self, event):
-            published.append(event)
-
-        monkeypatch.setattr(
-            "app.core.events.get_event_publisher",
-            lambda: type("Spy", (), {"publish": _spy_publish})(),
-        )
+    async def test_delete_content_missing_emits_nothing(self, service):
         service.content_repo.delete.return_value = False
 
         await service.delete_content(uuid4())
 
-        assert published == []
+        service.outbox_repo.enqueue.assert_not_awaited()
 
-    async def test_archive_emits_unpublished_event(self, service, monkeypatch):
-        """#227: archiving published content must publish content.unpublished."""
+    async def test_archive_enqueues_unpublished_event(self, service):
+        """#227: archiving published content must emit content.unpublished."""
         from app.schemas import ContentPublishRequest
 
-        published = []
-
-        async def _spy_publish(self, event):
-            published.append(event)
-
-        monkeypatch.setattr(
-            "app.core.events.get_event_publisher",
-            lambda: type("Spy", (), {"publish": _spy_publish})(),
-        )
         archived = MagicMock()
         archived.status = "archived"
         service.content_repo.update.return_value = archived
 
         await service.publish_content(uuid4(), ContentPublishRequest(status="archived"))
 
-        assert len(published) == 1
-        assert published[0].topic == "content.unpublished"
-        assert published[0].key.startswith("unpublished:")
+        service.outbox_repo.enqueue.assert_awaited_once()
+        topic, key, _ = service.outbox_repo.enqueue.await_args.args
+        assert topic == "content.unpublished"
+        assert key.startswith("unpublished:")
 
-    async def test_publish_does_not_emit_unpublished_event(self, service, monkeypatch):
+    async def test_publish_enqueues_published_event(self, service):
         from app.schemas import ContentPublishRequest
 
-        published = []
-
-        async def _spy_publish(self, event):
-            published.append(event)
-
-        monkeypatch.setattr(
-            "app.core.events.get_event_publisher",
-            lambda: type("Spy", (), {"publish": _spy_publish})(),
-        )
         published_content = MagicMock()
         published_content.status = ContentStatus.PUBLISHED
         service.content_repo.update.return_value = published_content
 
         await service.publish_content(uuid4(), ContentPublishRequest(status="published"))
 
-        assert len(published) == 1
-        assert getattr(published[0].topic, "value", published[0].topic) == "content.published"
+        service.outbox_repo.enqueue.assert_awaited_once()
+        assert service.outbox_repo.enqueue.await_args.args[0] == "content.published"
 
     async def test_update_content_not_found_returns_none(self, service):
         from app.schemas import ContentUpdateRequest

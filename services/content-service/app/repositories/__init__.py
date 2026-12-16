@@ -4,15 +4,18 @@ Provides abstraction over database operations with transaction management.
 """
 
 import logging
+from datetime import UTC, datetime, timedelta
 from typing import Sequence
 from uuid import UUID
 
 from sqlalchemy import ColumnElement
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import (
+    OutboxEvent,
+    OutboxEventStatus,
     AnimationStyle,
     CastMember,
     Content,
@@ -627,3 +630,70 @@ class ContentRecommendationRepository(BaseRepository):
             await self.flush()
             return True
         return False
+
+
+class OutboxRepository(BaseRepository):
+    """Transactional outbox for content lifecycle events (#1238)."""
+
+    async def enqueue(self, topic: str, event_key: str, payload: dict) -> OutboxEvent:
+        """Add the event row to the caller's transaction (no commit here)."""
+        row = OutboxEvent(topic=topic, event_key=event_key, payload=payload)
+        self.session.add(row)
+        await self.flush()
+        return row
+
+    async def claim_pending(
+        self, claimed_by: str, limit: int, claim_ttl: timedelta
+    ) -> list[OutboxEvent]:
+        """Exclusively claim up to ``limit`` PENDING rows, oldest first.
+
+        Every gunicorn worker runs a drain loop, so the claim is one
+        ``UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)``.
+        The caller commits straight after, then publishes outside any
+        transaction (``idle_in_transaction_session_timeout`` would drop locks).
+        """
+        now = datetime.now(UTC)
+        claimable = (
+            select(OutboxEvent.id)
+            .where(
+                OutboxEvent.status == OutboxEventStatus.PENDING,
+                or_(OutboxEvent.claimed_at.is_(None), OutboxEvent.claimed_at < now - claim_ttl),
+            )
+            .order_by(OutboxEvent.created_at.asc(), OutboxEvent.id.asc())
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+        result = await self.session.execute(
+            update(OutboxEvent)
+            .where(OutboxEvent.id.in_(claimable))
+            .values(claimed_by=claimed_by, claimed_at=now)
+            .returning(OutboxEvent),
+            execution_options={"synchronize_session": False, "populate_existing": True},
+        )
+        return sorted(result.scalars().all(), key=lambda row: (row.created_at, row.id))
+
+    async def mark_dispatched(self, event_id: UUID, claimed_by: str) -> bool:
+        """Retire a row this drain still holds the claim on."""
+        result = await self.session.execute(
+            update(OutboxEvent)
+            .where(
+                OutboxEvent.id == event_id,
+                OutboxEvent.claimed_by == claimed_by,
+                OutboxEvent.status == OutboxEventStatus.PENDING,
+            )
+            .values(status=OutboxEventStatus.DISPATCHED, dispatched_at=datetime.now(UTC))
+            .returning(OutboxEvent.id)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def release_claim(self, event_id: UUID, claimed_by: str) -> None:
+        """Hand a row we failed to publish back to the next drain."""
+        await self.session.execute(
+            update(OutboxEvent)
+            .where(
+                OutboxEvent.id == event_id,
+                OutboxEvent.claimed_by == claimed_by,
+                OutboxEvent.status == OutboxEventStatus.PENDING,
+            )
+            .values(claimed_by=None, claimed_at=None)
+        )

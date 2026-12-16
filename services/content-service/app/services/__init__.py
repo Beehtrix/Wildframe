@@ -3,12 +3,17 @@ Service layer for Content Service business logic.
 Orchestrates repositories and business rules.
 """
 
+import asyncio
 import logging
+import time
+import uuid as _uuid
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.settings import settings
 from app.models import (
     AnimationStyle,
     ContentStatus,
@@ -16,6 +21,7 @@ from app.models import (
     content_cast_association,
 )
 from app.repositories import (
+    OutboxRepository,
     CastMemberRepository,
     ContentRatingRepository,
     ContentRecommendationRepository,
@@ -59,6 +65,63 @@ class ContentService:
         self.episode_repo = EpisodeRepository(session)
         self.rating_repo = ContentRatingRepository(session)
         self.recommendation_repo = ContentRecommendationRepository(session)
+        self.outbox_repo = OutboxRepository(session)
+
+    # Transactional outbox (#1238)
+
+    async def _enqueue(self, event) -> None:
+        await self.outbox_repo.enqueue(str(event.topic), event.key, event.payload)
+
+    async def drain_outbox(self) -> int:
+        """Publish PENDING outbox rows to the bus and mark them dispatched.
+
+        A failed publish leaves the row PENDING for the next drain
+        (at-least-once; ``event_id`` is the row id so consumers can dedupe).
+        The claim is committed before any publish, so no transaction is open
+        while talking to the broker. Returns the number of rows dispatched.
+        """
+        from app.core.events import DomainEvent, get_event_publisher
+
+        claim = f"{_uuid.uuid4()}"
+        rows = await self.outbox_repo.claim_pending(
+            claim,
+            limit=settings.OUTBOX_BATCH_SIZE,
+            claim_ttl=timedelta(seconds=settings.OUTBOX_CLAIM_TTL_SECONDS),
+        )
+        batch = [
+            (
+                row.id,
+                DomainEvent(
+                    topic=row.topic,
+                    key=row.event_key or "",
+                    payload=row.payload,
+                    event_id=str(row.id),
+                    producer="content-service",
+                ),
+            )
+            for row in rows
+        ]
+        await self.outbox_repo.commit()
+        # Publish only while the claim is safely ours (half the TTL).
+        deadline = time.monotonic() + settings.OUTBOX_CLAIM_TTL_SECONDS / 2
+        dispatched = 0
+        publisher = get_event_publisher()
+        for row_id, event in batch:
+            remaining = deadline - time.monotonic()
+            if remaining > 0:
+                try:
+                    await asyncio.wait_for(publisher.publish(event), remaining)
+                except Exception:  # noqa: BLE001 - keep the row pending for retry
+                    logger.exception(
+                        "outbox publish failed for %s (%s); will retry", row_id, event.topic
+                    )
+                    remaining = 0
+            if remaining <= 0:
+                await self.outbox_repo.release_claim(row_id, claim)
+            elif await self.outbox_repo.mark_dispatched(row_id, claim):
+                dispatched += 1
+            await self.outbox_repo.commit()
+        return dispatched
 
     # Genre operations
 
@@ -257,18 +320,18 @@ class ContentService:
                 update_data["published_at"] = datetime.utcnow()  # type: ignore[assignment]
 
             content = await self.content_repo.update(content_id, **update_data)
-            await self.content_repo.commit()
             if content is not None:
-                from app.core.events import (
-                    content_published_event,
-                    content_unpublished_event,
-                    get_event_publisher,
-                )
+                from app.core.events import content_published_event, content_unpublished_event
 
-                if content.status == ContentStatus.PUBLISHED:
-                    await get_event_publisher().publish(content_published_event(str(content_id)))
-                else:
-                    await get_event_publisher().publish(content_unpublished_event(str(content_id)))
+                # Same transaction as the status change: the event is durable
+                # exactly when the new status is (transactional outbox, #1238).
+                event = (
+                    content_published_event(str(content_id))
+                    if content.status == ContentStatus.PUBLISHED
+                    else content_unpublished_event(str(content_id))
+                )
+                await self._enqueue(event)
+            await self.content_repo.commit()
             return content
         except Exception as e:
             await self.content_repo.rollback()
@@ -283,11 +346,11 @@ class ContentService:
         """
         try:
             success = await self.content_repo.delete(content_id)
-            await self.content_repo.commit()
             if success:
-                from app.core.events import content_deleted_event, get_event_publisher
+                from app.core.events import content_deleted_event
 
-                await get_event_publisher().publish(content_deleted_event(str(content_id)))
+                await self._enqueue(content_deleted_event(str(content_id)))
+            await self.content_repo.commit()
             return success
         except Exception as e:
             await self.content_repo.rollback()
