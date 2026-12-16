@@ -42,10 +42,12 @@ def test_root_backend_is_partial_with_no_literal_key():
     with (TF / "main.tf").open() as fh:
         doc = hcl2.load(fh)
     backend = doc["terraform"][0]["backend"][0]
-    (name, body), = backend.items()
+    ((name, body),) = backend.items()
     assert _q(name) == "s3"
     for forbidden in ("key", "bucket", "dynamodb_table", "region"):
-        assert forbidden not in body, f"backend must not hard-code `{forbidden}`; it belongs in backends/*.hcl"
+        assert (
+            forbidden not in body
+        ), f"backend must not hard-code `{forbidden}`; it belongs in backends/*.hcl"
 
 
 def test_every_allowed_environment_has_a_backend_file():
