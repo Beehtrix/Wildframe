@@ -30,9 +30,9 @@ def test_plain_http_sites_are_loopback_only() -> None:
             parsed = urlsplit(target)
 
             # A missing hostname is Caddy's wildcard host form, e.g. http://:8080.
-            assert parsed.hostname in LOOPBACK_HOSTS, (
-                f"plain HTTP must bind only to loopback hosts, got {target!r}"
-            )
+            assert (
+                parsed.hostname in LOOPBACK_HOSTS
+            ), f"plain HTTP must bind only to loopback hosts, got {target!r}"
 
 
 def test_dev_api_http_listener_is_explicitly_loopback() -> None:

@@ -288,3 +288,103 @@ class TestModuleSingleton:
         from app.core.settings import settings
 
         assert settings.SERVER_PORT == 8008
+
+
+class TestEnvironmentVariablesAreRead:
+    """Regression: the compose file configures billing through plain env vars.
+
+    ``Settings`` once declared ``env_prefix="COMPLIANCE_"``, so ``DATABASE_URL``,
+    ``REDIS_URL`` and every ``STRIPE_*`` variable were silently ignored and the
+    container fell back to ``localhost`` defaults. The lifespan then failed with
+    "Database is not healthy on startup" and the compose healthcheck never
+    passed. The tests above hand values in as constructor kwargs, which bypass
+    the env source, so only an env-driven test can see this.
+    """
+
+    def test_unprefixed_env_vars_reach_settings(self, monkeypatch):
+        monkeypatch.setenv("ENVIRONMENT", "development")
+        monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@postgres:5432/billing_db")
+        monkeypatch.setenv("REDIS_URL", "redis://redis:6379/7")
+        monkeypatch.setenv("STRIPE_SVOD_PRICE_ID", "price_from_env")
+
+        s = Settings(_env_file=None)
+
+        assert s.DATABASE_URL == "postgresql+asyncpg://u:p@postgres:5432/billing_db"
+        assert s.REDIS_URL == "redis://redis:6379/7"
+        assert s.STRIPE_SVOD_PRICE_ID == "price_from_env"
+
+    def test_compliance_fields_keep_their_compliance_env_names(self, monkeypatch):
+        monkeypatch.setenv("COMPLIANCE_JURISDICTION", "EU")
+        assert Settings(_env_file=None).compliance_jurisdiction.value == "EU"
+
+    def test_prefix_is_explicit_not_inherited_from_base_order(self):
+        # The merged config reads "" either way today, because BaseSettings is
+        # last in the MRO. The declaration is what survives a reorder, so assert
+        # the class body itself pins it.
+        import inspect
+
+        assert 'env_prefix=""' in inspect.getsource(Settings)
+        assert Settings.model_config["env_prefix"] == ""
+
+    def test_compliance_mixin_documented_composition_still_reads_unprefixed_vars(self, monkeypatch):
+        # The mixin's own docstring shows `class Settings(ComplianceSettingsMixin)`,
+        # which inherits env_prefix="COMPLIANCE_". Billing's explicit config must
+        # keep unprefixed reads working if its bases are ever reordered.
+        from pydantic_settings import SettingsConfigDict
+        from wildframe_compliance.settings import ComplianceSettingsMixin
+
+        class Reordered(ComplianceSettingsMixin):
+            model_config = SettingsConfigDict(**{**Settings.model_config, "env_file": None})
+            DATABASE_URL: str | None = None
+
+        monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@db:5432/x")
+        assert Reordered().DATABASE_URL == "postgresql+asyncpg://u:p@db:5432/x"
+
+    def test_production_placeholder_stripe_key_from_env_raises(self, monkeypatch):
+        monkeypatch.setenv("ENVIRONMENT", "production")
+        monkeypatch.setenv("DATABASE_URL", _PROD["DATABASE_URL"])
+        monkeypatch.setenv("REDIS_URL", _PROD["REDIS_URL"])
+        monkeypatch.setenv("STRIPE_API_KEY", "sk_test_abc")
+        monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_realvalue")
+        with pytest.raises(ValidationError, match="live key in production"):
+            Settings(_env_file=None)
+
+
+class TestStripeApiBase:
+    """``STRIPE_API_BASE`` points the Stripe SDK at a local stand-in (stripe-mock).
+
+    Default ``None`` means the real Stripe. These tests set the value through
+    the *environment*, never as a constructor kwarg: kwargs bypass the env
+    source, which is how the ``env_prefix`` bug (PR #1226) hid for weeks.
+    """
+
+    def test_default_is_none_meaning_real_stripe(self, monkeypatch):
+        monkeypatch.delenv("STRIPE_API_BASE", raising=False)
+        assert Settings(_env_file=None).STRIPE_API_BASE is None
+
+    def test_blank_env_value_is_treated_as_unset(self, monkeypatch):
+        # compose renders an unset ${STRIPE_API_BASE:-} as an empty string.
+        monkeypatch.setenv("STRIPE_API_BASE", "  ")
+        assert Settings(_env_file=None).STRIPE_API_BASE is None
+
+    def test_value_is_read_from_the_environment(self, monkeypatch):
+        monkeypatch.setenv("STRIPE_API_BASE", "http://stripe-mock:12111")
+        assert Settings(_env_file=None).STRIPE_API_BASE == "http://stripe-mock:12111"
+
+    def test_http_base_is_allowed_outside_production(self, monkeypatch):
+        monkeypatch.setenv("ENVIRONMENT", "development")
+        monkeypatch.setenv("STRIPE_API_BASE", "http://stripe-mock:12111")
+        Settings(_env_file=None)
+
+    def test_production_refuses_a_non_https_base_from_the_environment(self, monkeypatch):
+        for key, value in _PROD.items():
+            monkeypatch.setenv(key, value)
+        monkeypatch.setenv("STRIPE_API_BASE", "http://stripe-mock:12111")
+        with pytest.raises(ValidationError, match="STRIPE_API_BASE must use https"):
+            Settings(_env_file=None)
+
+    def test_production_accepts_an_https_base(self, monkeypatch):
+        for key, value in _PROD.items():
+            monkeypatch.setenv(key, value)
+        monkeypatch.setenv("STRIPE_API_BASE", "https://stripe-proxy.internal")
+        assert Settings(_env_file=None).STRIPE_API_BASE == "https://stripe-proxy.internal"

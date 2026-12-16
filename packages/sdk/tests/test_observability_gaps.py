@@ -222,7 +222,9 @@ class TestSetupTracingFailureIsContained:
     def test_otlp_exporter_import_failure_is_swallowed(self, monkeypatch):
         monkeypatch.setenv("JAEGER_ENABLED", "true")
         app = FastAPI()
-        with patch.dict(sys.modules, {"opentelemetry.exporter.otlp.proto.grpc.trace_exporter": None}):
+        with patch.dict(
+            sys.modules, {"opentelemetry.exporter.otlp.proto.grpc.trace_exporter": None}
+        ):
             _setup_tracing(app, "svc")  # must not raise
 
     def test_instrument_app_failure_is_swallowed(self, monkeypatch):
@@ -473,7 +475,6 @@ class TestJSONFormatterPromotedAttributes:
         assert "object" in json.loads(formatter.format(record))["weird"]
 
 
-
 # ---------------------------------------------------------------------------
 # health.py / middleware.py remaining behaviour
 # ---------------------------------------------------------------------------
@@ -562,7 +563,9 @@ class TestRequestLoggingMiddleware:
 
         with caplog.at_level(logging.INFO, logger="wildframe_observability.middleware"):
             with pytest.raises(ValueError):
-                TestClient(app, base_url="http://localhost", raise_server_exceptions=True).get("/boom")
+                TestClient(app, base_url="http://localhost", raise_server_exceptions=True).get(
+                    "/boom"
+                )
         assert [r for r in caplog.records if r.getMessage() == "request completed"] == []
 
 
@@ -733,9 +736,9 @@ class TestIncludeRouterRoutesSurviveInstrumentation:
         with client:
             response = client.get("/api/v1/deep")
 
-        assert response.status_code == 200, (
-            "Nested include_router routes must survive OTel instrumentation."
-        )
+        assert (
+            response.status_code == 200
+        ), "Nested include_router routes must survive OTel instrumentation."
         assert response.json() == {"ok": "deep"}
         assert exporter.get_finished_spans(), (
             "no span was recorded, so the OTel middleware never ran and this "

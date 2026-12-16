@@ -216,9 +216,7 @@ def test_scrape_job_covers_every_service() -> None:
     target while never actually being scraped.
     """
     config = yaml.safe_load(PROMETHEUS_YML.read_text(encoding="utf-8"))
-    job = next(
-        j for j in config["scrape_configs"] if j["job_name"] == "wildframe-services"
-    )
+    job = next(j for j in config["scrape_configs"] if j["job_name"] == "wildframe-services")
     targets = {
         str(target).rsplit(":", 1)[0]
         for static in job.get("static_configs") or []
@@ -249,9 +247,7 @@ def test_scrape_job_presents_a_bearer_token() -> None:
 def test_bearer_token_file_is_mounted_into_prometheus() -> None:
     """The referenced token file must actually reach the container."""
     config = yaml.safe_load(PROMETHEUS_YML.read_text(encoding="utf-8"))
-    job = next(
-        j for j in config["scrape_configs"] if j["job_name"] == "wildframe-services"
-    )
+    job = next(j for j in config["scrape_configs"] if j["job_name"] == "wildframe-services")
     container_path = str(job["bearer_token_file"])
 
     compose = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
@@ -262,9 +258,7 @@ def test_bearer_token_file_is_mounted_into_prometheus() -> None:
         f"prometheus.yml reads {container_path} but no prometheus volume mounts it; "
         "Prometheus fails to start on a missing bearer token file"
     )
-    assert any(":ro" in str(m) for m in mounts), (
-        f"{container_path} should be mounted read-only"
-    )
+    assert any(":ro" in str(m) for m in mounts), f"{container_path} should be mounted read-only"
 
 
 def test_token_file_is_generated_and_never_committed() -> None:
@@ -275,18 +269,16 @@ def test_token_file_is_generated_and_never_committed() -> None:
         capture_output=True,
         text=True,
     )
-    assert tracked.returncode != 0, (
-        f"{TOKEN_FILE.relative_to(REPO)} is committed; it is a bearer credential"
-    )
+    assert (
+        tracked.returncode != 0
+    ), f"{TOKEN_FILE.relative_to(REPO)} is committed; it is a bearer credential"
 
-    ignored = TOKEN_FILE.relative_to(REPO).as_posix() in GITIGNORE.read_text(
-        encoding="utf-8"
-    )
+    ignored = TOKEN_FILE.relative_to(REPO).as_posix() in GITIGNORE.read_text(encoding="utf-8")
     assert ignored, "the generated metrics token is not gitignored"
 
-    assert "ensure_metrics_token" in GEN_SCRIPT.read_text(encoding="utf-8"), (
-        "nothing generates the bearer token file Prometheus is told to read"
-    )
+    assert "ensure_metrics_token" in GEN_SCRIPT.read_text(
+        encoding="utf-8"
+    ), "nothing generates the bearer token file Prometheus is told to read"
 
 
 def test_generator_writes_the_token_without_a_trailing_newline() -> None:
@@ -298,9 +290,9 @@ def test_generator_writes_the_token_without_a_trailing_newline() -> None:
     """
     script = GEN_SCRIPT.read_text(encoding="utf-8")
 
-    assert """printf '%s' "$token" > "$METRICS_TOKEN_FILE\"""" in script, (
-        "the token must be written with no trailing newline"
-    )
+    assert (
+        """printf '%s' "$token" > "$METRICS_TOKEN_FILE\"""" in script
+    ), "the token must be written with no trailing newline"
     assert "${METRICS_TOKEN:-" in script, (
         "METRICS_TOKEN has no default, so a clean checkout gets an empty token "
         "and the guard rejects every scrape"

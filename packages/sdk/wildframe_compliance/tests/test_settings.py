@@ -193,15 +193,11 @@ class TestMergePolicies:
         assert merged.enabled is True
 
     def test_bool_merge_keeps_primary_when_already_true(self):
-        merged = self._merge(
-            _Concrete(enabled=True), _Concrete(enabled=False)
-        )
+        merged = self._merge(_Concrete(enabled=True), _Concrete(enabled=False))
         assert merged.enabled is True
 
     def test_int_age_fields_take_the_higher_value(self):
-        merged = self._merge(
-            _Concrete(consent_minor_age=13), _Concrete(consent_minor_age=18)
-        )
+        merged = self._merge(_Concrete(consent_minor_age=13), _Concrete(consent_minor_age=18))
         assert merged.consent_minor_age == 18
 
     def test_int_retention_fields_take_the_lower_value(self):
@@ -330,7 +326,12 @@ class TestIsCompliant:
     def test_every_registry_jurisdiction_is_evaluable(self):
         """A jurisdiction whose policy demands a config the service cannot
         supply would make the service permanently non-compliant."""
-        for jurisdiction in (Jurisdiction.EU, Jurisdiction.US, Jurisdiction.IN, Jurisdiction.GLOBAL):
+        for jurisdiction in (
+            Jurisdiction.EU,
+            Jurisdiction.US,
+            Jurisdiction.IN,
+            Jurisdiction.GLOBAL,
+        ):
             settings = _settings(
                 compliance_jurisdiction=jurisdiction,
                 compliance_dpo_email="dpo@example.com",

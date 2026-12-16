@@ -124,9 +124,9 @@ def test_production_fails_loudly_when_key_is_empty():
         sets=("secrets.searchCursorSecretKey=",),
     )
     assert_fail(res, "production with an empty search cursor secret key")
-    assert GATE_MESSAGE in gate_message(res), (
-        f"expected the searchCursorSecretKey gate to be the reason, got: {res.stderr.strip()}"
-    )
+    assert GATE_MESSAGE in gate_message(
+        res
+    ), f"expected the searchCursorSecretKey gate to be the reason, got: {res.stderr.strip()}"
     assert res.stdout == "", "a failing render must not emit partial manifests"
 
 
@@ -137,10 +137,16 @@ def test_production_fails_loudly_when_key_is_explicitly_null():
     mistake or a values-file edit would actually produce.
     """
     cmd = [
-        "helm", "template", "wildframe", str(chart()),
-        "--namespace", "wildframe-production",
-        "-f", str(prod_values()),
-        "--set", "secrets.searchCursorSecretKey=null",
+        "helm",
+        "template",
+        "wildframe",
+        str(chart()),
+        "--namespace",
+        "wildframe-production",
+        "-f",
+        str(prod_values()),
+        "--set",
+        "secrets.searchCursorSecretKey=null",
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     assert_fail(res, "production with a null search cursor secret key")

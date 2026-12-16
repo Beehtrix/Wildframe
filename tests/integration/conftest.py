@@ -30,9 +30,7 @@ import httpx
 import pytest
 
 GATEWAY_URL = os.environ.get("WILDFRAME_GATEWAY_URL", "https://localhost:8000")
-STRIPE_WEBHOOK_SECRET = os.environ.get(
-    "WILDFRAME_STRIPE_WEBHOOK_SECRET", "whsec_default_change_me"
-)
+STRIPE_WEBHOOK_SECRET = os.environ.get("WILDFRAME_STRIPE_WEBHOOK_SECRET", "whsec_default_change_me")
 
 # Caddy proxies each service's host port with TLS (see AGENTS.md -> HTTPS/TLS).
 SERVICE_PORTS: dict[str, int] = {
@@ -73,8 +71,10 @@ def require_stack(client: httpx.Client) -> None:
     try:
         response = client.get(f"{GATEWAY_URL}/gateway/health", timeout=5.0)
     except httpx.HTTPError as exc:
-        pytest.skip(f"Wildframe docker stack not reachable at {GATEWAY_URL} ({exc!r}). "
-                    "Start it with: docker compose -f deployments/docker-compose.dev.yml up -d")
+        pytest.skip(
+            f"Wildframe docker stack not reachable at {GATEWAY_URL} ({exc!r}). "
+            "Start it with: docker compose -f deployments/docker-compose.dev.yml up -d"
+        )
     if response.status_code != 200:
         pytest.skip(f"Wildframe stack unreachable at {GATEWAY_URL}: HTTP {response.status_code}")
 
@@ -146,12 +146,7 @@ def malformed_rs256_token(claims: dict[str, Any], *, kid: str = "k1") -> str:
         return base64.urlsafe_b64encode(raw).rstrip(b"=")
 
     # Deliberately not a valid RSA signature. This is used only for rejection cases.
-    return (
-        _b64(header).decode()
-        + "."
-        + _b64(claims).decode()
-        + ".invalid-signature"
-    )
+    return _b64(header).decode() + "." + _b64(claims).decode() + ".invalid-signature"
 
 
 def auth_headers(token: str) -> dict[str, str]:
@@ -197,7 +192,8 @@ def ip_keyed(client: httpx.Client, method: str, url: str, **kwargs: Any) -> http
 def fetch_content_id(client: httpx.Client, token: str) -> str | None:
     """Return the id of any catalogued content item, or None if the catalog is empty."""
     response = client.get(
-        f"{CONTENT_SERVICE}/content", params={"page": 1, "page_size": 1},
+        f"{CONTENT_SERVICE}/content",
+        params={"page": 1, "page_size": 1},
         headers=auth_headers(token),
     )
     if response.status_code != 200:
@@ -214,9 +210,7 @@ def stripe_signature(payload: bytes, secret: str = STRIPE_WEBHOOK_SECRET) -> str
     return f"t={timestamp},v1={v1}"
 
 
-def stripe_event(
-    event_id: str, event_type: str, object_payload: dict[str, Any]
-) -> bytes:
+def stripe_event(event_id: str, event_type: str, object_payload: dict[str, Any]) -> bytes:
     event = {
         "id": event_id,
         "object": "event",

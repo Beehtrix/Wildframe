@@ -44,17 +44,17 @@ class TestRefreshTokenRejectedDownstream:
             headers=auth_headers(refresh_token),
             json={},
         )
-        assert content.status_code == 401, (
-            f"content accepted a refresh token as Bearer: {content.status_code}"
-        )
+        assert (
+            content.status_code == 401
+        ), f"content accepted a refresh token as Bearer: {content.status_code}"
 
         streaming = client.get(
             f"{STREAMING_SERVICE}/users/{user_a['user_id']}/playback-sessions",
             headers=auth_headers(refresh_token),
         )
-        assert streaming.status_code == 401, (
-            f"streaming accepted a refresh token as Bearer: {streaming.status_code}"
-        )
+        assert (
+            streaming.status_code == 401
+        ), f"streaming accepted a refresh token as Bearer: {streaming.status_code}"
 
     def test_access_token_still_accepted_downstream(
         self, client: httpx.Client, user_a: dict
@@ -66,24 +66,22 @@ class TestRefreshTokenRejectedDownstream:
             headers=auth_headers(user_a["access_token"]),
             json={},
         )
-        assert content.status_code == 403, (
-            f"content: expected 403 for non-admin access token, got {content.status_code}"
-        )
+        assert (
+            content.status_code == 403
+        ), f"content: expected 403 for non-admin access token, got {content.status_code}"
 
         streaming = client.get(
             f"{STREAMING_SERVICE}/users/{user_a['user_id']}/playback-sessions",
             headers=auth_headers(user_a["access_token"]),
         )
-        assert streaming.status_code == 200, (
-            f"streaming rejected a valid access token: {streaming.status_code}"
-        )
+        assert (
+            streaming.status_code == 200
+        ), f"streaming rejected a valid access token: {streaming.status_code}"
 
     def test_refresh_token_rejected_on_auth_service_me(
         self, client: httpx.Client, user_a: dict
     ) -> None:
-        response = client.get(
-            f"{AUTH_SERVICE}/me", headers=auth_headers(user_a["refresh_token"])
-        )
+        response = client.get(f"{AUTH_SERVICE}/me", headers=auth_headers(user_a["refresh_token"]))
         assert response.status_code == 401
 
     def test_refresh_token_rejected_on_auth_service_blacklist_path(
@@ -95,9 +93,7 @@ class TestRefreshTokenRejectedDownstream:
         )
         assert response.status_code == 401
 
-    def test_logout_revokes_refresh_credential(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_logout_revokes_refresh_credential(self, client: httpx.Client, user_a: dict) -> None:
         logout = client.post(
             f"{AUTH_SERVICE}/logout", json={"refresh_token": user_a["refresh_token"]}
         )

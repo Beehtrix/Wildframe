@@ -23,14 +23,16 @@ pytestmark = pytest.mark.integration
 
 class TestIssuance:
     def test_register_returns_working_tokens(self, client: httpx.Client, user_a: dict) -> None:
-        response = client.get(
-            f"{AUTH_SERVICE}/me", headers=auth_headers(user_a["access_token"])
-        )
+        response = client.get(f"{AUTH_SERVICE}/me", headers=auth_headers(user_a["access_token"]))
         assert response.status_code == 200
         assert response.json()["email"] == user_a["email"]
 
-    def test_duplicate_email_registration_conflicts(self, client: httpx.Client, user_a: dict) -> None:
-        response = ip_keyed(client, "post", 
+    def test_duplicate_email_registration_conflicts(
+        self, client: httpx.Client, user_a: dict
+    ) -> None:
+        response = ip_keyed(
+            client,
+            "post",
             f"{AUTH_SERVICE}/register",
             json={
                 "email": user_a["email"],
@@ -42,14 +44,18 @@ class TestIssuance:
         assert response.status_code == 409
 
     def test_wrong_password_login_rejected(self, client: httpx.Client, user_a: dict) -> None:
-        response = ip_keyed(client, "post", 
+        response = ip_keyed(
+            client,
+            "post",
             f"{AUTH_SERVICE}/login",
             json={"email": user_a["email"], "password": "DefinitelyWrong1!"},
         )
         assert response.status_code == 401
 
     def test_valid_login_issues_fresh_tokens(self, client: httpx.Client, user_a: dict) -> None:
-        response = ip_keyed(client, "post", 
+        response = ip_keyed(
+            client,
+            "post",
             f"{AUTH_SERVICE}/login",
             json={"email": user_a["email"], "password": REGISTER_PASSWORD},
         )
@@ -71,7 +77,9 @@ class TestMe:
 
 class TestRefresh:
     def test_refresh_rotates_access_token(self, client: httpx.Client, user_a: dict) -> None:
-        response = ip_keyed(client, "post", 
+        response = ip_keyed(
+            client,
+            "post",
             f"{AUTH_SERVICE}/refresh",
             json={"refresh_token": user_a["refresh_token"]},
         )
@@ -81,7 +89,9 @@ class TestRefresh:
         assert data["access_token"] != user_a["access_token"]
 
     def test_refresh_with_invalid_token_rejected(self, client: httpx.Client) -> None:
-        response = ip_keyed(client, "post", f"{AUTH_SERVICE}/refresh", json={"refresh_token": "garbage"})
+        response = ip_keyed(
+            client, "post", f"{AUTH_SERVICE}/refresh", json={"refresh_token": "garbage"}
+        )
         assert response.status_code == 401
 
 
@@ -92,7 +102,9 @@ class TestLogout:
         )
         assert response.status_code == 204
 
-        me = ip_keyed(client, "get", f"{AUTH_SERVICE}/me", headers=auth_headers(user_a["access_token"]))
+        me = ip_keyed(
+            client, "get", f"{AUTH_SERVICE}/me", headers=auth_headers(user_a["access_token"])
+        )
         assert me.status_code == 401, "blacklisted access token must be rejected"
 
     def test_logout_revokes_refresh_token(self, client: httpx.Client) -> None:

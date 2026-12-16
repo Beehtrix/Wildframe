@@ -111,18 +111,14 @@ def test_included_route_emits_a_span_naming_the_route(traced_client) -> None:
     assert spans, "no server span recorded for the included route"
 
     names = {s.name for s in spans}
-    assert any("things" in n for n in names), (
-        f"expected a span naming the included route, got {sorted(names)}"
-    )
+    assert any(
+        "things" in n for n in names
+    ), f"expected a span naming the included route, got {sorted(names)}"
 
-    routes = {
-        s.attributes.get("http.route")
-        for s in spans
-        if s.attributes
-    }
-    assert any(r and "things" in str(r) for r in routes), (
-        f"span recorded no usable http.route for the included route: {routes}"
-    )
+    routes = {s.attributes.get("http.route") for s in spans if s.attributes}
+    assert any(
+        r and "things" in str(r) for r in routes
+    ), f"span recorded no usable http.route for the included route: {routes}"
 
 
 def test_pinned_instrumentation_tolerates_included_routers() -> None:
@@ -134,9 +130,7 @@ def test_pinned_instrumentation_tolerates_included_routers() -> None:
     """
     from opentelemetry.instrumentation import fastapi as inst
 
-    source = (
-        inst.__file__ and __import__("pathlib").Path(inst.__file__).read_text("utf-8")
-    )
+    source = inst.__file__ and __import__("pathlib").Path(inst.__file__).read_text("utf-8")
     assert "_IncludedRouter" in source or "iter_route_contexts" in source, (
         "the installed opentelemetry-instrumentation-fastapi does not handle "
         "_IncludedRouter, so include_router routes will 500 again (#978). "

@@ -1,5 +1,7 @@
 # Caller-Scoped Internal Authorization
 
+> **Status: proposed design, not implemented.** No service issues or checks caller-scoped tokens today: there is no `/internal/token` endpoint, and the endpoints in the matrix below are illustrative. See the checklist at the end (all unchecked).
+
 This document defines the authorization model for service-to-service communication within Wildframe. Each internal request must identify both the **caller** (source service) and the **allowed operations** (scopes), preventing lateral movement from a single compromised service.
 
 ## Threat Model
@@ -49,14 +51,13 @@ Examples:
 - `billing:subscription:manage` — manage subscriptions
 - `analytics:events:ingest` — ingest analytics events
 
-## Per-Endpoint Authorization Matrix
+## Per-Endpoint Authorization Matrix (illustrative)
 
 | Endpoint | Allowed Callers | Required Scope |
 |----------|----------------|----------------|
 | `POST /api/v1/content` | `service:creator-portal` | `content:write` |
 | `GET /api/v1/content/:id` | `service:web`, `service:mobile` | `content:read` |
-| `POST /api/v1/billing/subscriptions` | `service:payments` | `billing:subscription:manage` |
-| `POST /internal/events` | `service:*` (any) | `analytics:events:ingest` |
+| `POST /api/v1/billing/subscribe/{user_id}` | `service:payments` | `billing:subscription:manage` |
 
 ## Implementation Checklist
 
