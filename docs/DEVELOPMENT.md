@@ -42,10 +42,8 @@ bash scripts/generate-dev-certs.sh
 # Start development environment
 docker compose -f deployments/docker-compose.dev.yml up -d
 
-# Note: no Alembic in this repo — schema changes are applied by hand to the
-# dev DBs (see docs/OPERATIONS.md "Database Migrations"). This command is
-# historical and does not exist in the services.
-# docker compose -f deployments/docker-compose.dev.yml exec auth-service alembic upgrade head
+# Schemas are created by Alembic migrations (see "Database migrations" below);
+# compose-smoke and scripts/init_schemas.py build them from the models for dev.
 
 # Start frontend
 npm run dev --workspace=apps/web
@@ -53,6 +51,41 @@ npm run dev --workspace=apps/web
 # Start backend services (in separate terminals)
 cd services/auth-service && python -m uvicorn app.main:app --reload --port 8001
 ```
+
+## Database migrations
+
+Each database-backed service has its own Alembic history in
+`services/<svc>/migrations/versions/` (`0001_baseline.py` is the schema the
+models produced when Alembic was adopted). Run alembic from the service
+directory with `DATABASE_URL` set; `migrations/env.py` takes the URL from the
+service's settings and collects every declarative `Base` under `app.models`.
+
+Change a model:
+
+```bash
+cd services/<svc>
+export DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/<scratch_db>
+alembic upgrade head                                   # bring the scratch DB to current
+# edit app/models...
+alembic revision --autogenerate -m "add content.rating" --rev-id 0002
+# REVIEW the file: autogenerate misses renames, enum changes and data steps
+alembic upgrade head && alembic check                  # applies, and no drift remains
+alembic downgrade -1 && alembic upgrade head           # round trip
+```
+
+Rules: one revision per change; write a real `downgrade()`; use sequential ids
+(`0002`, `0003`, ...); never edit a revision that has been merged. Additive
+changes first (expand/contract), see the runbook.
+
+Tests: `tests/test_migrations.py` (identical in every service) needs a
+PostgreSQL via `TEST_DATABASE_URL` (CI provides one) and checks that
+`upgrade head` equals `create_all`, that `alembic check` is clean, that
+`stamp head` adopts a create_all database, that `downgrade base` and
+`upgrade head` both work, and that drift detection can fail. CI also runs
+`alembic check` per service in the Backend Test job.
+
+An existing database built by `create_all`/`init_schemas.py` must be stamped
+once: `alembic stamp 0001`. See `docs/runbooks/database-migrations.md`.
 
 ### Code of Conduct
 

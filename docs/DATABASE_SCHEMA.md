@@ -27,11 +27,10 @@ logic and Kafka events.
 | What actually gets created | `scripts/init_schemas.py` → `scripts/schema_bootstrap.py`, which calls `create_all` and then reconciles missing columns. |
 | What exists in a running database | `\d <table>` against the live database. Models and database can drift; `init_schemas.py` reports what it repaired. |
 
-> **There is no migration framework.** No Alembic for this path. Schema change
-> means: change the model, run `python scripts/init_schemas.py`, and review
-> what it prints. On a populated table it refuses an undeclared column add —
-> re-run with `--allow-add <table>.<column>` only after you have confirmed the
-> table is stale rather than the column being deliberately absent.
+> **Schema changes are Alembic revisions** (`services/<svc>/migrations/`; see
+> `docs/DEVELOPMENT.md` "Database migrations"). `scripts/init_schemas.py` only
+> builds throwaway dev/compose databases from the models; a database built that
+> way is adopted once with `alembic stamp 0001`.
 
 ## Table of Contents
 
@@ -401,8 +400,10 @@ Transaction Logs (Continuous)
 
 ## Migration Strategy
 
-> **There is no migration framework on this path.** No Alembic for schema
-> creation. This section describes the actual procedure.
+> **Migrations are Alembic.** The procedure below predates it; use
+> `alembic revision --autogenerate` as described in `docs/DEVELOPMENT.md`
+> ("Database migrations") and `docs/runbooks/database-migrations.md`. The
+> `init_schemas.py` steps remain valid for throwaway dev databases only.
 
 ### Adding a column
 

@@ -62,42 +62,24 @@ bandit -r services/
 
 ## Database Migrations
 
-> ⚠️ Current reality: the services do **not** use Alembic — no migration
-> framework exists in this repo. Schema changes are applied by hand to the
-> live dev database (database-per-service, one DB per service). Verify the
-> running stack's column lists before assuming a table matches the models
-> (the billing `invoices` drift was repaired this way in Aug 2026).
-
-### PostgreSQL Migrations
+Every database-backed service uses Alembic (`services/<svc>/alembic.ini`,
+`services/<svc>/migrations/`), applied in the cluster by the Helm migration Job
+(`alembic upgrade head`). Full procedure, including adopting an existing
+database with `alembic stamp`, rollback and troubleshooting:
+[docs/runbooks/database-migrations.md](runbooks/database-migrations.md).
 
 ```bash
-# Apply a schema change by hand to the dev stack (14 service + 2 generic DBs, see
-# infrastructure/database/init-databases.sql)
-docker compose -f deployments/docker-compose.dev.yml exec postgres \
-  psql -U wildframe -d <db_name> -c "ALTER TABLE ..."
+cd services/<svc>
+export DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/<db>
+
+alembic current                       # version the database is at
+alembic upgrade head                  # apply pending revisions
+alembic downgrade -1                  # roll back the last revision
+alembic check                         # fail if models and migrations differ
+alembic stamp 0001                    # adopt a database built by create_all
 ```
 
-The commands below are historical instructions from when Alembic was planned;
-they do not apply to the current codebase:
-
-```bash
-# Create migration
-cd netflix_backend
-alembic revision --autogenerate -m "description"
-
-# Review migration
-cat alembic/versions/xxxxx_description.py
-
-# Apply migration (local)
-alembic upgrade head
-
-# Apply migration (production)
-kubectl exec -it deployment/api-gateway -n wildframe-prod \
-  -- alembic upgrade head
-
-# Rollback if needed
-alembic downgrade -1
-```
+Authoring a revision: see `docs/DEVELOPMENT.md` ("Database migrations").
 
 ### Backup Strategy
 

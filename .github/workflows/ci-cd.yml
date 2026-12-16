@@ -383,6 +383,21 @@ jobs:
         working-directory: services/${{ matrix.service }}
         run: poetry install --no-interaction --with dev
 
+      - name: Alembic check (migrations match models)
+        # Builds a fresh database from the migrations alone, then fails if the
+        # models have drifted from them (a column/index/table added without a
+        # revision). api-gateway has no database.
+        if: matrix.service != 'api-gateway'
+        working-directory: services/${{ matrix.service }}
+        env:
+          PGPASSWORD: test
+          DATABASE_URL: postgresql+asyncpg://postgres:test@localhost:5432/alembic_check
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE alembic_check"
+          poetry run alembic upgrade head
+          poetry run alembic check
+
       - name: Run tests with coverage
         working-directory: services/${{ matrix.service }}
         env:

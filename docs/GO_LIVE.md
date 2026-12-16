@@ -44,14 +44,11 @@ CI already refuses images built with dev defaults; services refuse to boot in
 
 ## 3. Database schema (P0)
 
-There is no migration framework by design. From a machine with access:
-
-```bash
-python scripts/init_schemas.py   # creates all tables from the models, adds missing columns
-```
-
-Run it once against prod RDS through the bastion/EKS job, then freeze the
-schema and use expand/contract SQL for changes (#577/#578).
+Schemas are applied by Alembic. The Helm migration Job runs `alembic upgrade head`
+per service before the workloads start; a fresh production database needs nothing
+else. Do not run `scripts/init_schemas.py` against production. A database that was
+already built by it is adopted once with `alembic stamp 0001`
+(see [runbooks/database-migrations.md](runbooks/database-migrations.md)).
 
 ## 4. DNS + TLS (P0)
 
