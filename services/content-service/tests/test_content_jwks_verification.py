@@ -35,7 +35,8 @@ import pytest
 import wildframe_auth
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from jose import JWTError, jwt
+from jose import jwt
+from wildframe_auth import JWTError
 
 import app.api.routes as routes
 from app.api.routes import (

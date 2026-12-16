@@ -4,7 +4,8 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from jose import JWTError, jwt
+from jose import jwt
+from wildframe_auth import JWTError
 
 from app.core.settings import settings
 from app.security import TokenManager

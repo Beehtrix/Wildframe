@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 from jose import jwt
-from jose import JWTError
+from wildframe_auth import JWTError
 
 from app.core.settings import settings
 from app.core.jwt_verifier import verify_with_jwks, verify_token, get_cached_jwks, clear_cache

@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 from app.security import RateLimiter, TokenManager
-from jose import JWTError
+from wildframe_auth import JWTError
 
 
 class TestPasswordManager:

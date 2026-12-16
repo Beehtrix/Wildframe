@@ -30,7 +30,8 @@ import pytest
 import wildframe_auth
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from jose import JWTError, jwt
+from jose import jwt
+from wildframe_auth import JWTError
 
 import app.api.uploads_routes as routes
 from app.api.uploads_routes import _decode_token, get_current_user_id, get_upload_service

@@ -28,7 +28,7 @@ auth-service ``GET /api/v1/auth/me``
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from jose import JWTError
+from wildframe_auth import JWTError
 
 from app.core.jwt_verifier import verify_with_jwks
 from tests._test_jwks import JWKS

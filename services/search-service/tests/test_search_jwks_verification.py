@@ -41,7 +41,8 @@ from uuid import UUID
 import pytest
 import wildframe_auth
 from fastapi import HTTPException
-from jose import JWTError, jwt
+from jose import jwt
+from wildframe_auth import JWTError
 
 import app.core.security as security
 from app.core.security import (

@@ -1929,6 +1929,9 @@ files = [
     {file = "pyjwt-2.15.0.tar.gz", hash = "sha256:b11c5f9791d7bf51c2b39a81ed669f6b2dbbd669df2942f6c60167e9e3d1abe4"},
 ]
 
+[package.dependencies]
+cryptography = {version = ">=3.4.0", optional = true, markers = "extra == \"crypto\""}
+
 [package.extras]
 crypto = ["cryptography (>=3.4.0)"]
 
@@ -2779,7 +2782,7 @@ develop = true
 [package.dependencies]
 cryptography = ">=49.0.0,<51.0.0"
 httpx = "^0.25.0"
-python-jose = {version = "^3.3.0", extras = ["cryptography"]}
+pyjwt = {version = ">=2.14.0,<3.0.0", extras = ["crypto"]}
 
 [package.source]
 type = "directory"

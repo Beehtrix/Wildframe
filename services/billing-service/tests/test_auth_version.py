@@ -361,7 +361,7 @@ async def test_current_user_id_requires_a_bearer_header(header):
 
 @pytest.mark.asyncio
 async def test_current_user_id_rejects_a_token_that_fails_verification():
-    from jose import JWTError
+    from wildframe_auth import JWTError
 
     with patch(
         "app.api.billing_routes.verify_jwt_token", new=AsyncMock(side_effect=JWTError("bad"))

@@ -34,8 +34,9 @@ import pytest
 import httpx
 import wildframe_auth
 from fastapi import HTTPException
-from jose import JWTError, jwt
-from jose.exceptions import ExpiredSignatureError
+from jose import jwt
+from wildframe_auth import JWTError
+from wildframe_auth import ExpiredSignatureError
 
 import app.api.routes as routes
 import app.security.manager as manager

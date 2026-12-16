@@ -12,7 +12,8 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
-from jose import JWTError, jwt
+from jose import jwt
+from wildframe_auth import JWTError
 
 from app.core.settings import settings
 from app.models import CreatorSuspendedError

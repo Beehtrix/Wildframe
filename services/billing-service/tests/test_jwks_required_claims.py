@@ -13,7 +13,8 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from jose import JWTError, jwt
+from jose import jwt
+from wildframe_auth import JWTError
 
 from app.api import billing_routes
 from app.core.jwt_verifier import verify_token, verify_with_jwks

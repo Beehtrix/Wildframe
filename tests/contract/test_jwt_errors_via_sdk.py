@@ -5,8 +5,7 @@ python-jose and PyJWT raise unrelated exception hierarchies. While services
 would make every ``except`` miss and turn a bad token into a 500. Routing every
 import through ``wildframe_auth`` first makes the library swap a one-file change.
 
-ALLOWED lists the only non-test modules still importing ``jose``; the list must
-only ever shrink.
+ALLOWED is empty: no non-test module imports ``jose`` any more.
 """
 
 import re
@@ -15,14 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 JOSE_IMPORT = re.compile(r"^\s*(from\s+jose(\.\w+)*\s+import|import\s+jose)\b", re.M)
 
-ALLOWED = {
-    # The SDK verifier itself, until the PyJWT flip.
-    "packages/sdk/wildframe_auth/wildframe_auth/verifier.py",
-    # Token minting (jwt.encode) and JWKS verification, until the PyJWT flip.
-    "services/auth-service/app/security/__init__.py",
-    # Private verifier copy; replaced by the SDK verifier in the billing claims PR.
-    "services/billing-service/app/core/jwt_verifier.py",
-}
+ALLOWED: set[str] = set()
 
 
 def _production_modules():
