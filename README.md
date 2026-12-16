@@ -264,6 +264,7 @@ Playwright specs mock the API, and a green CI run has coexisted with a broken ap
 | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | service-level development workflow |
 | [`docs/TEST_GUIDE.md`](docs/TEST_GUIDE.md) · [`HOW_TO_RUN_TESTS.md`](HOW_TO_RUN_TESTS.md) | writing tests and running them |
 | [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) · [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | deployment architecture and operations |
+| [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md) · [`docs/templates/postmortem.md`](docs/templates/postmortem.md) | severity levels, escalation, incident commander, postmortem template |
 | [`DOCS_INDEX.md`](DOCS_INDEX.md) · [`docs/INDEX.md`](docs/INDEX.md) | index of every document |
 | [`STATUS.md`](STATUS.md) · [`oner-task.md`](oner-task.md) | current status and open human decisions |
 | [`PROJECT_MEMORY/`](PROJECT_MEMORY/) | backlog, bugs, risks, technical debt |

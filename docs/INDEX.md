@@ -48,6 +48,7 @@ canonical source; link to it instead of repeating a number.
 
 - [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) — current GitHub Actions, GHCR, Helm, and EKS deployment path.
 - [`OPERATIONS.md`](OPERATIONS.md) — operational procedures.
+- [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) — severity levels, escalation, communications, incident commander role; postmortem template in [`templates/postmortem.md`](templates/postmortem.md).
 - [`MONITORING.md`](MONITORING.md) — monitoring and observability.
 - [`DRM_SCOPE.md`](DRM_SCOPE.md) — DRM scope and remaining work.
 
