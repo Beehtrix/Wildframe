@@ -23,7 +23,9 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only PR runs are superseded. A newer push to main must never cancel a run that
+  # is mid-deploy (issue #1275); the deploy jobs carry their own queueing groups.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PYTHON_VERSION: "3.13"
@@ -1061,153 +1063,387 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  scan-images:
+    name: Scan image (${{ matrix.image }})
+    # Scans what was actually pushed (sha-<commit>), not the source tree. A
+    # CRITICAL/HIGH finding with a fix blocks every deploy job below.
+    needs: [build-images, build-frontend]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - api-gateway
+          - auth-service
+          - user-service
+          - content-service
+          - streaming-service
+          - admin-service
+          - media-pipeline
+          - creators-service
+          - moderation-service
+          - uploads-service
+          - search-service
+          - analytics-service
+          - billing-service
+          - recommendation-service
+          - notification-service
+          - web-app
+    steps:
+      - name: Resolve image reference
+        id: ref
+        run: |
+          repo="${IMAGE_NAME,,}"
+          echo "image=${REGISTRY}/${repo}/${{ matrix.image }}:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Scan pushed image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          scan-type: image
+          image-ref: ${{ steps.ref.outputs.image }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
   deploy-staging:
     name: Deploy Staging
-    needs: [build-images, build-frontend]
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/develop' &&
-      vars.AWS_DEPLOY_ROLE_ARN != ''
+    needs: [build-images, build-frontend, scan-images]
+    # Staging deploys from main (there is no develop branch). Required environment secrets and variables are listed in docs/DEPLOYMENT_GUIDE.md.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: staging
+    # One deploy per environment at a time, and never cancelled mid-flight: a
+    # cancelled `helm upgrade` can leave the release in pending-upgrade.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: read
       id-token: write
+    outputs:
+      deployed: ${{ steps.cfg.outputs.configured }}
+    env:
+      RELEASE: wildframe-staging
+      NAMESPACE: wildframe-staging
+      VALUES_FILE: infrastructure/helm/values-staging.yaml
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check deployment configuration
+        id: cfg
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+        run: |
+          # A skipped deploy must not look like a successful one (#1275): say
+          # NOT DEPLOYED in the summary and on the run annotation, and hand
+          # `deployed=false` to the jobs that depend on this one.
+          missing=""
+          [ -n "$AWS_DEPLOY_ROLE_ARN" ] || missing="$missing secrets.AWS_DEPLOY_ROLE_ARN"
+          [ -n "$EKS_CLUSTER_NAME" ] || missing="$missing vars.EKS_CLUSTER_NAME"
+          [ -n "$SMOKE_BASE_URL" ] || missing="$missing vars.SMOKE_BASE_URL"
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "## Staging: NOT DEPLOYED" >> "$GITHUB_STEP_SUMMARY"
+            echo "Superseded: main has moved to $head. Deploying an older commit over a newer one is refused." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Staging NOT DEPLOYED: superseded by $head"
+            exit 0
+          fi
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "## Staging: NOT DEPLOYED" >> "$GITHUB_STEP_SUMMARY"
+            echo "Missing configuration in the staging environment:$missing" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Staging NOT DEPLOYED: missing$missing"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
       - name: Set up Helm
+        if: steps.cfg.outputs.configured == 'true'
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.14.0
       - name: Set up kubectl
+        if: steps.cfg.outputs.configured == 'true'
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
       - name: Configure AWS credentials with OIDC
+        if: steps.cfg.outputs.configured == 'true'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: us-east-1
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
       - name: Update EKS kubeconfig
-        run: aws eks update-kubeconfig --name wildframe-staging --region us-east-1
+        if: steps.cfg.outputs.configured == 'true'
+        run: aws eks update-kubeconfig --name "${{ vars.EKS_CLUSTER_NAME }}" --region "$AWS_REGION"
       - name: Authenticate Kubernetes to GHCR
+        if: steps.cfg.outputs.configured == 'true'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          kubectl create namespace wildframe-staging --dry-run=client -o yaml | kubectl apply -f -
-          kubectl -n wildframe-staging create secret docker-registry ghcr-pull \
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NAMESPACE" create secret docker-registry ghcr-pull \
             --docker-server=ghcr.io \
             --docker-username="${{ github.actor }}" \
             --docker-password="$GHCR_TOKEN" \
             --dry-run=client -o yaml | kubectl apply -f -
-      - name: Deploy with Helm
+      - name: Run database migrations (gated, before rollout)
+        if: steps.cfg.outputs.configured == 'true'
+        # TODO(#1137): a no-op until services/*/alembic.ini exists; see scripts/deploy/migrate.sh.
+        run: scripts/deploy/migrate.sh "$RELEASE" "$NAMESPACE" "$VALUES_FILE" "sha-${GITHUB_SHA}"
+      - name: Record current revision
+        id: prev
+        if: steps.cfg.outputs.configured == 'true'
         run: |
-          helm upgrade --install wildframe-staging infrastructure/helm/wildframe \
-            -f infrastructure/helm/values-staging.yaml \
-            --namespace wildframe-staging \
+          prev="$(helm history "$RELEASE" -n "$NAMESPACE" -o json 2>/dev/null \
+            | python3 -c 'import json,sys; r=[x["revision"] for x in json.load(sys.stdin) if x.get("status")=="deployed"]; print(r[-1] if r else "")' || true)"
+          echo "revision=$prev" >> "$GITHUB_OUTPUT"
+          echo "Last deployed revision before this run: ${prev:-none (first install)}"
+      - name: Deploy with Helm
+        id: deploy
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          # --atomic rolls back by itself if Helm's own wait fails. The pipeline
+          # owns migrations (previous step), so the chart's hook is switched off.
+          helm upgrade --install "$RELEASE" infrastructure/helm/wildframe \
+            -f "$VALUES_FILE" \
+            --namespace "$NAMESPACE" \
             --create-namespace \
             --set-string image.tag="sha-${GITHUB_SHA}" \
             --set-string imagePullSecrets[0].name=ghcr-pull \
-            --atomic --timeout 10m
+            --set migration.enabled=false \
+            --atomic --wait --timeout 10m
       - name: Verify all deployments
+        if: steps.cfg.outputs.configured == 'true'
         run: |
           set -euo pipefail
           for svc in $SERVICES; do
-            kubectl rollout status "deployment/$svc" -n wildframe-staging --timeout=5m
+            kubectl rollout status "deployment/$svc" -n "$NAMESPACE" --timeout=5m
           done
       - name: Verify every Service has ready endpoints
+        if: steps.cfg.outputs.configured == 'true'
         run: |
           set -euo pipefail
           # No probe pod: the chart installs a namespace-wide default-deny
-          # NetworkPolicy, so a bare pod is denied egress to every service, and
-          # `kubectl run --attach` never propagated the container exit code —
-          # the old curl loop could not fail this job. Each app's health path is
-          # already gated by its readiness probe + rollout status above; this
-          # proves every Service selects ready pods behind the declared port.
+          # NetworkPolicy, so a bare pod is denied egress to every service.
           for svc in $SERVICES; do
-            endpoints=$(kubectl -n wildframe-staging get endpoints "$svc" \
+            endpoints=$(kubectl -n "$NAMESPACE" get endpoints "$svc" \
               -o jsonpath='{.subsets[*].addresses[*].ip}')
             if [ -z "$endpoints" ]; then
               echo "no ready endpoints for $svc"
-              kubectl -n wildframe-staging get svc "$svc" -o yaml
+              kubectl -n "$NAMESPACE" get svc "$svc" -o yaml
               exit 1
             fi
           done
+      - name: Smoke test staging
+        id: smoke
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+        run: |
+          # /health and /ready are not exposed by the ingress (it routes /api
+          # only), so reach the gateway Service through a port-forward.
+          kubectl -n "$NAMESPACE" port-forward svc/api-gateway 18080:80 >/dev/null 2>&1 &
+          pf=$!
+          trap 'kill "$pf" 2>/dev/null || true' EXIT
+          sleep 5
+          SMOKE_INTERNAL_URL=http://127.0.0.1:18080 scripts/deploy/smoke.sh
+      - name: Roll back staging (deploy or verification failed)
+        if: failure() && steps.deploy.outcome == 'success'
+        run: |
+          prev="${{ steps.prev.outputs.revision }}"
+          if [ -z "$prev" ]; then
+            echo "::error::No previous revision (first install). Nothing to roll back to; investigate manually."
+            exit 1
+          fi
+          echo "Rolling $RELEASE back to revision $prev"
+          helm rollback "$RELEASE" "$prev" -n "$NAMESPACE" --wait --timeout 10m
+          echo "## Staging: ROLLED BACK to revision $prev (commit $GITHUB_SHA failed verification)" >> "$GITHUB_STEP_SUMMARY"
+          helm history "$RELEASE" -n "$NAMESPACE" --max 5 >> "$GITHUB_STEP_SUMMARY"
+      - name: Deployment summary
+        if: steps.cfg.outputs.configured == 'true' && success()
+        run: |
+          echo "Staging verified for commit $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          kubectl get deployments -n "$NAMESPACE"
 
   deploy-production:
     name: Deploy Production
-    needs: [build-images, build-frontend]
-    # Skips unless a deployment target is configured: the AWS IAM role to
-    # assume must be provided as a repo variable. Without it (e.g. on forks
-    # or infra-less environments) the pipeline stays green.
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      vars.AWS_DEPLOY_ROLE_ARN != ''
+    needs: [deploy-staging]
+    # Runs only after staging deployed, passed smoke tests and stayed up; GitHub's required-reviewer protection on the `production` environment is the manual approval.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy-staging.outputs.deployed == 'true'
     runs-on: ubuntu-latest
     environment: production
+    # One deploy per environment at a time, and never cancelled mid-flight: a
+    # cancelled `helm upgrade` can leave the release in pending-upgrade.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: read
       id-token: write
+    outputs:
+      deployed: ${{ steps.cfg.outputs.configured }}
+    env:
+      RELEASE: wildframe-prod
+      NAMESPACE: wildframe-production
+      VALUES_FILE: infrastructure/helm/values-production.yaml
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check deployment configuration
+        id: cfg
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+          PROMETHEUS_URL: ${{ vars.PROMETHEUS_URL }}
+        run: |
+          # A skipped deploy must not look like a successful one (#1275): say
+          # NOT DEPLOYED in the summary and on the run annotation, and hand
+          # `deployed=false` to the jobs that depend on this one.
+          missing=""
+          [ -n "$AWS_DEPLOY_ROLE_ARN" ] || missing="$missing secrets.AWS_DEPLOY_ROLE_ARN"
+          [ -n "$EKS_CLUSTER_NAME" ] || missing="$missing vars.EKS_CLUSTER_NAME"
+          [ -n "$SMOKE_BASE_URL" ] || missing="$missing vars.SMOKE_BASE_URL"
+          [ -n "$PROMETHEUS_URL" ] || missing="$missing vars.PROMETHEUS_URL"
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "## Production: NOT DEPLOYED" >> "$GITHUB_STEP_SUMMARY"
+            echo "Superseded: main has moved to $head. Deploying an older commit over a newer one is refused." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Production NOT DEPLOYED: superseded by $head"
+            exit 0
+          fi
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "## Production: NOT DEPLOYED" >> "$GITHUB_STEP_SUMMARY"
+            echo "Missing configuration in the production environment:$missing" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Production NOT DEPLOYED: missing$missing"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
       - name: Set up Helm
+        if: steps.cfg.outputs.configured == 'true'
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.14.0
       - name: Set up kubectl
+        if: steps.cfg.outputs.configured == 'true'
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
       - name: Configure AWS credentials with OIDC
+        if: steps.cfg.outputs.configured == 'true'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: us-east-1
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
       - name: Update EKS kubeconfig
-        run: aws eks update-kubeconfig --name wildframe-production --region us-east-1
+        if: steps.cfg.outputs.configured == 'true'
+        run: aws eks update-kubeconfig --name "${{ vars.EKS_CLUSTER_NAME }}" --region "$AWS_REGION"
       - name: Authenticate Kubernetes to GHCR
+        if: steps.cfg.outputs.configured == 'true'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          kubectl create namespace wildframe-production --dry-run=client -o yaml | kubectl apply -f -
-          kubectl -n wildframe-production create secret docker-registry ghcr-pull \
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NAMESPACE" create secret docker-registry ghcr-pull \
             --docker-server=ghcr.io \
             --docker-username="${{ github.actor }}" \
             --docker-password="$GHCR_TOKEN" \
             --dry-run=client -o yaml | kubectl apply -f -
-      - name: Deploy with Helm
+      - name: Run database migrations (gated, before rollout)
+        if: steps.cfg.outputs.configured == 'true'
+        # TODO(#1137): a no-op until services/*/alembic.ini exists; see scripts/deploy/migrate.sh.
+        run: scripts/deploy/migrate.sh "$RELEASE" "$NAMESPACE" "$VALUES_FILE" "sha-${GITHUB_SHA}"
+      - name: Record current revision
+        id: prev
+        if: steps.cfg.outputs.configured == 'true'
         run: |
-          helm upgrade --install wildframe-prod infrastructure/helm/wildframe \
-            -f infrastructure/helm/values-production.yaml \
-            --namespace wildframe-production \
+          prev="$(helm history "$RELEASE" -n "$NAMESPACE" -o json 2>/dev/null \
+            | python3 -c 'import json,sys; r=[x["revision"] for x in json.load(sys.stdin) if x.get("status")=="deployed"]; print(r[-1] if r else "")' || true)"
+          echo "revision=$prev" >> "$GITHUB_OUTPUT"
+          echo "Last deployed revision before this run: ${prev:-none (first install)}"
+      - name: Deploy with Helm
+        id: deploy
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          # --atomic rolls back by itself if Helm's own wait fails. The pipeline
+          # owns migrations (previous step), so the chart's hook is switched off.
+          helm upgrade --install "$RELEASE" infrastructure/helm/wildframe \
+            -f "$VALUES_FILE" \
+            --namespace "$NAMESPACE" \
             --create-namespace \
             --set-string image.tag="sha-${GITHUB_SHA}" \
             --set-string imagePullSecrets[0].name=ghcr-pull \
-            --atomic --timeout 15m
+            --set migration.enabled=false \
+            --atomic --wait --timeout 15m
       - name: Verify all deployments
+        if: steps.cfg.outputs.configured == 'true'
         run: |
           set -euo pipefail
           for svc in $SERVICES; do
-            kubectl rollout status "deployment/$svc" -n wildframe-production --timeout=10m
+            kubectl rollout status "deployment/$svc" -n "$NAMESPACE" --timeout=10m
           done
       - name: Verify every Service has ready endpoints
+        if: steps.cfg.outputs.configured == 'true'
         run: |
           set -euo pipefail
           # No probe pod: the chart installs a namespace-wide default-deny
-          # NetworkPolicy, so a bare pod is denied egress to every service, and
-          # `kubectl run --attach` never propagated the container exit code —
-          # the old curl loop could not fail this job. Each app's health path is
-          # already gated by its readiness probe + rollout status above; this
-          # proves every Service selects ready pods behind the declared port.
+          # NetworkPolicy, so a bare pod is denied egress to every service.
           for svc in $SERVICES; do
-            endpoints=$(kubectl -n wildframe-production get endpoints "$svc" \
+            endpoints=$(kubectl -n "$NAMESPACE" get endpoints "$svc" \
               -o jsonpath='{.subsets[*].addresses[*].ip}')
             if [ -z "$endpoints" ]; then
               echo "no ready endpoints for $svc"
-              kubectl -n wildframe-production get svc "$svc" -o yaml
+              kubectl -n "$NAMESPACE" get svc "$svc" -o yaml
               exit 1
             fi
           done
-      - name: Deployment summary
+      - name: Smoke test production
+        id: smoke
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
         run: |
-          echo "Production deployment verified for commit $GITHUB_SHA"
-          kubectl get deployments -n wildframe-production
+          # /health and /ready are not exposed by the ingress (it routes /api
+          # only), so reach the gateway Service through a port-forward.
+          kubectl -n "$NAMESPACE" port-forward svc/api-gateway 18080:80 >/dev/null 2>&1 &
+          pf=$!
+          trap 'kill "$pf" 2>/dev/null || true' EXIT
+          sleep 5
+          SMOKE_INTERNAL_URL=http://127.0.0.1:18080 scripts/deploy/smoke.sh
+      - name: Watch error rate and latency (auto-rollback on breach)
+        id: watch
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          PROMETHEUS_URL: ${{ vars.PROMETHEUS_URL }}
+          PROMETHEUS_TOKEN: ${{ secrets.PROMETHEUS_TOKEN }}
+          PROM_SELECTOR: ${{ vars.PROM_SELECTOR }}
+          WATCH_MINUTES: ${{ vars.WATCH_MINUTES || '10' }}
+        run: scripts/deploy/watch-prometheus.sh
+      - name: Roll back production (deploy or verification failed)
+        if: failure() && steps.deploy.outcome == 'success'
+        run: |
+          prev="${{ steps.prev.outputs.revision }}"
+          if [ -z "$prev" ]; then
+            echo "::error::No previous revision (first install). Nothing to roll back to; investigate manually."
+            exit 1
+          fi
+          echo "Rolling $RELEASE back to revision $prev"
+          helm rollback "$RELEASE" "$prev" -n "$NAMESPACE" --wait --timeout 10m
+          echo "## Production: ROLLED BACK to revision $prev (commit $GITHUB_SHA failed verification)" >> "$GITHUB_STEP_SUMMARY"
+          helm history "$RELEASE" -n "$NAMESPACE" --max 5 >> "$GITHUB_STEP_SUMMARY"
+      - name: Deployment summary
+        if: steps.cfg.outputs.configured == 'true' && success()
+        run: |
+          echo "Production verified for commit $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          kubectl get deployments -n "$NAMESPACE"

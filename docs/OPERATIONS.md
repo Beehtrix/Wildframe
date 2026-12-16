@@ -92,7 +92,7 @@ cat alembic/versions/xxxxx_description.py
 alembic upgrade head
 
 # Apply migration (production)
-kubectl exec -it deployment/api-gateway -n wildframe-prod \
+kubectl exec -it deployment/api-gateway -n wildframe-production \
   -- alembic upgrade head
 
 # Rollback if needed
@@ -144,19 +144,19 @@ docker push \
 # Update image in deployment
 kubectl set image deployment/api-gateway \
   api-gateway=123456789.dkr.ecr.us-east-1.amazonaws.com/wildframe-backend:v1.0.0 \
-  -n wildframe-prod
+  -n wildframe-production
 
 # Check rollout status
-kubectl rollout status deployment/api-gateway -n wildframe-prod
+kubectl rollout status deployment/api-gateway -n wildframe-production
 
 # Monitor pods
-kubectl get pods -n wildframe-prod -w
+kubectl get pods -n wildframe-production -w
 
 # View logs
-kubectl logs -f deployment/api-gateway -n wildframe-prod
+kubectl logs -f deployment/api-gateway -n wildframe-production
 
 # Describe deployment
-kubectl describe deployment api-gateway -n wildframe-prod
+kubectl describe deployment api-gateway -n wildframe-production
 ```
 
 ### Helm Deployment (Alternative)
@@ -169,16 +169,16 @@ kubectl describe deployment api-gateway -n wildframe-prod
 # values files: they come from the `wildframe-runtime` Secret.
 
 # Deploy with Helm
-helm upgrade --install wildframe \
+helm upgrade --install wildframe-prod \
   infrastructure/helm/wildframe \
   -f infrastructure/helm/values-production.yaml \
-  -n wildframe-prod
+  -n wildframe-production
 
 # Check deployment
-helm status wildframe -n wildframe-prod
+helm status wildframe-prod -n wildframe-production
 
-# Rollback if needed
-helm rollback wildframe 1 -n wildframe-prod
+# Rollback if needed (full procedure: docs/runbooks/rollback.md)
+helm rollback wildframe-prod -n wildframe-production --wait
 ```
 
 ---
@@ -484,8 +484,8 @@ annotation variable; the HTTP alerts derive the service from `$labels.service`.
 
 ```bash
 # Check overall system health
-kubectl get nodes -n wildframe-prod
-kubectl get pods -n wildframe-prod --field-selector=status.phase!=Running
+kubectl get nodes -n wildframe-production
+kubectl get pods -n wildframe-production --field-selector=status.phase!=Running
 
 # Monitor error rates
 # NOTE: quote the whole URL. Unquoted, bash strips the inner quotes and the
@@ -495,10 +495,10 @@ curl -G http://prometheus:9090/api/v1/query \
 
 # Check resource utilization
 kubectl top nodes
-kubectl top pods -n wildframe-prod
+kubectl top pods -n wildframe-production
 
 # Review logs for errors
-kubectl logs -l app=api-gateway -n wildframe-prod --tail=100 | grep ERROR
+kubectl logs -l app=api-gateway -n wildframe-production --tail=100 | grep ERROR
 ```
 
 ### Service Health Checks
@@ -527,10 +527,10 @@ curl -s https://api.wildframe.com/streaming/ready | jq .
 
 ```bash
 # Scale auth service to 5 replicas
-kubectl scale deployment auth-service --replicas=5 -n wildframe-prod
+kubectl scale deployment auth-service --replicas=5 -n wildframe-production
 
 # Auto-scaling based on CPU
-kubectl patch hpa auth-service -p '{"spec":{"minReplicas":3,"maxReplicas":20}}' -n wildframe-prod
+kubectl patch hpa auth-service -p '{"spec":{"minReplicas":3,"maxReplicas":20}}' -n wildframe-production
 ```
 
 #### Database Operations
@@ -576,36 +576,36 @@ MEMORY STATS
 1. **Immediate (0-5 min)**
    ```bash
    # Check service status
-   kubectl describe pod <pod-name> -n wildframe-prod
-   kubectl logs <pod-name> -n wildframe-prod --tail=50
+   kubectl describe pod <pod-name> -n wildframe-production
+   kubectl logs <pod-name> -n wildframe-production --tail=50
    
    # Check for recent deployments
-   kubectl rollout history deployment/<service> -n wildframe-prod
+   kubectl rollout history deployment/<service> -n wildframe-production
    ```
 
 2. **Diagnosis (5-15 min)**
    ```bash
    # Check events
-   kubectl get events -n wildframe-prod --sort-by=.metadata.creationTimestamp
+   kubectl get events -n wildframe-production --sort-by=.metadata.creationTimestamp
    
    # Check resources
    kubectl top node
-   kubectl top pod <pod-name> -n wildframe-prod
+   kubectl top pod <pod-name> -n wildframe-production
    ```
 
 3. **Recovery (15-30 min)**
    ```bash
    # Option A: Restart pod
-   kubectl delete pod <pod-name> -n wildframe-prod
+   kubectl delete pod <pod-name> -n wildframe-production
    
    # Option B: Rollback
-   kubectl rollout undo deployment/<service> -n wildframe-prod
-   kubectl rollout status deployment/<service> -n wildframe-prod
+   kubectl rollout undo deployment/<service> -n wildframe-production
+   kubectl rollout status deployment/<service> -n wildframe-production
    
    # Option C: Scale down and up
-   kubectl scale deployment/<service> --replicas=0 -n wildframe-prod
+   kubectl scale deployment/<service> --replicas=0 -n wildframe-production
    sleep 10
-   kubectl scale deployment/<service> --replicas=3 -n wildframe-prod
+   kubectl scale deployment/<service> --replicas=3 -n wildframe-production
    ```
 
 ### P2 Incident: High Error Rate
@@ -613,7 +613,7 @@ MEMORY STATS
 1. **Identify root cause**
    ```bash
    # Check error patterns
-   kubectl logs deployment/api-gateway -n wildframe-prod | grep ERROR | head -20
+   kubectl logs deployment/api-gateway -n wildframe-production | grep ERROR | head -20
    
    # Check Prometheus
    rate(http_requests_total{status=~"5.."}[5m])
@@ -628,7 +628,7 @@ MEMORY STATS
    redis-cli FLUSHDB
    
    # If rate limit exceeded: scale service
-   kubectl scale deployment/<service> --replicas=5 -n wildframe-prod
+   kubectl scale deployment/<service> --replicas=5 -n wildframe-production
    ```
 
 ### P3 Incident: Degraded Performance
@@ -656,31 +656,33 @@ MEMORY STATS
 
 ```bash
 # Check rollout history
-kubectl rollout history deployment/api-gateway -n wildframe-prod
+kubectl rollout history deployment/api-gateway -n wildframe-production
 
 # Rollback to previous version
-kubectl rollout undo deployment/api-gateway -n wildframe-prod
+kubectl rollout undo deployment/api-gateway -n wildframe-production
 
 # Rollback to specific revision
 kubectl rollout undo deployment/api-gateway \
   --to-revision=3 \
-  -n wildframe-prod
+  -n wildframe-production
 
 # Monitor rollback
-kubectl rollout status deployment/api-gateway -n wildframe-prod
+kubectl rollout status deployment/api-gateway -n wildframe-production
 ```
 
 ### Helm Rollback
 
+The release is `wildframe-prod` in namespace `wildframe-production` (staging: `wildframe-staging` / `wildframe-staging`). Prefer the **Rollback** GitHub workflow; see [docs/runbooks/rollback.md](runbooks/rollback.md). Helm does not revert database migrations.
+
 ```bash
 # Check release history
-helm history wildframe -n wildframe-prod
+helm history wildframe-prod -n wildframe-production
 
 # Rollback
-helm rollback wildframe 1 -n wildframe-prod
+helm rollback wildframe-prod -n wildframe-production --wait   # no revision = the previous one
 
-# Rollback with cleanup
-helm rollback wildframe 1 --cleanup-on-fail -n wildframe-prod
+# Rollback to a specific revision, with cleanup
+helm rollback wildframe-prod <REVISION> --cleanup-on-fail -n wildframe-production
 ```
 
 ### Database Rollback
@@ -707,23 +709,23 @@ aws rds restore-db-cluster-to-point-in-time \
 
 ```bash
 # Check pod status
-kubectl describe pod <pod-name> -n wildframe-prod
+kubectl describe pod <pod-name> -n wildframe-production
 
 # Check logs
-kubectl logs <pod-name> -n wildframe-prod
+kubectl logs <pod-name> -n wildframe-production
 
 # Check events
-kubectl get events -n wildframe-prod --sort-by='.lastTimestamp'
+kubectl get events -n wildframe-production --sort-by='.lastTimestamp'
 ```
 
 #### High Memory Usage
 
 ```bash
 # Check resource usage
-kubectl top pods -n wildframe-prod
+kubectl top pods -n wildframe-production
 
 # Scale up if needed
-kubectl scale deployment api-gateway --replicas=5 -n wildframe-prod
+kubectl scale deployment api-gateway --replicas=5 -n wildframe-production
 
 # Check memory limits
 kubectl describe node
@@ -751,7 +753,7 @@ curl -I https://api.wildframe.com/health
 # Adjust rate limits
 kubectl set env deployment/api-gateway \
   RATE_LIMIT_REQUESTS=100 \
-  -n wildframe-prod
+  -n wildframe-production
 ```
 
 ### Health Checks
@@ -764,10 +766,10 @@ curl https://api.wildframe.com/health
 curl -i https://api.wildframe.com/ready
 
 # Database
-kubectl exec -it <pod-name> -n wildframe-prod -- psql -c "SELECT 1"
+kubectl exec -it <pod-name> -n wildframe-production -- psql -c "SELECT 1"
 
 # Cache
-kubectl exec -it <pod-name> -n wildframe-prod -- redis-cli ping
+kubectl exec -it <pod-name> -n wildframe-production -- redis-cli ping
 
 # External API
 curl -I https://api.wildframe.com/api/content

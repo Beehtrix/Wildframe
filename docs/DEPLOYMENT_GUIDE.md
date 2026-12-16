@@ -35,26 +35,84 @@ before the E2E suite, so both work from a clean checkout with no manual step.
 ```text
 Pull request
     |
-    +--> lint / type-check / tests
-    +--> Helm lint + render
-    +--> Docker build smoke
-    +--> Trivy + Semgrep
-
-push develop
-    |
-    +--> publish 15 backend images + frontend to GHCR
-    +--> deploy staging EKS
-    +--> rollout verification
-    +--> in-cluster /ready checks
+    +--> lint / type-check / tests / Helm lint / Docker build smoke / Trivy + Semgrep
 
 push main
     |
-    +--> publish 15 backend images + frontend to GHCR
-    +--> production Environment protection/approval
-    +--> deploy production EKS
-    +--> rollout verification
-    +--> in-cluster /ready checks
+    +--> build 15 backend images + web-app, tagged sha-<commit>, push to GHCR
+    +--> scan-images: Trivy on each PUSHED image (CRITICAL/HIGH with a fix fails)
+    +--> Deploy Staging          (environment: staging)
+    |      migrations (gated, no-op until Alembic) -> helm upgrade --atomic --wait
+    |      -> rollout + endpoint checks -> scripts/deploy/smoke.sh
+    |      any failure after the upgrade: helm rollback to the prior revision
+    +--> Deploy Production       (environment: production = manual approval)
+           same steps, then scripts/deploy/watch-prometheus.sh for 10 minutes;
+           breach or failure: helm rollback to the prior revision, job red
 ```
+
+There is no `develop` branch; staging deploys from `main`. Both deploy jobs use
+`concurrency` groups `deploy-staging` / `deploy-production` with
+`cancel-in-progress: false`, so deploys queue and are never cancelled mid-flight
+(the workflow-level group cancels pull-request runs only). A deploy for a commit
+that is no longer the head of `main` is refused as "superseded".
+
+**A deploy that is not configured does not look like a success.** If the
+environment's secrets/variables below are missing, the job logs a warning,
+writes `NOT DEPLOYED` plus the missing names to the run summary, sets
+`deployed=false`, and Production is skipped (no approval is requested for
+nothing).
+
+### Environment secrets and variables (names only)
+
+Create the GitHub environments `staging` and `production` and set, in **each**:
+
+| Name | Kind | Purpose |
+|---|---|---|
+| `AWS_DEPLOY_ROLE_ARN` | secret | IAM role assumed through GitHub OIDC; per environment so staging cannot touch production |
+| `EKS_CLUSTER_NAME` | variable | cluster to deploy to |
+| `SMOKE_BASE_URL` | variable | public base URL the smoke test calls (ingress, `/api` only) |
+| `AWS_REGION` | variable, optional | defaults to `us-east-1` |
+| `PROMETHEUS_URL` | variable, production only | Prometheus the watch queries; **required**, deploy is NOT DEPLOYED without it |
+| `PROMETHEUS_TOKEN` | secret, optional | bearer token for that Prometheus |
+| `PROM_SELECTOR` | variable, optional | label matchers, e.g. `namespace="wildframe-production"` |
+| `WATCH_MINUTES` | variable, optional | watch window, default 10 |
+
+Production's required reviewers are the approval step. The previous repo-level
+`vars.AWS_DEPLOY_ROLE_ARN` is no longer read.
+
+### Smoke test
+
+`scripts/deploy/smoke.sh` (replaces the old placeholder) checks gateway
+`/health` and `/ready` (through a `kubectl port-forward`, since the ingress only
+exposes `/api`), `GET /api/v1/genres`, `GET /api/v1/content`, and that
+`GET /api/v1/auth/me` without a token is 401/403. It is read-only and runs every
+check before failing. Run it by hand with `SMOKE_BASE_URL=... scripts/deploy/smoke.sh`.
+
+### Rollout watch and automatic rollback
+
+`scripts/deploy/watch-prometheus.sh` samples `http_requests_total` and
+`http_request_duration_seconds_bucket` (the metrics the alert rules use). It
+fails after 3 consecutive bad samples (5xx ratio > 2% or p95 > 1.5 s, with at
+least 0.2 req/s so an idle system is not judged), or if Prometheus cannot be
+queried. Thresholds are env vars in the script header. The deploy then runs
+`helm rollback` to the revision recorded before the upgrade. Manual rollback:
+the **Rollback** workflow, runbook: [runbooks/rollback.md](runbooks/rollback.md).
+
+### Migrations
+
+`scripts/deploy/migrate.sh` runs as its own step before the app rollout, with
+the chart's migration hook switched off for the upgrade. Until a
+`services/*/alembic.ini` exists (#1137) it prints `SKIPPED` and does nothing, so
+**no schema change is applied by the pipeline today**. Helm rollback never
+reverts a migration; keep migrations backward compatible.
+
+### What has not been verified
+
+None of this has run against a real cluster, registry or Prometheus: it was
+written and tested without deployment infrastructure. Tests prove the workflow
+structure and the scripts' exit codes against fake servers only. The web-app
+image is built and scanned but the chart has no web Deployment (#1275 item 4,
+#1124), so the frontend is not deployed.
 
 ## CI Pipeline Details (18 jobs, several matrixed)
 
@@ -125,13 +183,7 @@ helm lint infrastructure/helm/wildframe
 
 ## GitHub configuration
 
-Create GitHub Environments named `staging` and `production`.
-
-Configure the following GitHub Actions **variable** (not a secret; the workflow reads `vars.AWS_DEPLOY_ROLE_ARN`, and the deploy jobs are skipped when it is empty):
-
-| Variable | Purpose |
-|---|---|
-| `AWS_DEPLOY_ROLE_ARN` | IAM role assumed through GitHub OIDC |
+Create GitHub Environments named `staging` and `production` and set the per-environment secrets and variables listed under "Environment secrets and variables" in the Pipeline section above.
 
 `WILDFRAME_JWT_SECRET` and `WILDFRAME_POSTGRES_PASSWORD` are not read by the workflow. They are only shell variables used in the manual `kubectl create secret` command in the "Runtime secrets" section below.
 
@@ -212,7 +264,8 @@ helm upgrade --install wildframe-prod infrastructure/helm/wildframe \
   --create-namespace \
   --set-string image.tag="sha-${GITHUB_SHA}" \
   --set-string imagePullSecrets[0].name=ghcr-pull \
-  --atomic --timeout 15m
+  --set migration.enabled=false \
+  --atomic --wait --timeout 15m
 ```
 
 `--atomic` causes Helm to roll back if the upgrade fails.
@@ -430,7 +483,7 @@ for svc in $SERVICES; do
 done
 ```
 
-The rollout gate waits for each deployment to become ready. The workflow does not currently run a separate in-cluster curl probe against every service; use the readiness probe status and the service-specific verification steps when diagnosing a deployment.
+The rollout gate waits for each deployment to become ready. After the rollout gate, `scripts/deploy/smoke.sh` makes real HTTP requests (see Pipeline > Smoke test).
 
 ## Failure behavior
 
@@ -456,7 +509,7 @@ Before enabling automatic production deployment, verify:
 - [ ] EKS cluster exists and is reachable by the deployment IAM role.
 - [ ] GitHub OIDC trust policy is restricted to this repository/environment.
 - [ ] `production` Environment requires approval.
-- [ ] `AWS_DEPLOY_ROLE_ARN` Actions variable is configured.
+- [ ] `AWS_DEPLOY_ROLE_ARN` environment secret and the other names in the Pipeline section are configured in both environments.
 - [ ] The `wildframe-runtime` Secret is seeded in the cluster (see "Runtime secrets"); `POSTGRES_PASSWORD` in it matches the database deployment.
 - [ ] `WILDFRAME_SEARCH_CURSOR_SECRET` is configured (>= 32 chars, not a known-insecure value) and present in the `wildframe-runtime` Secret.
 - [ ] GHCR package access works from the cluster.

@@ -1,0 +1,111 @@
+# Manual rollback (issue #1275, #1276). Runbook: docs/runbooks/rollback.md
+#
+# Rolls one environment's Helm release back to a previous revision, waits for
+# the rollout, then runs the smoke test. Production uses the same `production`
+# environment as the deploy, so the same required reviewers approve it.
+#
+# A Helm rollback does NOT undo database migrations; read the runbook first.
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to roll back
+        type: choice
+        options: [staging, production]
+        required: true
+      revision:
+        description: Helm revision number (see `helm history`). Leave blank for the previous revision.
+        type: string
+        required: false
+        default: ""
+      reason:
+        description: Why (recorded in the run summary)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Rollback ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    # Same group as the deploy jobs: a rollback never races a deploy.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      TARGET_ENV: ${{ inputs.environment }}
+      REVISION: ${{ inputs.revision }}
+      REASON: ${{ inputs.reason }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate inputs
+        run: |
+          if [ -n "$REVISION" ] && ! [[ "$REVISION" =~ ^[0-9]+$ ]]; then
+            echo "::error::revision must be a positive integer or blank"
+            exit 1
+          fi
+          if [ "$TARGET_ENV" = production ]; then
+            echo "RELEASE=wildframe-prod" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE=wildframe-staging" >> "$GITHUB_ENV"
+          fi
+          echo "NAMESPACE=wildframe-$TARGET_ENV" >> "$GITHUB_ENV"
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.14.0
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
+      - name: Configure AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Update EKS kubeconfig
+        run: aws eks update-kubeconfig --name "${{ vars.EKS_CLUSTER_NAME }}" --region "$AWS_REGION"
+      - name: Show release history
+        run: helm history "$RELEASE" -n "$NAMESPACE" --max 10
+      - name: Helm rollback
+        run: |
+          # Empty revision = the previous revision. Helm numbers every rollback
+          # as a NEW revision, so "previous" after a rollback is the rollback's
+          # own source; pass the revision explicitly when in doubt.
+          helm rollback "$RELEASE" ${REVISION:+"$REVISION"} -n "$NAMESPACE" --wait --timeout 15m
+      - name: Verify all deployments
+        run: |
+          set -euo pipefail
+          services="api-gateway auth-service user-service content-service streaming-service search-service recommendation-service billing-service analytics-service notification-service media-pipeline creators-service moderation-service uploads-service admin-service"
+          for svc in $services; do
+            kubectl rollout status "deployment/$svc" -n "$NAMESPACE" --timeout=10m
+          done
+      - name: Smoke test
+        env:
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+        run: |
+          kubectl -n "$NAMESPACE" port-forward svc/api-gateway 18080:80 >/dev/null 2>&1 &
+          pf=$!
+          trap 'kill "$pf" 2>/dev/null || true' EXIT
+          sleep 5
+          SMOKE_INTERNAL_URL=http://127.0.0.1:18080 scripts/deploy/smoke.sh
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Rollback of $TARGET_ENV (${REVISION:-previous revision})"
+            echo "Reason: $REASON"
+            echo "Triggered by: ${{ github.actor }}"
+            echo '```'
+            helm history "$RELEASE" -n "$NAMESPACE" --max 5 || true
+            echo '```'
+            echo "Database migrations are NOT reverted by this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
