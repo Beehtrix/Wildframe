@@ -241,7 +241,7 @@ The time delay between requesting data and receiving it.
 
 **Manifest** (Kubernetes)
 A YAML file describing Kubernetes resources (Deployments, Services, ConfigMaps, etc.).
-*Location: `infrastructure/kubernetes/`*
+*Location: `infrastructure/helm/wildframe/`*
 
 **Manifest** (Streaming)
 A file describing video segments and bitrate options for adaptive streaming.

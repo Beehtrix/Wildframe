@@ -35,11 +35,16 @@ ingress:
 # secret values. The Secret must also contain SEARCH_CURSOR_SECRET or the
 # search-service pod cannot start: Kubernetes fails a container whose
 # secretKeyRef key is absent. Must be >= 32 characters and must not be one of
-# the values search-service rejects as known-insecure. Rotation procedure is in
-# docs/DEPLOYMENT_GUIDE.md ("Runtime secrets").
+# the values search-service rejects as known-insecure. It must likewise contain
+# METRICS_TOKEN, the bearer token every service's /metrics endpoint requires;
+# the cluster Prometheus presents the same value (docs/MONITORING.md). Rotation
+# procedure is in docs/DEPLOYMENT_GUIDE.md ("Runtime secrets").
 secrets:
   existingSecret: wildframe-runtime
   searchCursorSecretKey: SEARCH_CURSOR_SECRET
+  metricsTokenKey: METRICS_TOKEN
+  stripeApiKeyKey: STRIPE_API_KEY
+  stripeWebhookSecretKey: STRIPE_WEBHOOK_SECRET
 
 external:
   postgres:

@@ -63,6 +63,33 @@ jobs:
           E2E_ES_URL: http://127.0.0.1:9200
         run: python -m pytest tests/e2e -v
 
+      # Real-browser journeys (apps/web/e2e-real, NO mocks) against the same Compose stack: the web
+      # container (published on 3000 by the dev compose file) in front of the gateway on 8000.
+      # Uses Playwright's bundled chromium (WF_BROWSER_PATH/WF_BROWSER_CHANNEL are for local runs).
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install web dependencies and the Playwright browser
+        run: |
+          npm ci
+          npx --workspace apps/web playwright install --with-deps chromium
+      - name: Wait for the web container
+        run: |
+          for i in $(seq 1 60); do
+            [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:3000/login)" = 200 ] && exit 0
+            sleep 5
+          done
+          echo "web did not serve /login with 200 within 5 minutes" >&2
+          exit 1
+      - name: Run the real-browser journeys
+        working-directory: apps/web
+        env:
+          CI: "true"
+          WF_WEB_URL: https://localhost:3000
+          WF_API_URL: https://localhost:8000
+        run: npm run test:e2e-real
+
       - name: Collect container logs
         if: failure()
         run: bash scripts/e2e/compose-stack.sh logs "${RUNNER_TEMP}/e2e-logs"

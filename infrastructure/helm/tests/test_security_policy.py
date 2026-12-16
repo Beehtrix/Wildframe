@@ -53,18 +53,18 @@ def main() -> int:
     strategy = values.get("strategy", {})
     assert "maxSurge" in strategy, "values.yaml: strategy.maxSurge missing"
     assert "maxUnavailable" in strategy, "values.yaml: strategy.maxUnavailable missing"
-    assert values.get("terminationGracePeriodSeconds", 0) >= 30, (
-        "values.yaml: terminationGracePeriodSeconds must give workers time to finish"
-    )
-    assert values.get("automountServiceAccountToken") is False, (
-        "values.yaml: automountServiceAccountToken must default to false"
-    )
+    assert (
+        values.get("terminationGracePeriodSeconds", 0) >= 30
+    ), "values.yaml: terminationGracePeriodSeconds must give workers time to finish"
+    assert (
+        values.get("automountServiceAccountToken") is False
+    ), "values.yaml: automountServiceAccountToken must default to false"
     for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
         assert probe in values.get("probes", {}), f"values.yaml: probes.{probe} missing"
     resources = values.get("resources", {})
-    assert "requests" in resources and "limits" in resources, (
-        "values.yaml: global resources must define requests and limits"
-    )
+    assert (
+        "requests" in resources and "limits" in resources
+    ), "values.yaml: global resources must define requests and limits"
     services = values.get("services", {})
     assert services, "values.yaml: services must not be empty"
     for name, svc in services.items():
@@ -87,9 +87,9 @@ def main() -> int:
             assert fragment in text, f"templates/{template}: {label} stripped"
 
     pdb = (TEMPLATES / "pdb.yaml").read_text()
-    assert "PodDisruptionBudget" in pdb and "minAvailable" in pdb, (
-        "templates/pdb.yaml: PDB coverage stripped"
-    )
+    assert (
+        "PodDisruptionBudget" in pdb and "minAvailable" in pdb
+    ), "templates/pdb.yaml: PDB coverage stripped"
     assert "hardcoded secrets" not in values, "values.yaml: hardcoded secrets not allowed"
 
     # --- helm render check (when helm is available) --------------------
@@ -97,16 +97,26 @@ def main() -> int:
     if helm.returncode != 0:
         print("PASS (source-level; helm not installed, render check skipped)")
         return 0
-    for values_file in (None, CHART.parent / "values-staging.yaml", CHART.parent / "values-production.yaml"):
+    for values_file in (
+        None,
+        CHART.parent / "values-staging.yaml",
+        CHART.parent / "values-production.yaml",
+    ):
         cmd = ["helm", "template", "wildframe", str(CHART), "--namespace", "wildframe"]
         if values_file is not None:
             cmd += ["-f", str(values_file)]
         rendered = subprocess.run(cmd, capture_output=True, text=True)
         assert rendered.returncode == 0, f"helm template failed: {rendered.stderr}"
         body = rendered.stdout
-        for fragment in ("runAsNonRoot: true", "allowPrivilegeEscalation: false", "- ALL",
-                         "type: RuntimeDefault", "automountServiceAccountToken: false",
-                         "kind: PodDisruptionBudget", "kind: NetworkPolicy"):
+        for fragment in (
+            "runAsNonRoot: true",
+            "allowPrivilegeEscalation: false",
+            "- ALL",
+            "type: RuntimeDefault",
+            "automountServiceAccountToken: false",
+            "kind: PodDisruptionBudget",
+            "kind: NetworkPolicy",
+        ):
             assert fragment in body, f"rendered manifest missing {fragment!r}"
     print("PASS (source-level + helm render with default/staging/production values)")
     return 0

@@ -3,4 +3,5 @@ pytest>=8,<10
 httpx>=0.25,<0.30
 psycopg2-binary>=2.9,<3
 boto3>=1.34,<2          # journeys: read objects back from MinIO
-PyJWT[crypto]>=2.8,<3   # journeys: mint a short-lived step-up token (#1066 replay test)
+PyJWT[crypto]>=2.8,<3   # journeys: mint short-lived step-up tokens (#1066) and forge JWTs
+cryptography>=42        # identity journeys: Fernet check (#767)

@@ -29,7 +29,9 @@ pytestmark = pytest.mark.integration
 
 
 class TestContentAuthorization:
-    def test_catalog_read_is_public_with_valid_token(self, client: httpx.Client, user_a: dict) -> None:
+    def test_catalog_read_is_public_with_valid_token(
+        self, client: httpx.Client, user_a: dict
+    ) -> None:
         response = client.get(
             f"{CONTENT_SERVICE}/content", headers=auth_headers(user_a["access_token"])
         )
@@ -170,9 +172,7 @@ class TestStreamingPlaybackAuthorization:
 class TestAnalyticsOwnership:
     """Live re-verification of the #63 ownership matrix."""
 
-    def test_creator_analytics_self_allowed(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_creator_analytics_self_allowed(self, client: httpx.Client, user_a: dict) -> None:
         response = client.get(
             f"{ANALYTICS_SERVICE}/analytics/creators/{user_a['user_id']}",
             headers=auth_headers(user_a["access_token"]),
@@ -197,9 +197,7 @@ class TestAnalyticsOwnership:
         )
         assert response.status_code == 403
 
-    def test_content_performance_non_owner_denied(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_content_performance_non_owner_denied(self, client: httpx.Client, user_a: dict) -> None:
         content_id = fetch_content_id(client, user_a["access_token"])
         if content_id is None:
             pytest.skip("catalog is empty")
@@ -211,18 +209,14 @@ class TestAnalyticsOwnership:
         )
         assert response.status_code in (403, 404)
 
-    def test_content_performance_unknown_404(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_content_performance_unknown_404(self, client: httpx.Client, user_a: dict) -> None:
         response = client.get(
             f"{ANALYTICS_SERVICE}/analytics/content/{uuidlib.uuid4()}",
             headers=auth_headers(user_a["access_token"]),
         )
         assert response.status_code == 404
 
-    def test_content_performance_malformed_422(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_content_performance_malformed_422(self, client: httpx.Client, user_a: dict) -> None:
         response = client.get(
             f"{ANALYTICS_SERVICE}/analytics/content/not-a-uuid",
             headers=auth_headers(user_a["access_token"]),
@@ -230,7 +224,9 @@ class TestAnalyticsOwnership:
         assert response.status_code == 422
 
     def test_analytics_requires_token(self, client: httpx.Client) -> None:
-        response = ip_keyed(client, "get", f"{ANALYTICS_SERVICE}/analytics/creators/{uuidlib.uuid4()}")
+        response = ip_keyed(
+            client, "get", f"{ANALYTICS_SERVICE}/analytics/creators/{uuidlib.uuid4()}"
+        )
         assert response.status_code == 401
 
 

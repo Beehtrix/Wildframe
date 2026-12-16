@@ -29,11 +29,24 @@ pytestmark = pytest.mark.integration
 
 TOKEN_RESPONSE_FIELDS = {"access_token", "refresh_token", "token_type", "expires_in"}
 CONTENT_RESPONSE_FIELDS = {
-    "id", "title", "slug", "description", "content_type", "status", "creator_id",
+    "id",
+    "title",
+    "slug",
+    "description",
+    "content_type",
+    "status",
+    "creator_id",
 }
 PLAYBACK_SESSION_FIELDS = {
-    "id", "user_id", "content_id", "device_id", "status",
-    "current_position_seconds", "total_duration_seconds", "protocol", "resolution",
+    "id",
+    "user_id",
+    "content_id",
+    "device_id",
+    "status",
+    "current_position_seconds",
+    "total_duration_seconds",
+    "protocol",
+    "resolution",
 }
 
 
@@ -46,7 +59,9 @@ class TestTokenContract:
 
     def test_login_response_shape(self, client: httpx.Client, user_a: dict) -> None:
         response = ip_keyed(
-            client, "post", f"{AUTH_SERVICE}/login",
+            client,
+            "post",
+            f"{AUTH_SERVICE}/login",
             json={
                 "email": user_a["email"],
                 "password": "SecurePass123!",
@@ -88,9 +103,7 @@ class TestContentContract:
 
 
 class TestErrorFormatContract:
-    def test_service_validation_error_shape(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_service_validation_error_shape(self, client: httpx.Client, user_a: dict) -> None:
         response = client.get(
             f"{CONTENT_SERVICE}/content/not-a-uuid",
             headers=auth_headers(user_a["access_token"]),
@@ -106,9 +119,7 @@ class TestErrorFormatContract:
         assert response.status_code == 401
         assert "detail" in response.json()
 
-    def test_service_auth_error_shape(
-        self, client: httpx.Client, user_a: dict
-    ) -> None:
+    def test_service_auth_error_shape(self, client: httpx.Client, user_a: dict) -> None:
         """Per-service identity checks fail with the service's own error shape."""
         response = client.get(
             f"{ANALYTICS_SERVICE}/analytics/creators/{uuidlib.uuid4()}",
@@ -139,7 +150,9 @@ class TestPlaybackContract:
         assert response.status_code == 201, response.text
         return response.json()
 
-    def test_playback_session_shape(self, client: httpx.Client, user_a: dict, session: dict) -> None:
+    def test_playback_session_shape(
+        self, client: httpx.Client, user_a: dict, session: dict
+    ) -> None:
         assert PLAYBACK_SESSION_FIELDS <= set(session)
         assert session["user_id"] == user_a["user_id"]
 
@@ -166,9 +179,18 @@ class TestCriticalFrontendContract:
     TOKENLESS_CASES = [
         (f"{GATEWAY_URL}/auth/api/v1/auth/me", 401),
         (f"{GATEWAY_URL}/users/api/v1/profiles/11111111-1111-1111-1111-111111111111", 401),
-        (f"{GATEWAY_URL}/streaming/api/v1/playback-sessions/11111111-1111-1111-1111-111111111111", 401),
-        (f"{GATEWAY_URL}/recommendations/api/v1/recommendations/for-user/11111111-1111-1111-1111-111111111111", 401),
-        (f"{GATEWAY_URL}/billing/api/v1/billing/subscription/11111111-1111-1111-1111-111111111111", 401),
+        (
+            f"{GATEWAY_URL}/streaming/api/v1/playback-sessions/11111111-1111-1111-1111-111111111111",
+            401,
+        ),
+        (
+            f"{GATEWAY_URL}/recommendations/api/v1/recommendations/for-user/11111111-1111-1111-1111-111111111111",
+            401,
+        ),
+        (
+            f"{GATEWAY_URL}/billing/api/v1/billing/subscription/11111111-1111-1111-1111-111111111111",
+            401,
+        ),
         (f"{GATEWAY_URL}/admin/api/v1/admin/stats", 401),
         (f"{GATEWAY_URL}/creators/api/v1/creators/me", 401),
         (f"{GATEWAY_URL}/media/api/v1/pipeline/jobs/11111111-1111-1111-1111-111111111111", 401),
