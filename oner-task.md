@@ -2,7 +2,7 @@
 
 **Branch:** `audit/fix-open-github-issues` · **PR:** [#938](https://github.com/shobhit727/Wildframe/pull/938) (OPEN, MERGEABLE, no review yet) · **Base:** `main` (protected — do not push, merge, or force-push it)
 
-Last updated: 2026-09-30. New agents should start with `ONBOARDING.md`. Produced while fixing the Docker stack on the audit branch.
+Last updated: 2026-12-16 (items 34-40 added). New agents should start with `ONBOARDING.md`. Produced while fixing the Docker stack on the audit branch.
 Every item below is a decision, a review, or a piece of work an agent deliberately
 did not do. Nothing here is a surprise left at the end — the reasoning is in the
 commit messages and on `Message-board.md`.
@@ -524,6 +524,81 @@ PR #1108 (open, head `fix/w02-1054-moderation-event-ordering`) adds a transactio
 2. Decide whether the outbox drain (up to 100 events) may run in the request path. This is not in the PR body.
 
 No owner decision is recorded in the swarm reports. `reports/s2-stepup.md` and `STATE.md` (2026-12-06) list both points as decisions needed. `reports/w2-stepup.md` covers CI only.
+
+### 34. GitHub environments for the deploy pipeline (PR #1311; supersedes item 32)
+
+**Owner: GitHub repository admin. Not an AWS step by itself, but the values come from AWS (see "BLOCKED" below).**
+
+PR #1311 (open when written) moves deploys to a staging-then-production pipeline that reads per-environment settings. The old repo variable `AWS_DEPLOY_ROLE_ARN` from item 32 is no longer read. Until these exist the deploy jobs write `NOT DEPLOYED` plus the missing names to the run summary and production is skipped.
+
+1. Create the GitHub environments `staging` and `production`.
+2. On `production`, add required reviewers. This is the manual approval gate between staging and production.
+3. In **each** environment: secret `AWS_DEPLOY_ROLE_ARN` (OIDC role trusted for this repo and that environment); variables `EKS_CLUSTER_NAME`, `SMOKE_BASE_URL` and `AWS_REGION` (optional, defaults to `us-east-1`).
+4. In `production` only: variable `PROMETHEUS_URL` (required for the production deploy watch). Optional: secret `PROMETHEUS_TOKEN`, variables `PROM_SELECTOR` and `WATCH_MINUTES`. An empty selector fails closed.
+5. After the environment secrets exist, delete the old repo variable `AWS_DEPLOY_ROLE_ARN`.
+
+**BLOCKED: owner has no AWS access yet.** The role ARN, cluster name and region cannot be produced until then. Creating the empty environments and reviewers (steps 1-2) is not blocked.
+
+Treat the first real run as a drill: the PR lists known chart issues (#1271, #1269, #1228, #1146, #1137, #1273) and says nothing was deployed. Source: `reports/DEP1.md`, PR #1311.
+
+### 35. Seed runtime and Kafka secrets before the next production deploy (PR #1286, merged)
+
+**Owner: whoever holds the cluster. No secret values belong in this repo.**
+
+The production chart now renders settings the services accept, so pods fail to start (missing `secretKeyRef` key) until these exist:
+1. The ops Secret `wildframe-runtime` must contain `JWT_PRIVATE_KEY` (a PEM private key, auth-service) and `PLAYBACK_URL_SIGNING_SECRET` (streaming-service), besides the existing keys (`METRICS_TOKEN`, the Stripe keys). Store values without a trailing newline (`--from-literal`).
+2. Create the Kafka SASL Secret `wildframe-kafka-sasl` (referenced by `secretRef` in `values.yaml`).
+3. Set a real `infra.kafkaBootstrap` for staging and production. The `kafka-prod:9092` in `values-production.yaml` is a placeholder (#1112), and services now connect for real (`EVENT_PUBLISHER=kafka`).
+4. Staging renders `ENVIRONMENT=staging`, which enforces the same non-development validators, so staging needs the same secrets.
+
+**BLOCKED: owner has no AWS access yet** for any part that lives in an AWS-hosted cluster or Kafka. Source: PR #1286.
+
+### 36. Terraform per-environment state move (PR #1312)
+
+**Owner: runs the move. An agent must not.**
+
+Follow `docs/runbooks/terraform-state-migration.md` (in PR #1312, merge it first). It splits today's single state into one backend per environment (`backends/*.hcl`) and describes the migration order, the checks between steps and the rollback.
+
+**BLOCKED: owner has no AWS access yet.** The state bucket and lock table are in AWS; nothing in the runbook has been run against real state.
+
+### 37. Apply and review the disaster-recovery work (PR #1309)
+
+**Owner: AWS admin and on-call lead.** RPO 15 min, RTO 4 h, cross-region, per the owner's targets.
+
+1. Review the cost: DR vault copies, the replica bucket with replication time control, and the DR-region KMS key. Set `dr_enabled=false` for development and staging if you do not want them.
+2. After merge, run `terraform plan` for production with real credentials, review it, then apply.
+3. S3 replication covers new objects only. Backfill existing objects once with S3 Batch Replication.
+4. Fill in the on-call contacts table in `docs/runbooks/disaster-recovery.md`.
+5. Schedule the first restore drill (runbook section 7) and replace the estimated timings with measured ones.
+6. **Aurora Global Database: the owner chose it, implementation is pending** (a follow-up PR on #1309). The current Aurora copy is an AWS Backup cross-region copy, so its cross-region RPO is about 1-2 hours, not 15 minutes, until Global Database lands. Do not tell anyone the 15-minute RPO is met for Aurora before then.
+
+**BLOCKED: owner has no AWS access yet** (items 1-3, 5). Item 4 is not blocked. Source: `reports/dr1.md`, PR #1309.
+
+### 38. #1257 consent dedupe SQL (hand-run today; may move into Alembic)
+
+**Owner: DBA step on every existing `auth_db`, before the new auth-service image takes traffic.**
+
+PR #1257 adds a unique constraint on consent per (user, type, jurisdiction) and creates rows with `ON CONFLICT`. `init_schemas.py` cannot alter an existing table, so on each existing `auth_db` run:
+
+`psql -v ON_ERROR_STOP=1 -d auth_db -f services/auth-service/sql/0001_consent_unique.sql`
+
+It runs in one transaction, deletes duplicate rows (keeping the newest per key; the delete is irreversible, preview query in the file header) and adds the constraint. Safe to re-run. Without it `POST /privacy/consent` returns 500.
+
+**If superseded:** the owner decided to adopt Alembic per service. When the auth-service Alembic baseline contains this dedupe and constraint, this manual step is dropped and this item should be deleted. Check the merged state of #1257 and the Alembic PR before running the SQL by hand, so the dedupe is not applied twice or skipped.
+
+### 39. Production rollback waits for production reviewers
+
+**Owner: decision, later.**
+
+The `Rollback` workflow (`.github/workflows/rollback.yml`, PR #1311) uses `environment: production`, so every production rollback waits for a production reviewer to approve. That is safe, and slow if the reviewer is asleep during an incident. The automatic rollback inside the production deploy (error-rate or latency breach) is not gated, so the common case is covered. Decide later whether you want a faster manual path, for example a second reviewer group or a separate `production-rollback` environment with a shorter list. Until then, make sure at least two people can approve production deployments.
+
+### 40. Kafka replication factor for existing topics (PR #1289)
+
+**Owner: cluster operator, before or at rollout of #1289.**
+
+PR #1289 replicates Kafka topics in production with `min.insync.replicas` and retention. Under Strimzi, changing the replication factor of topics that already exist does not happen just by applying the new config: the Topic Operator needs its replication-factor change support (Cruise Control) enabled, otherwise the change is rejected or ignored for existing topics and only new topics get the new factor. Confirm this before rollout, and check with `kafka-topics.sh --describe` that every topic shows the expected replica count afterwards.
+
+**BLOCKED: owner has no AWS access yet** if the cluster runs on AWS. Nothing has been applied to a real cluster. Source: PR #1289 body.
 
 ## A correction I owe, recorded so it is not re-derived
 
