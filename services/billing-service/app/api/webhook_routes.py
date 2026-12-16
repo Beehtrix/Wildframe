@@ -150,6 +150,24 @@ async def _handle_checkout_session_completed(
         )
 
 
+def _subscription_tier_and_price(
+    sub_obj: dict[str, Any],
+) -> tuple[RevenueTier | None, Decimal | None]:
+    """Tier (metadata) and monthly price (first subscription item) from Stripe."""
+    tier: RevenueTier | None = None
+    try:
+        tier = RevenueTier(str((sub_obj.get("metadata") or {}).get("tier", "")).lower())
+    except ValueError:
+        pass
+    price: Decimal | None = None
+    try:
+        item_price = sub_obj["items"]["data"][0]["price"]
+        price = from_minor_units(int(item_price["unit_amount"]), str(item_price["currency"]))
+    except (KeyError, IndexError, TypeError, ValueError, CurrencyError):
+        pass
+    return tier, price
+
+
 async def _handle_subscription_updated(
     event: dict[str, Any],
     service: BillingService,
@@ -168,7 +186,10 @@ async def _handle_subscription_updated(
     user_id = UUID(user_id_str)
     stripe_status = sub_obj.get("status")  # active, past_due, canceled, etc.
     event_created = event.get("created", 0)
-    await service.sync_subscription_from_stripe(user_id, stripe_status, event_created)
+    tier, monthly_price = _subscription_tier_and_price(sub_obj)
+    await service.sync_subscription_from_stripe(
+        user_id, stripe_status, event_created, tier=tier, monthly_price=monthly_price
+    )
     logger.info("Subscription synced for user %s (stripe_status=%s)", user_id, stripe_status)
 
 

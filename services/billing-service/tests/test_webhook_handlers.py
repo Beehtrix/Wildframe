@@ -263,7 +263,9 @@ class TestSubscriptionUpdated:
             ),
             svc,
         )
-        svc.sync_subscription_from_stripe.assert_awaited_once_with(user, "past_due", 1700000000)
+        svc.sync_subscription_from_stripe.assert_awaited_once_with(
+            user, "past_due", 1700000000, tier=None, monthly_price=None
+        )
 
     async def test_missing_created_defaults_to_zero(self):
         user = uuid4()
@@ -274,7 +276,9 @@ class TestSubscriptionUpdated:
         }
         svc = _service_mock()
         await _handle_subscription_updated(event, svc)
-        svc.sync_subscription_from_stripe.assert_awaited_once_with(user, "active", 0)
+        svc.sync_subscription_from_stripe.assert_awaited_once_with(
+            user, "active", 0, tier=None, monthly_price=None
+        )
 
     @pytest.mark.parametrize("status", ["active", "past_due", "canceled", "unpaid", "trialing"])
     async def test_arbitrary_stripe_status_is_passed_through_verbatim(self, status):
@@ -288,7 +292,9 @@ class TestSubscriptionUpdated:
             ),
             svc,
         )
-        svc.sync_subscription_from_stripe.assert_awaited_once_with(user, status, 5)
+        svc.sync_subscription_from_stripe.assert_awaited_once_with(
+            user, status, 5, tier=None, monthly_price=None
+        )
 
 
 class TestSubscriptionDeleted:
@@ -1413,3 +1419,21 @@ async def test_stripe_webhook_is_callable_directly(inbox_service):
                 request, service=inbox_service, stripe_signature="t=1,v1=abc"
             )
     assert result == {"status": "ok", "event_id": "evt_direct", "handled": True}
+
+
+class TestSubscriptionTierAndPriceFromStripe:
+    def test_reads_tier_from_metadata_and_price_from_the_first_item(self):
+        from app.api.webhook_routes import _subscription_tier_and_price
+        from app.models import RevenueTier
+
+        obj = {
+            "metadata": {"tier": "SVOD"},
+            "items": {"data": [{"price": {"unit_amount": 799, "currency": "usd"}}]},
+        }
+        assert _subscription_tier_and_price(obj) == (RevenueTier.SVOD, Decimal("7.99"))
+
+    @pytest.mark.parametrize("obj", [{}, {"items": {"data": []}}, {"metadata": {"tier": "x"}}])
+    def test_missing_or_unknown_fields_fall_back_to_none(self, obj):
+        from app.api.webhook_routes import _subscription_tier_and_price
+
+        assert _subscription_tier_and_price(obj) == (None, None)

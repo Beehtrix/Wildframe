@@ -363,7 +363,13 @@ class BillingService:
     # -----------------------------------------------------------------------
 
     async def sync_subscription_from_stripe(
-        self, user_id: UUID, stripe_status: str, event_created: int
+        self,
+        user_id: UUID,
+        stripe_status: str,
+        event_created: int,
+        *,
+        tier: RevenueTier | None = None,
+        monthly_price: Decimal | None = None,
     ) -> Subscription | None:
         """Reconcile local subscription from a Stripe event (#482).
 
@@ -372,6 +378,11 @@ class BillingService:
         to our FSM:
           - "active" -> ACTIVE
           - "canceled" / "unpaid" / "incomplete_expired" -> CANCELLED
+
+        On a transition to ACTIVE the tier and price are restored from the
+        Stripe subscription item (``tier`` / ``monthly_price``), defaulting to
+        SVOD at its list price, the only paid subscription tier. Without this a
+        re-activated subscriber stayed on the AVOD/0.00 a cancel had set (#1343).
         """
         # Lock the row so the guard below and the write are one atomic step:
         # a concurrent event for the same user waits here, then re-reads the
@@ -400,6 +411,13 @@ class BillingService:
             validate_transition(sub.status, target, SUBSCRIPTION_TRANSITIONS, context="stripe_sync")
             sub.status = target
             sub.is_active = target == SubscriptionStatus.ACTIVE
+            if target == SubscriptionStatus.ACTIVE:
+                restored = tier if tier is not None else RevenueTier.SVOD
+                sub.tier = restored
+                sub.monthly_price = (
+                    monthly_price if monthly_price is not None else TIER_PRICES[restored]
+                )
+                sub.cancelled_at = None
             if target == SubscriptionStatus.CANCELLED:
                 sub.cancelled_at = naive_utc_now()
                 sub.tier = RevenueTier.AVOD

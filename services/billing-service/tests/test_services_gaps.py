@@ -779,8 +779,9 @@ class TestSyncSubscriptionFromStripe:
         assert result is sub
         assert sub.status == SubscriptionStatus.ACTIVE
         assert sub.is_active is True
-        # Reactivation must not wipe the price or stamp a cancellation.
-        assert sub.tier == RevenueTier.AVOD
+        # Reactivation restores the paid tier (default SVOD) and clears the cancellation (#1343).
+        assert sub.tier == RevenueTier.SVOD
+        assert sub.monthly_price == Decimal("7.99")
         assert sub.cancelled_at is None
         assert sub.last_stripe_event_ts == 200
         svc.sub_repo.session.flush.assert_awaited_once()

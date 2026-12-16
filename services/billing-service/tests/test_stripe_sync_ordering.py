@@ -204,3 +204,37 @@ def test_subscription_read_for_sync_takes_a_row_lock():
         asyncio.run(SubscriptionRepository(_Session()).get_by_user_for_update(uuid4()))
     sql = str(captured[0].compile(dialect=postgresql.dialect()))
     assert "FOR UPDATE" in sql
+
+
+async def test_reactivation_restores_tier_and_price_under_the_lock(engine):
+    """canceled -> active: tier/price come back from the Stripe item (#1343)."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    user_id = await _seed(factory, ACTIVE)
+    for stripe_status, created, extra in (
+        ("canceled", 1000, {}),
+        ("active", 2000, {"tier": RevenueTier.SVOD, "monthly_price": Decimal("7.99")}),
+    ):
+        async with factory() as session:
+            svc = await get_billing_service(session)
+            await svc.sync_subscription_from_stripe(user_id, stripe_status, created, **extra)
+            await session.commit()
+    sub = await _committed(factory, user_id)
+    assert (sub.status, sub.tier, sub.monthly_price, sub.cancelled_at) == (
+        ACTIVE,
+        RevenueTier.SVOD,
+        Decimal("7.99"),
+        None,
+    )
+    assert sub.last_stripe_event_ts == 2000
+
+
+async def test_stale_active_does_not_restore_tier_on_a_cancelled_subscription(engine):
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    user_id = await _seed(factory, ACTIVE)
+    async with factory() as session:
+        svc = await get_billing_service(session)
+        await svc.sync_subscription_from_stripe(user_id, "canceled", 2000)
+        await svc.sync_subscription_from_stripe(user_id, "active", 1000)
+        await session.commit()
+    sub = await _committed(factory, user_id)
+    assert (sub.status, sub.tier) == (CANCELLED, RevenueTier.AVOD)
