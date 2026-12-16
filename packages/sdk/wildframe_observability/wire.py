@@ -118,9 +118,7 @@ def wire_observability(
     # before request logging and metrics see the request.
     app.add_middleware(MetricsMiddleware, service_name=service_name)
     app.add_middleware(RequestLoggingMiddleware, service_name=service_name)
-    app.add_middleware(
-        CorrelationMiddleware, trust_inbound_request_id=trust_inbound_request_id
-    )
+    app.add_middleware(CorrelationMiddleware, trust_inbound_request_id=trust_inbound_request_id)
 
     # Add Prometheus scrape endpoint.
     if not register_metrics:
