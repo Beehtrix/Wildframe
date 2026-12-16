@@ -89,6 +89,7 @@ class FakeProducer:
         }
         self.topics: list[str] = []
         self.sent: list[dict[str, Any]] = []
+        self.sent_headers: list[Any] = []
         self.started = 0
         self.stopped = 0
         type(self).instances.append(self)
@@ -101,11 +102,12 @@ class FakeProducer:
     async def stop(self) -> None:
         self.stopped += 1
 
-    async def send_and_wait(self, *, topic: str, key: Any, value: Any) -> None:
+    async def send_and_wait(self, *, topic: str, key: Any, value: Any, headers: Any = None) -> None:
         if type(self).send_error is not None:
             raise type(self).send_error
         self.topics.append(topic)
         self.sent.append({"topic": topic, "key": key, "value": value})
+        self.sent_headers.append(headers)
 
 
 class NoRetriesProducer(FakeProducer):

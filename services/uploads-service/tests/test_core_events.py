@@ -166,7 +166,7 @@ class FakeProducer:
         if FakeProducer.stop_error is not None:
             raise FakeProducer.stop_error
 
-    async def send_and_wait(self, *, topic, key, value) -> None:
+    async def send_and_wait(self, *, topic, key, value, headers=None) -> None:
         self.sent.append({"topic": topic, "key": key, "value": value})
 
 

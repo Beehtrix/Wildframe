@@ -53,6 +53,7 @@ Failure semantics (KafkaEventSubscriber)
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -82,6 +83,38 @@ from wildframe_events.topics import Topic
 logger = logging.getLogger(__name__)
 
 EventHandler = Callable[[DomainEvent], Any]
+
+
+@contextlib.contextmanager
+def _consumer_span(message: Any, event: DomainEvent):
+    """Run the body in a CONSUMER span parented on the producer's trace.
+
+    The trace context comes from the message's ``traceparent`` header. A
+    correlation ID carried in the headers fills ``event.correlation_id`` when
+    the envelope has none. No-op when OpenTelemetry is not installed.
+    """
+    try:
+        from opentelemetry import trace
+        from opentelemetry.trace import SpanKind
+        from wildframe_observability.tracing import context_from_kafka_headers
+    except ImportError:  # optional dependency
+        yield
+        return
+    ctx, hdrs = context_from_kafka_headers(getattr(message, "headers", None))
+    if not getattr(event, "correlation_id", None) and hdrs.get("x-correlation-id"):
+        event.correlation_id = hdrs["x-correlation-id"]
+    tracer = trace.get_tracer("wildframe_events.subscriber")
+    with tracer.start_as_current_span(
+        f"{event.topic} process",
+        context=ctx,
+        kind=SpanKind.CONSUMER,
+        attributes={
+            "messaging.system": "kafka",
+            "messaging.destination.name": event.topic,
+            "messaging.operation.type": "process",
+        },
+    ):
+        yield
 
 
 async def _run_with_event_correlation(event: DomainEvent, handler: EventHandler) -> None:
@@ -455,19 +488,20 @@ class KafkaEventSubscriber(EventSubscriber):
         if ts_ms and not event.server_time:
             event.server_time = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc).isoformat()
 
-        if self.dedup_store is not None:
-            marks: List[str] = []
-            for dedup_key in self._dedup_keys(event):
-                if not await self.dedup_store.check(dedup_key, self.dedup_ttl_seconds):
-                    self._note_duplicate(event)
-                    await self._commit(message)
-                    return
-                marks.append(dedup_key)
-            await self._dispatch(event)
-            for dedup_key in marks:
-                await self.dedup_store.mark(dedup_key, self.dedup_ttl_seconds)
-        else:
-            await self._dispatch(event)
+        with _consumer_span(message, event):
+            if self.dedup_store is not None:
+                marks: List[str] = []
+                for dedup_key in self._dedup_keys(event):
+                    if not await self.dedup_store.check(dedup_key, self.dedup_ttl_seconds):
+                        self._note_duplicate(event)
+                        await self._commit(message)
+                        return
+                    marks.append(dedup_key)
+                await self._dispatch(event)
+                for dedup_key in marks:
+                    await self.dedup_store.mark(dedup_key, self.dedup_ttl_seconds)
+            else:
+                await self._dispatch(event)
         await self._commit(message)
 
     async def _commit(self, message: Any) -> None:

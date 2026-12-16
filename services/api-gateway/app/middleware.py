@@ -17,6 +17,7 @@ from fastapi import HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from wildframe_auth import JWKSUnavailableError, JWTError, verify_token_with_jwks
 from starlette.middleware.base import BaseHTTPMiddleware
+from wildframe_observability.httpx_tracing import TracingTransport
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +181,12 @@ async def shared_client_lifespan():
         write=settings.UPSTREAM_WRITE_TIMEOUT,
         pool=settings.UPSTREAM_POOL_TIMEOUT,
     )
-    _shared_client = httpx.AsyncClient(limits=limits, timeout=timeout)
+    # TracingTransport runs each upstream call in a CLIENT span and sends a W3C
+    # `traceparent`, so a backend's server span joins the gateway's trace.
+    _shared_client = httpx.AsyncClient(
+        timeout=timeout,
+        transport=TracingTransport(httpx.AsyncHTTPTransport(limits=limits)),
+    )
     logger.info(
         "Shared AsyncClient initialized: max_connections=%d, max_keepalive=%d",
         settings.UPSTREAM_MAX_CONNECTIONS,

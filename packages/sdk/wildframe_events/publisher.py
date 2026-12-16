@@ -47,6 +47,35 @@ class EventTooLargeError(ValueError):
     """Raised when a serialized event exceeds ``max_payload_bytes``."""
 
 
+def _get_tracer():
+    """OTel tracer, or None when the observability SDK/OTel API is absent."""
+    try:
+        from opentelemetry import trace
+
+        return trace.get_tracer("wildframe_events.publisher")
+    except ImportError:  # optional dependency
+        return None
+
+
+def _trace_headers(event: "DomainEvent") -> list[tuple[str, bytes]]:
+    """Kafka headers carrying trace context and the correlation/request IDs.
+
+    The event's own ``correlation_id`` wins over the request contextvar so a
+    re-published event keeps its original correlation.
+    """
+    try:
+        from wildframe_observability.tracing import kafka_headers
+    except ImportError:  # optional dependency
+        return []
+    headers = [h for h in kafka_headers() if h[0] != "x-correlation-id"]
+    corr = getattr(event, "correlation_id", None)
+    if not corr:
+        corr = next((v.decode() for k, v in kafka_headers() if k == "x-correlation-id"), "")
+    if corr:
+        headers.append(("x-correlation-id", str(corr).encode("utf-8")))
+    return headers
+
+
 class EventPublisher(ABC):
     """Port (interface) for publishing domain events.
 
@@ -247,11 +276,29 @@ class KafkaEventPublisher(EventPublisher):
         """
         self.validate_event(event)
         producer = await self._get_producer()
-        await producer.send_and_wait(
-            topic=event.topic,
-            key=event.key,
-            value=event,
-        )
+        headers = _trace_headers(event)
+        tracer = _get_tracer()
+        if tracer is None:
+            await producer.send_and_wait(
+                topic=event.topic, key=event.key, value=event, headers=headers
+            )
+        else:
+            from opentelemetry.trace import SpanKind
+
+            with tracer.start_as_current_span(
+                f"{event.topic} publish",
+                kind=SpanKind.PRODUCER,
+                attributes={
+                    "messaging.system": "kafka",
+                    "messaging.destination.name": event.topic,
+                    "messaging.operation.type": "publish",
+                },
+            ):
+                # Inject inside the span so the consumer's span is its child.
+                headers = _trace_headers(event)
+                await producer.send_and_wait(
+                    topic=event.topic, key=event.key, value=event, headers=headers
+                )
         logger.info(
             "event published (kafka): topic=%s key=%s event_id=%s",
             event.topic,
