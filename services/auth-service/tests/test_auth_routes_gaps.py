@@ -801,7 +801,7 @@ class TestLogoutFailurePaths:
     def test_unexpected_error_becomes_opaque_500(self, client):
         with patch.object(
             auth_routes.TokenBlacklistRepository,
-            "create",
+            "create_if_absent",
             AsyncMock(side_effect=RuntimeError("blacklist table missing")),
         ):
             response = client.post(
@@ -1946,3 +1946,55 @@ class TestUnreachableThroughHttpDirectCalls:
 
         assert exc_info.value.status_code == 404
         assert exc_info.value.detail == "User not found"
+
+
+class TestLogoutConcurrency:
+    """Concurrent logouts of the same access token must all succeed (no 500)."""
+
+    def test_logout_survives_check_then_insert_race(self, client):
+        """Simulate the race window: both requests see 'not blacklisted' before
+        either inserts. The old check-then-insert code hit the unique constraint
+        and returned 500 on the loser."""
+        account = _register(client, email="logout-race@example.com")
+        with patch(
+            "app.repositories.TokenBlacklistRepository.is_blacklisted",
+            AsyncMock(return_value=False),
+        ):
+            for _ in range(3):
+                response = client.post("/api/v1/auth/logout", headers=account["headers"])
+                assert response.status_code == 204, response.text
+        me = client.get("/api/v1/auth/me", headers=account["headers"])
+        assert me.status_code == 401
+
+    def test_concurrent_inserts_leave_exactly_one_row(self, app_db):
+        import asyncio
+
+        from app.models import TokenBlacklist
+        from app.repositories import TokenBlacklistRepository
+        from sqlalchemy import func, select
+
+        _engine, factory = app_db
+        user_id = uuid.uuid4()
+        expires = datetime.now(UTC) + timedelta(minutes=15)
+
+        async def _logout():
+            async with factory() as session:
+                inserted = await TokenBlacklistRepository(session).create_if_absent(
+                    token_hash="race-hash", user_id=user_id, expires_at=expires
+                )
+                await session.commit()
+                return inserted
+
+        async def _run():
+            results = await asyncio.gather(*[_logout() for _ in range(8)])
+            async with factory() as session:
+                count = await session.scalar(
+                    select(func.count())
+                    .select_from(TokenBlacklist)
+                    .where(TokenBlacklist.token_hash == "race-hash")
+                )
+            return results, count
+
+        results, count = asyncio.run(_run())
+        assert count == 1
+        assert sum(results) == 1

@@ -403,7 +403,8 @@ async def logout(
         HTTPException: If token invalid
     """
     try:
-        has_refresh = bool(request and request.refresh_token)
+        refresh_token = request.refresh_token if request else None
+        has_refresh = bool(refresh_token)
         has_bearer = bool(authorization and authorization.startswith("Bearer "))
 
         if not has_refresh and not has_bearer:
@@ -412,11 +413,11 @@ async def logout(
                 detail="Missing or invalid authorization header",
             )
 
-        if has_refresh:
-            await auth_service.logout(request.refresh_token)
+        if refresh_token:
+            await auth_service.logout(refresh_token)
             await db.commit()
 
-        if has_bearer:
+        if authorization and has_bearer:
             token = authorization.replace("Bearer ", "")
             try:
                 payload = TokenManager.verify_token(token, token_type="access")
@@ -435,13 +436,13 @@ async def logout(
             user_id = UUID(payload.get("user_id") or payload.get("sub"))
             token_hash = TokenManager.hash_token(token)
             blacklist_repo = TokenBlacklistRepository(db)
-            # Idempotent: a repeat logout must not violate the primary key.
-            if not await blacklist_repo.is_blacklisted(token_hash):
-                expires_at = datetime.fromtimestamp(payload["exp"], tz=UTC)
-                await blacklist_repo.create(
-                    token_hash=token_hash, user_id=user_id, expires_at=expires_at
-                )
-                await db.commit()
+            # Idempotent and race-free: INSERT .. ON CONFLICT DO NOTHING, so a
+            # repeat or concurrent logout never violates the unique constraint.
+            expires_at = datetime.fromtimestamp(payload["exp"], tz=UTC)
+            await blacklist_repo.create_if_absent(
+                token_hash=token_hash, user_id=user_id, expires_at=expires_at
+            )
+            await db.commit()
 
     except HTTPException:
         raise
