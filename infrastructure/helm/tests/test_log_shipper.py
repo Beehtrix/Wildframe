@@ -16,7 +16,9 @@ SECRETS = ["secrets.metricsTokenKey=METRICS_TOKEN"]
 
 
 def kinds(out: str) -> set[tuple[str, str]]:
-    return {(d["kind"], d["metadata"]["name"]) for d in yaml.safe_load_all(out) if isinstance(d, dict)}
+    return {
+        (d["kind"], d["metadata"]["name"]) for d in yaml.safe_load_all(out) if isinstance(d, dict)
+    }
 
 
 def test_dev_defaults_render_no_shipper():
@@ -31,7 +33,9 @@ def test_staging_and_production_ship_logs_to_loki(values: Path):
     assert r.returncode == 0, r.stderr
     docs = [d for d in yaml.safe_load_all(r.stdout) if isinstance(d, dict)]
     assert ("DaemonSet", "promtail") in kinds(r.stdout)
-    cfg = next(d for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "promtail-config")
+    cfg = next(
+        d for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "promtail-config"
+    )
     conf = yaml.safe_load(cfg["data"]["config.yml"])
     assert conf["clients"][0]["url"].endswith("/loki/api/v1/push")
     assert conf["scrape_configs"][0]["kubernetes_sd_configs"][0]["namespaces"]["names"]
