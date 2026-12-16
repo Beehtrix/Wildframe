@@ -1,0 +1,7002 @@
+{
+ "version": 1,
+ "empty_total": 1607,
+ "summary": {
+  "routes.authn": {
+   "filled": 0,
+   "total": 225
+  },
+  "routes.authz": {
+   "filled": 0,
+   "total": 225
+  },
+  "routes.contract": {
+   "filled": 54,
+   "total": 225
+  },
+  "routes.fuzz": {
+   "filled": 0,
+   "total": 225
+  },
+  "routes.ratelimit": {
+   "filled": 0,
+   "total": 225
+  },
+  "services.slo": {
+   "filled": 0,
+   "total": 15
+  },
+  "services.dashboard": {
+   "filled": 0,
+   "total": 15
+  },
+  "services.trace_id": {
+   "filled": 0,
+   "total": 15
+  },
+  "services.readiness": {
+   "filled": 15,
+   "total": 15
+  },
+  "services.alembic": {
+   "filled": 0,
+   "total": 15
+  },
+  "services.runbook": {
+   "filled": 0,
+   "total": 15
+  },
+  "bugs.regression": {
+   "filled": 0,
+   "total": 391
+  },
+  "invariants.tested": {
+   "filled": 0,
+   "total": 17
+  },
+  "web.axe": {
+   "filled": 0,
+   "total": 15
+  },
+  "web.lighthouse": {
+   "filled": 0,
+   "total": 15
+  },
+  "web.journey": {
+   "filled": 0,
+   "total": 15
+  },
+  "supply.status": {
+   "filled": 0,
+   "total": 4
+  },
+  "compliance.status": {
+   "filled": 0,
+   "total": 4
+  }
+ },
+ "sections": {
+  "routes": {
+   "columns": [
+    "authn",
+    "authz",
+    "contract",
+    "fuzz",
+    "ratelimit"
+   ],
+   "rows": [
+    {
+     "id": "admin-service GET /api/v1/admin/alerts",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service POST /api/v1/admin/alerts",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/alerts/critical",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service POST /api/v1/admin/alerts/{alert_id}/acknowledge",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/audit",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/audit/admin/{admin_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/audit/resource/{resource_type}/{resource_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/config",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service POST /api/v1/admin/config",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/config/{key}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service POST /api/v1/admin/content/flag",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/content/flagged",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service POST /api/v1/admin/content/resolve",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/stats",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service POST /api/v1/admin/users/moderate",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/users/moderated",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /api/v1/admin/users/moderation/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "admin-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service GET /api/v1/analytics/content/{content_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service GET /api/v1/analytics/creators/{creator_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service POST /api/v1/analytics/events",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service GET /api/v1/analytics/user-events/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service POST /api/v1/analytics/view-events",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "analytics-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway GET /gateway/health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway GET /gateway/ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway GET /gateway/services",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway DELETE /{service:path}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway GET /{service:path}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway PATCH /{service:path}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway POST /{service:path}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "api-gateway PUT /{service:path}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /.well-known/jwks.json",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/change-password",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/login",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/logout",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/auth/me",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/mfa/disable",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/mfa/login-verify",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/mfa/setup",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/mfa/verify",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/refresh",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/register",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/resend-verification",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/step-up",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/auth/verify-email",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/privacy/consent",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/privacy/consent",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/privacy/consent/active",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/privacy/consent/{user_id}/{consent_type}/{jurisdiction}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service PATCH /api/v1/privacy/consent/{user_id}/{consent_type}/{jurisdiction}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/privacy/consent/{user_id}/{consent_type}/{jurisdiction}/grant",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/privacy/notices",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/privacy/notices",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/privacy/notices/current",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/privacy/notices/{version}/{jurisdiction}/{language}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service PATCH /api/v1/privacy/notices/{version}/{jurisdiction}/{language}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/privacy/notices/{version}/{jurisdiction}/{language}/deprecate",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service POST /api/v1/privacy/notices/{version}/{jurisdiction}/{language}/set-current",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /api/v1/privacy/preferences",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "auth-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service POST /api/v1/billing/cancel/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /api/v1/billing/creator-share",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /api/v1/billing/floor/{region_code}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /api/v1/billing/floors",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service POST /api/v1/billing/milestones",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service POST /api/v1/billing/milestones/{milestone_id}/kill",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service POST /api/v1/billing/milestones/{milestone_id}/release",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /api/v1/billing/payouts/{creator_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /api/v1/billing/pool",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service POST /api/v1/billing/purchase",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service POST /api/v1/billing/subscribe/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /api/v1/billing/subscription/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service POST /api/v1/billing/webhooks/stripe",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "billing-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/content",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/trending",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service DELETE /api/v1/content/{content_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service PUT /api/v1/content/{content_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}/cast",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/content/{content_id}/cast",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/content/{content_id}/publish",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}/ratings",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/content/{content_id}/ratings",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}/recommendations",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/content/{content_id}/recommendations",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}/seasons",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/content/{content_id}/seasons",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service DELETE /api/v1/content/{content_id}/seasons/{season_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}/seasons/{season_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service PUT /api/v1/content/{content_id}/seasons/{season_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}/seasons/{season_id}/episodes",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/content/{content_id}/seasons/{season_id}/episodes",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service DELETE /api/v1/content/{content_id}/seasons/{season_id}/episodes/{episode_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/content/{content_id}/seasons/{season_id}/episodes/{episode_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service PUT /api/v1/content/{content_id}/seasons/{season_id}/episodes/{episode_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/genres",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/genres",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service DELETE /api/v1/genres/{genre_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /api/v1/genres/{genre_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service PUT /api/v1/genres/{genre_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service POST /api/v1/reindex",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "content-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service POST /api/v1/admin/creators/{creator_id}/milestones",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service POST /api/v1/admin/creators/{creator_id}/milestones/{mid}/kill",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service POST /api/v1/admin/creators/{creator_id}/milestones/{mid}/release",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service POST /api/v1/admin/creators/{creator_id}/milestones/{mid}/tranches",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service POST /api/v1/admin/creators/{creator_id}/payouts",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service GET /api/v1/creators/me",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service PUT /api/v1/creators/me",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service GET /api/v1/creators/me/balance",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service GET /api/v1/creators/me/floor",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service GET /api/v1/creators/me/ledger",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service POST /api/v1/creators/onboard",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "creators-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "media-pipeline GET /api/v1/pipeline/jobs/{job_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "media-pipeline POST /api/v1/pipeline/jobs/{upload_session_id}/start",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "media-pipeline GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "media-pipeline GET /media/job-status/{content_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "media-pipeline POST /media/transcode",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "media-pipeline GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "media-pipeline GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service POST /api/v1/moderation/decisions",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service POST /api/v1/moderation/flags",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service GET /api/v1/moderation/health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service GET /api/v1/moderation/queue",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service GET /api/v1/moderation/strikes/{creator_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "moderation-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service GET /api/v1/notifications/preferences",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service PUT /api/v1/notifications/preferences",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service POST /api/v1/notifications/send",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service GET /api/v1/notifications/unread-count/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service GET /api/v1/notifications/unread/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service DELETE /api/v1/notifications/{notification_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service POST /api/v1/notifications/{notification_id}/read",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service POST /api/v1/notifications/{notification_id}/retry",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "notification-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "recommendation-service GET /api/v1/recommendations/for-user/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "recommendation-service PUT /api/v1/recommendations/preferences/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "recommendation-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "recommendation-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "recommendation-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service DELETE /api/v1/search/content/{content_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service DELETE /api/v1/search/index/{index_name}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service GET /api/v1/search/query",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service POST /api/v1/search/reindex",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service GET /api/v1/search/trending",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "search-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/cdn-regions",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/cdn-regions",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/cdn-regions/{region_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/download-sessions",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/download-sessions/{download_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service PATCH /api/v1/download-sessions/{download_id}/progress",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/episodes/{episode_id}/manifest",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/manifests",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/manifests/{manifest_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/playback-sessions",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/playback-sessions/signed-url",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/playback-sessions/{session_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service PATCH /api/v1/playback-sessions/{session_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/playback-sessions/{session_id}/end",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/quality-profiles",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/quality-profiles",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/quality-profiles/{profile_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service POST /api/v1/transcoding-jobs",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/transcoding-jobs/pending",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/transcoding-jobs/{job_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service PATCH /api/v1/transcoding-jobs/{job_id}/progress",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/users/{user_id}/downloads",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /api/v1/users/{user_id}/playback-sessions",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "streaming-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service POST /api/v1/uploads/sessions",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service GET /api/v1/uploads/sessions/{session_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service POST /api/v1/uploads/sessions/{session_id}/abort",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service POST /api/v1/uploads/sessions/{session_id}/chunks",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service POST /api/v1/uploads/sessions/{session_id}/complete",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "uploads-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service POST /api/v1/devices",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service DELETE /api/v1/devices/{device_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service PATCH /api/v1/devices/{device_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service POST /api/v1/devices/{device_id}/deactivate",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /api/v1/devices/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /api/v1/preferences/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service PATCH /api/v1/preferences/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service POST /api/v1/profiles",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /api/v1/profiles/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service PATCH /api/v1/profiles/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": "tests/contract/test_route_drift.py",
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /api/v1/profiles/{user_id}/complete",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service POST /api/v1/profiles/{user_id}/onboarding/complete",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /api/v1/subscriptions/{user_id}",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service POST /api/v1/subscriptions/{user_id}/upgrade",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /health",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /metrics",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    },
+    {
+     "id": "user-service GET /ready",
+     "cells": {
+      "authn": null,
+      "authz": null,
+      "contract": null,
+      "fuzz": null,
+      "ratelimit": null
+     }
+    }
+   ]
+  },
+  "services": {
+   "columns": [
+    "slo",
+    "dashboard",
+    "trace_id",
+    "readiness",
+    "alembic",
+    "runbook"
+   ],
+   "rows": [
+    {
+     "id": "admin-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/admin-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "analytics-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/analytics-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "api-gateway",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/api-gateway/app/api/gateway_routes.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "auth-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/auth-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "billing-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/billing-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "content-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/content-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "creators-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/creators-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "media-pipeline",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/media-pipeline/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "moderation-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/moderation-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "notification-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/notification-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "recommendation-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/recommendation-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "search-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/search-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "streaming-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/streaming-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "uploads-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/uploads-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    },
+    {
+     "id": "user-service",
+     "cells": {
+      "slo": null,
+      "dashboard": null,
+      "trace_id": null,
+      "readiness": "services/user-service/app/main.py",
+      "alembic": null,
+      "runbook": null
+     }
+    }
+   ]
+  },
+  "bugs": {
+   "columns": [
+    "regression"
+   ],
+   "rows": [
+    {
+     "id": "00af6fe886",
+     "sha": "00af6fe886b7ee11999aff7fb6222e74dbf28680",
+     "kind": "commit",
+     "subject": "fix(lint): api-gateway mypy no-any-return + union-attr (Backend Lint)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "01d76f9d01",
+     "sha": "01d76f9d0161a9543212d15b7ac04bd31b103f9e",
+     "kind": "commit",
+     "subject": "fix(ci): add testcontainers postgresql extra, fix SDK exports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "020421edd4",
+     "sha": "020421edd4752e3889f39a8b5df6dadf76ea21f4",
+     "kind": "commit",
+     "subject": "fix(auth): revoke access tokens on password change, single-use email verification, MFA verify rate limit, admin role versioning (#77 #79 #80 #81 #97 #98 #99 #100 #101)",
+     "refs": [
+      "#77",
+      "#79",
+      "#80",
+      "#81",
+      "#97",
+      "#98",
+      "#99",
+      "#100",
+      "#101"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "025e8ef331",
+     "sha": "025e8ef331586c53bfbe833122d0b4e7b026df3d",
+     "kind": "commit",
+     "subject": "fix: remove middleware directory, add age_middleware to middleware.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "037252f5a9",
+     "sha": "037252f5a92e62f90abc15548cbd38e1de9267c4",
+     "kind": "commit",
+     "subject": "fix(auth-service): never commit a failed user.moderated apply (#1115) (#1139)",
+     "refs": [
+      "#1115",
+      "#1139"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "038138d9cd",
+     "sha": "038138d9cd97b33dcffcda01d48bc4a8e463fd90",
+     "kind": "commit",
+     "subject": "fix(moderation-service): mypy strict 0 errors + 25 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0404ac0744",
+     "sha": "0404ac0744666c713e0d65b855342c412b4b9503",
+     "kind": "commit",
+     "subject": "fix: audit hardening for SDK, web, infra, CI",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "04fa328bc2",
+     "sha": "04fa328bc27aa93e2529f439df57dbe4be6912c1",
+     "kind": "commit",
+     "subject": "fix(ci): repair service tests, add PostgreSQL service to CI, fix SDK exports, fix media/content testcontainers",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0a9b26146f",
+     "sha": "0a9b26146ff8f4c5a01899530968af2271f08180",
+     "kind": "commit",
+     "subject": "fix: 8 crash/data bugs across services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0ac90c9b40",
+     "sha": "0ac90c9b40e6b6fa81c71a64d8003757298114da",
+     "kind": "commit",
+     "subject": "fix: re-add requires-python to [project] for 13 services (poetry python range)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0aeddbb652",
+     "sha": "0aeddbb65220f7544a792a686a91f53dcf75a2d8",
+     "kind": "commit",
+     "subject": "fix(ci): add wildframe-compliance to auth-service and admin-service dependencies",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0b039f2a35",
+     "sha": "0b039f2a35e76d2434221d84931d50e5648083d1",
+     "kind": "commit",
+     "subject": "fix(api-gateway): [#59] split liveness / readiness; bounded Redis ping",
+     "refs": [
+      "#59"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0cee70a2ea",
+     "sha": "0cee70a2ea3e6796fd9e56ec053fbc487bccdf24",
+     "kind": "commit",
+     "subject": "fix(streaming): settings import, get_db alias, __main__ port",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0d723b52e6",
+     "sha": "0d723b52e6ff754e63ab76d404600abdab7f3cf0",
+     "kind": "commit",
+     "subject": "fix(contract): add comprehensive known frontend-only paths for auth, content, streaming",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0da787eaec",
+     "sha": "0da787eaec3368b676a73634d5380664a5f852be",
+     "kind": "commit",
+     "subject": "fix(ci): use --config-file for mypy to pick up service-level config",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0daa41f953",
+     "sha": "0daa41f953cca14fec8064d15be75eda6da0f688",
+     "kind": "commit",
+     "subject": "fix: upgrade asyncpg to 0.30.0, add pytest-cov, local pytest.ini files, fix sdk path",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0dd4af3681",
+     "sha": "0dd4af36812622140afae636a576b03f986893bf",
+     "kind": "commit",
+     "subject": "fix(notification-service): mypy strict 0 errors + 10 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0e037f848f",
+     "sha": "0e037f848f624c6d1b3c457ef8a75ce7d2d16a00",
+     "kind": "commit",
+     "subject": "fix(ci): fix Semgrep action version to v1",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0ef83ad4e9",
+     "sha": "0ef83ad4e94aae0d0550aa8d38ad8bcb85325bc4",
+     "kind": "commit",
+     "subject": "fix(billing): make refund reconciliation authoritative and invoice-linked (#798)",
+     "refs": [
+      "#798"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "0f62032d13",
+     "sha": "0f62032d13bfee85246622688f88c013ac6312f1",
+     "kind": "commit",
+     "subject": "fix(web): make tab-count and episode separators real text nodes (#1157)",
+     "refs": [
+      "#987",
+      "#1153",
+      "#1157"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "1050c05184",
+     "sha": "1050c05184e997f91453e0d8044a70a107aa3d43",
+     "kind": "commit",
+     "subject": "fix(auth): token-type separation downstream, password change revokes sessions, inactive accounts blocked (#221)",
+     "refs": [
+      "#221"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "106765c908",
+     "sha": "106765c90810664f1f878bd285d86fd5f03f6a33",
+     "kind": "commit",
+     "subject": "fix(ci): use Semgrep action main branch for latest version",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "11663c9e45",
+     "sha": "11663c9e457d36b4928c6e8e0ce942a6b615f780",
+     "kind": "commit",
+     "subject": "fix: update test import for api-gateway age middleware",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "1234b2b08d",
+     "sha": "1234b2b08d941a54bf0e607963736e8f070e5119",
+     "kind": "commit",
+     "subject": "fix(services): wire routers, fix DB imports, remove empty shadowing dirs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "12bc890f19",
+     "sha": "12bc890f19a83bd7c100bf7671bf8eaeef700c2d",
+     "kind": "commit",
+     "subject": "fix(web): Netflix-style UI redesign, placeholder loading surfaces, runtime bug fixes",
+     "refs": [
+      "#141414"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "12ccb8c10f",
+     "sha": "12ccb8c10f0e8e5c99c0814829749cfd5f22beb0",
+     "kind": "commit",
+     "subject": "fix(security): real admin step-up for destructive actions (#794)",
+     "refs": [
+      "#794"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "12cd5f9c6e",
+     "sha": "12cd5f9c6e71348bbbd156a72120c19e7a6fa267",
+     "kind": "commit",
+     "subject": "fix: add mypy to analytics-service dev dependencies",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "12d35f0c73",
+     "sha": "12d35f0c73226183c72d730933306db02ee7ac64",
+     "kind": "commit",
+     "subject": "fix(ruff/black): final lint cleanup across all test files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "13eaf966c8",
+     "sha": "13eaf966c813dd72f7475bad7f1f7164016ddb85",
+     "kind": "commit",
+     "subject": "fix(admin,moderation): enforce admin auth on moderation surface, token-derived actor identity, atomic mutation+audit, real audit IPs (#225)",
+     "refs": [
+      "#225"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "155ff42d52",
+     "sha": "155ff42d525ed1fca9c4179480bbb335ab4eea96",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignores for jose imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "15fb2a14cc",
+     "sha": "15fb2a14ccd182db2cfe4a6789e17366997b68ce",
+     "kind": "commit",
+     "subject": "fix(frontend): add upgrade-insecure-requests to CSP directives",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "15ff533407",
+     "sha": "15ff533407d75e2a7b6adebda2cd8b76c3995b2e",
+     "kind": "commit",
+     "subject": "fix: add CreatorCommerce model to creators-service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "16391f0f1f",
+     "sha": "16391f0f1f5dd4da2b86d3a3b1114c07af900313",
+     "kind": "commit",
+     "subject": "fix(ci): repair service test imports, fixtures, and production bugs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "16471ca07b",
+     "sha": "16471ca07b454253f6f0a6d38b437501b8c87168",
+     "kind": "commit",
+     "subject": "fix: clean media-pipeline events imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "168643c23a",
+     "sha": "168643c23a84475609344467260caf2941e323d0",
+     "kind": "commit",
+     "subject": "fix(ci): guard optional ModuleSpec in admin loaders, use python-jose in gateway (#840)",
+     "refs": [
+      "#840"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "16a021d7c6",
+     "sha": "16a021d7c65c95d22738053b084e3d61af46b9c6",
+     "kind": "commit",
+     "subject": "fix(ci): fix Semgrep action version to v1.0.0",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "18a3a30515",
+     "sha": "18a3a3051559d6519505f93e86d0c2fdb8cddcde",
+     "kind": "commit",
+     "subject": "fix(mypy): add TYPE_CHECKING import and proper type for uploads-service producer",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "1c3aebf8f2",
+     "sha": "1c3aebf8f2871f209e94713a65faf5d806a13f17",
+     "kind": "commit",
+     "subject": "fix(mypy): remove ignore comment from JWTError import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "1cf6a7bdfc",
+     "sha": "1cf6a7bdfcd9e26a44f1545b49db2dc7d516b539",
+     "kind": "commit",
+     "subject": "fix(black): format 10 files after model test additions",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "1cff81685b",
+     "sha": "1cff81685bdc4ac0e05cc3b00cab04fea22f070e",
+     "kind": "commit",
+     "subject": "fix(auth-service,ruff): revert UI-commit datetime regression, pin ruff select",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2053d7a427",
+     "sha": "2053d7a42706abaf65e183b621fce14133ed284e",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignore from JWTError except clause",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "209b2f0ada",
+     "sha": "209b2f0adafd2c608abbf461b67f2094b43088bc",
+     "kind": "commit",
+     "subject": "fix(pyproject): restore [tool.mypy] header",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2137814a28",
+     "sha": "2137814a28b16b302a0d3deb245b15cd9045d7c2",
+     "kind": "commit",
+     "subject": "fix: fix service imports, add setuptools, fix Dockerfile poetry install",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "21c4764094",
+     "sha": "21c4764094b4fa576dcd22c2deaf39d4a631a190",
+     "kind": "commit",
+     "subject": "fix(gateway): make the fixed-window rate limit increment atomic with its TTL (#1127)",
+     "refs": [
+      "#1116",
+      "#1127"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "21f2192feb",
+     "sha": "21f2192feb8c06478f7edd655c02a6e8ad6cf107",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore to JWTError import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "21fd2bfdd2",
+     "sha": "21fd2bfdd2ad80f647f27c4bb9f555528a8b9f6a",
+     "kind": "commit",
+     "subject": "fix: resolve creators-service test failures",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "22a771f7aa",
+     "sha": "22a771f7aa6ceffca27831529dd5854356cfdc13",
+     "kind": "commit",
+     "subject": "fix(admin): honor content moderation status safely (#1105)",
+     "refs": [
+      "#1051",
+      "#1105"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "233a641d97",
+     "sha": "233a641d978261c0a76f0502d6c6558cfa4bcb0c",
+     "kind": "commit",
+     "subject": "fix(security): fail-closed auth rate limiting when Redis unavailable (#792)",
+     "refs": [
+      "#792"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2441904f1d",
+     "sha": "2441904f1d77f302285c9593af1826295728afd3",
+     "kind": "commit",
+     "subject": "fix: model tests pass across all 15 services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "247785a1c9",
+     "sha": "247785a1c98521e1b8a784da3c5be6c16a83b335",
+     "kind": "commit",
+     "subject": "fix(gateway): enforce independent IP and account rate limits (#800)",
+     "refs": [
+      "#800"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "24afad15b6",
+     "sha": "24afad15b60ea7e5b4a3bac59e8c96085955bf8c",
+     "kind": "commit",
+     "subject": "fix(ci): add --warn-unused-configs to mypy for debugging",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2510e8f82f",
+     "sha": "2510e8f82fe085e37c1bc84f637732af6e62588a",
+     "kind": "commit",
+     "subject": "fix(ci): make wildframe_compliance a clean package without path dependencies",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2528637a61",
+     "sha": "2528637a61ca10a6233c77a4835bfbb2013e10be",
+     "kind": "commit",
+     "subject": "fix(black): format 3 more files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "253d791b3c",
+     "sha": "253d791b3ce337a406a12997969752e54dff6b6c",
+     "kind": "commit",
+     "subject": "fix(uploads): JWT audience check, commit on write, schema drift; pin upload lifecycle (#217)",
+     "refs": [
+      "#43",
+      "#44",
+      "#217",
+      "#536"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "25d2e098ef",
+     "sha": "25d2e098efd4da369a78312f4b719bcb2fb7ccf1",
+     "kind": "commit",
+     "subject": "fix: resolve remaining lint errors (F404, RUF012, PLW0127, SIM102, import sorting)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "26b84bc305",
+     "sha": "26b84bc30599747c8b2cdbd79e65d87a52a2a00c",
+     "kind": "commit",
+     "subject": "fix(search): call the column default in upsert set_ (update path crashed)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "277fe1a4b3",
+     "sha": "277fe1a4b30b71f46afc6b82201ab0e831c5bfaa",
+     "kind": "commit",
+     "subject": "fix(mypy): drop inline aiokafka ignore in user-service consumer (config override covers it)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "27b0f62fee",
+     "sha": "27b0f62fee19f4143b2b16b4ae40751c0b24db08",
+     "kind": "commit",
+     "subject": "fix: auth-service routes — call service methods with correct signatures",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "28a7e725a7",
+     "sha": "28a7e725a760850e1cc2b476a634d25ebf0c7cc6",
+     "kind": "commit",
+     "subject": "fix: lint formatting and mypy config",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "28b0fea7f9",
+     "sha": "28b0fea7f9eab2b6dda91980c5e2afe58fe8c161",
+     "kind": "commit",
+     "subject": "fix(ci): use only p/security-audit for Semgrep to avoid MEDIUM severity error",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2925f80ad0",
+     "sha": "2925f80ad0f295bcdd1fc5bc65dbffe7b93f3bd7",
+     "kind": "commit",
+     "subject": "fix(gateway): sanitize X-Forwarded-For so attacker input not trusted (#799)",
+     "refs": [
+      "#799"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2ad9fd64b4",
+     "sha": "2ad9fd64b4cd4181b64f45a814f00dada39a0229",
+     "kind": "commit",
+     "subject": "fix: CI tests — auth test_api temp-file DB, health status degraded, user-service remove nonexistent method tests",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2b1427c5ab",
+     "sha": "2b1427c5ab5bd05bd3a5e99b88d920b7a0bc9dbd",
+     "kind": "commit",
+     "subject": "fix(mypy): fix type: ignore syntax in privacy.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2b329a4261",
+     "sha": "2b329a42618c088dc5c7474dbdfddb2f341f5d1c",
+     "kind": "commit",
+     "subject": "fix(black): format 7 more files after model test additions",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2b7d412aa5",
+     "sha": "2b7d412aa5116db55d74d44b4057399b26199282",
+     "kind": "commit",
+     "subject": "fix(mypy): remove redundant type ignores and trailing comma",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2b863c763f",
+     "sha": "2b863c763f26be13fe04c29042c314f57206909e",
+     "kind": "commit",
+     "subject": "fix: resolve test failures across all 15 microservices",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2bf02b0e0b",
+     "sha": "2bf02b0e0bd165995422f62eadde757cbb197f70",
+     "kind": "commit",
+     "subject": "fix(ci): revert wildframe_compliance to proper dependencies",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2d1f0131f6",
+     "sha": "2d1f0131f63a13228dcc980297f2825d791c317e",
+     "kind": "commit",
+     "subject": "fix(security): prevent upload session impersonation",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2d2b792862",
+     "sha": "2d2b7928624f156711b3ba90deb8b806f3e3cc41",
+     "kind": "commit",
+     "subject": "fix(ci): Dockerfile drifted to pnpm after npm-workspace switch",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2d7b9a3a25",
+     "sha": "2d7b9a3a25d4f4e6be541ad977d3dd0c2b70c61d",
+     "kind": "commit",
+     "subject": "fix(web): truthful signup error copy — 'already exists' only on real 409",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2da7e3da73",
+     "sha": "2da7e3da738236e56df7a7222d899b27c25336d7",
+     "kind": "commit",
+     "subject": "fix: delete stale app/tests superseded by root tests; fix moderation strikes route test mocks",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2db91be1da",
+     "sha": "2db91be1dae585e447d10e7172b238d6b0ec5ddb",
+     "kind": "commit",
+     "subject": "fix(ci): update Semgrep config to use p/ci instead of p/owasp-top-ten to fix MEDIUM severity error",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2eac7ab271",
+     "sha": "2eac7ab2717edea98dc20af54d2b8ef85ea6da75",
+     "kind": "commit",
+     "subject": "fix(recommendation): [#56] resolve disliked genres by slug OR name",
+     "refs": [
+      "#56"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2f14fc8c0b",
+     "sha": "2f14fc8c0bf5abb11049acd210390d9ec3feba2f",
+     "kind": "commit",
+     "subject": "fix: use hash_password method in auth-service conftest",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "2fdf0609a1",
+     "sha": "2fdf0609a1906dea3ef57725c286aa8cb99ab5c8",
+     "kind": "commit",
+     "subject": "fix(ci): add explicit read-only permissions to backend-test and frontend-smoke jobs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3023278e96",
+     "sha": "3023278e96320fee94a5dac1a2a0558de63ad851",
+     "kind": "commit",
+     "subject": "fix: full audit — 22 issues fixed across infra, compose, services, CI",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "306dd4629f",
+     "sha": "306dd4629f29fbe4143df986e7dd65c9332f58f8",
+     "kind": "commit",
+     "subject": "fix(content): gate POST /reindex behind admin and return honest 501 (#1138) (#1172)",
+     "refs": [
+      "#1138",
+      "#1172"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3104b13714",
+     "sha": "3104b137148387ffaa157d75624632f50eed301e",
+     "kind": "commit",
+     "subject": "fix(ci): remove wildframe_compliance tests for removed modules",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3196708ddb",
+     "sha": "3196708ddb0fc2d85702cedccd7d675c98b75cc9",
+     "kind": "commit",
+     "subject": "fix(black): format billing-service services.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "31b0a123b6",
+     "sha": "31b0a123b66233f54f9768e5d0142661c09ccfea",
+     "kind": "commit",
+     "subject": "fix(analytics): client_event_id idempotency enforced by a unique key at commit (#1143) (#1170)",
+     "refs": [
+      "#1143",
+      "#1170"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "31f445ac3a",
+     "sha": "31f445ac3adedba87e24be04392f52894c5c9d4f",
+     "kind": "commit",
+     "subject": "fix(ci): pin Semgrep action to immutable SHA (#806)",
+     "refs": [
+      "#806"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "32d6e138da",
+     "sha": "32d6e138da991d317bbceab9690b6219e4f8f77d",
+     "kind": "commit",
+     "subject": "fix(deps): regenerate the root lockfile's stale content hash (#1042)",
+     "refs": [
+      "#1042"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "34f95e2301",
+     "sha": "34f95e23011142b6e3d35a42dbde6c44209dbd38",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignores to Depends parameters in auth-service privacy.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "35855d1635",
+     "sha": "35855d163577cd21a589809415b04e2e4b4de11a",
+     "kind": "commit",
+     "subject": "fix(mypy): add JWTError import to streaming-service routes",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "35b3a3d085",
+     "sha": "35b3a3d085776a7ea91eb3105b1c3ef6d82420ae",
+     "kind": "commit",
+     "subject": "fix(mypy): remove types-jose stub (package doesn't exist)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "35ba0ea50b",
+     "sha": "35ba0ea50bab9e32b01bffe1d45c55fbb6244e1b",
+     "kind": "commit",
+     "subject": "fix: resolve mypy errors across all 15 services and SDK",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3630c22d30",
+     "sha": "3630c22d308c94917a5bbb673ae178275980f1f3",
+     "kind": "commit",
+     "subject": "fix: stabilize final test contracts and CI SDK dependencies",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "367a94e611",
+     "sha": "367a94e611044e5f378d340de61fa404972eef90",
+     "kind": "commit",
+     "subject": "fix(web,kafka): signup client validation matches NIST policy; kafka healthcheck headroom",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "379528c32d",
+     "sha": "379528c32d36c429c2f43e7779a25b7f872568b2",
+     "kind": "commit",
+     "subject": "fix: simplify auth-service conftest imports for CI compatibility",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "385f1bf47b",
+     "sha": "385f1bf47beee9b5f587e6c8f9747e5b27881a75",
+     "kind": "commit",
+     "subject": "fix(ruff): add F821 ignore for auth-service routes jose import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "391e3d142c",
+     "sha": "391e3d142c088f09f89a6cf410da60aae2e30696",
+     "kind": "commit",
+     "subject": "fix(security): enforce production secret validation consistently (#793)",
+     "refs": [
+      "#793"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "397ce2712a",
+     "sha": "397ce2712a0861b464c0b4c7965119235a230e20",
+     "kind": "commit",
+     "subject": "fix: apply black formatting to all service files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "39f93ece3a",
+     "sha": "39f93ece3abdac1d05eaa161af61fc46fc95e997",
+     "kind": "commit",
+     "subject": "fix(ci): remove wildframe_compliance from slowest tests command",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3a0c9842c8",
+     "sha": "3a0c9842c829651d33075e41bc6c67664b8625ae",
+     "kind": "commit",
+     "subject": "fix: resolve final test failures and lint issues",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3a99028a42",
+     "sha": "3a99028a420c5916f5aa3c4392a607b27de89cd5",
+     "kind": "commit",
+     "subject": "fix: CI/CD green — ruff B008 noqa, SDK path dep fix",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3ad5fc9d0f",
+     "sha": "3ad5fc9d0ffad9b852d382a22d9500bbd426c801",
+     "kind": "commit",
+     "subject": "fix(ci): repair service test fixtures, restore authorization checks, add PostgreSQL CI service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3ae24efdbb",
+     "sha": "3ae24efdbbb282eff47c6510c7af32b04ac1b787",
+     "kind": "commit",
+     "subject": "fix(deps): bump certifi to 2026.10.18 in analytics and creators locks (CRITICAL GHSA-6q48-6c7w-9gw2) (#1217)",
+     "refs": [
+      "#1217"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3ae9747195",
+     "sha": "3ae9747195bc8df4a09989c3cea0e6c0b2e0aa89",
+     "kind": "commit",
+     "subject": "fix(tests): repair service test imports and formatting",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3af65b541f",
+     "sha": "3af65b541f1c2147455980b42929f85d8f34d22f",
+     "kind": "commit",
+     "subject": "fix: role claim for admin UI, billing persist, admin response schemas",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3c3b10ecac",
+     "sha": "3c3b10ecac60a7c87fb99ccc6f8e8c2b39e9f0ff",
+     "kind": "commit",
+     "subject": "fix(ruff): add E741 ignore for test files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3cbc4486d1",
+     "sha": "3cbc4486d194d3702d73c55444ec0d6e71a0a557",
+     "kind": "commit",
+     "subject": "fix(media-pipeline): commit job lease before stages run; fence result writes (#1141) (#1167)",
+     "refs": [
+      "#1141",
+      "#1167"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3d614e9fe1",
+     "sha": "3d614e9fe1179eb8e8d0197f9a1a1721e9c22d79",
+     "kind": "commit",
+     "subject": "fix: CI/CD — fastapi 0.111 pin (fixes FieldInfo.in_ bug), CI matrix service names",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3d765ae769",
+     "sha": "3d765ae769483cabf823c7fde58b98fe663a108e",
+     "kind": "commit",
+     "subject": "fix(mypy): add aiokafka module override for missing stubs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3de88d4e0d",
+     "sha": "3de88d4e0d32ec4520a314ad2921ce08cf61ea36",
+     "kind": "commit",
+     "subject": "fix(search,content): propagate content deletes/unpublishes to the index via Kafka, harden index lifecycle (#227)",
+     "refs": [
+      "#227"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3e65fcbe90",
+     "sha": "3e65fcbe90cc0f44d916f9ab0f6df6e687349e06",
+     "kind": "commit",
+     "subject": "fix(security): replace shared HS256 with RS256 + JWKS (#790)",
+     "refs": [
+      "#790"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3ea018d0ff",
+     "sha": "3ea018d0ff46ea607220598406bce2271c59dd25",
+     "kind": "commit",
+     "subject": "fix(user-service): mypy clean - add missing ignores, remove unused",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3f5f072339",
+     "sha": "3f5f072339c0c76ae86996c7f3f36b09d5ab99c8",
+     "kind": "commit",
+     "subject": "fix: auth-service API tests green — register auto-login tokens, logout dual-mode, change-password schema",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3f79de6f13",
+     "sha": "3f79de6f139654b053d650471d697d8e22cf5ed7",
+     "kind": "commit",
+     "subject": "fix(ci): correct media-pipeline SQLAlchemy annotations, remove phantom require_artifact import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3fdfaf1c43",
+     "sha": "3fdfaf1c432ef9e8188fe84d6d4cba8f49612f5e",
+     "kind": "commit",
+     "subject": "fix(lint): remove duplicate imports in model tests",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "3ffdb1841f",
+     "sha": "3ffdb1841fbdab41f5ebccc2d553f78c1484ed1a",
+     "kind": "commit",
+     "subject": "fix(user-service): add __init__.py to tests directory for proper imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4002d4dc9e",
+     "sha": "4002d4dc9edd510d43a823f23b08d8e867cf0753",
+     "kind": "commit",
+     "subject": "fix(uploads): add KAFKA_BOOTSTRAP_SERVERS setting for event publisher",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4140b94120",
+     "sha": "4140b94120e06b7fcf50c97da40d544251cd782d",
+     "kind": "commit",
+     "subject": "fix(ci): unbreak PR CI — PYTHONPATH under set -u, trivy-action ref, black 26.5.1 formatting",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "41dda5dce6",
+     "sha": "41dda5dce69d4663ad66d34586892dbbe3945871",
+     "kind": "commit",
+     "subject": "fix(certs): derive dev certificate SANs from the host's interfaces (#1032)",
+     "refs": [
+      "#1032",
+      "#1038"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4221f25cf9",
+     "sha": "4221f25cf9bbf7c930c3bb47c8b665bce1e4d3ab",
+     "kind": "commit",
+     "subject": "Fix docker-compose: add packages/sdk volume to all services; add missing creators/moderation/uploads services; add missing databases to init script",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "432244b962",
+     "sha": "432244b962dbab5928244e9a51ad4ffe47a755e1",
+     "kind": "commit",
+     "subject": "fix(user-service): mypy clean - repos return list, ignore Column assignments, test schema args",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "43da910961",
+     "sha": "43da910961c7e46cdc1f4e9ffb0dae53a933d276",
+     "kind": "commit",
+     "subject": "Fix ruff lint: E501 line too long, F401 unused import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4487e70749",
+     "sha": "4487e707490f44f59fdfc24f859b1afd7ce5b571",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignore from JWTError except clause",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "45bb13af58",
+     "sha": "45bb13af5873aa878902710ca15f63a64c491ab4",
+     "kind": "commit",
+     "subject": "fix(helm): give KafkaTopic CRs RFC 1123 names and an explicit spec.topicName (#1128) (#1140)",
+     "refs": [
+      "#1128",
+      "#1140"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "479094476d",
+     "sha": "479094476d30e13f58c20a6a77c47e0ad31c2189",
+     "kind": "commit",
+     "subject": "fix: CI/CD — asyncpg 0.30 (py3.13), python-multipart 0.0.9, per-test DB isolation",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4a14994921",
+     "sha": "4a14994921a4c1987575f03ab52e377df8c87062",
+     "kind": "commit",
+     "subject": "fix: CI round-2 — gateway mypy (stream chunk typing), SDK setter empty-string, media CLOUDFRONT setting",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4a312ad05b",
+     "sha": "4a312ad05b0d739f577d41e419ecfa671cb7f1f9",
+     "kind": "commit",
+     "subject": "fix(docker): align streaming/content Dockerfile ports to settings",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4a4bb43e1b",
+     "sha": "4a4bb43e1be351d1f975dba606e6e94f3c5a7107",
+     "kind": "commit",
+     "subject": "fix(security): enforce admin auth + role check, fix CORS wildcard",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4aa5ca39ba",
+     "sha": "4aa5ca39bacd3c5ae96406f9d16f15a958f6a61a",
+     "kind": "commit",
+     "subject": "fix: enforce exact API gateway public route matching",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4ae952ef0c",
+     "sha": "4ae952ef0c6b5470e127e1d0c821122d292070df",
+     "kind": "commit",
+     "subject": "fix(auth): unwrap SDK event envelope in moderation consumer (restored)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4b382cef2f",
+     "sha": "4b382cef2f4de9a0d18c4abcd7103e4215859e31",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore for JWTError exception",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4bd2fe7687",
+     "sha": "4bd2fe7687d108a2c8c1b3572004337cb0e0bbb8",
+     "kind": "commit",
+     "subject": "fix(mypy): fix analytics-service dsar export return type",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4c2a839653",
+     "sha": "4c2a83965337341f619aa61a5fca13fa421b7060",
+     "kind": "commit",
+     "subject": "fix(ci): unbreak the shared workflow + per-service test deps",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4c49551009",
+     "sha": "4c49551009da0ceaa6d74d3801b1dcef78661eaa",
+     "kind": "commit",
+     "subject": "fix(media-pipeline): wire per-job limits from settings, kill-safe timeouts, cancellation cleanup (#218)",
+     "refs": [
+      "#218"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4c568b5200",
+     "sha": "4c568b5200b6abc01af344daa0e6efbd2ea389f0",
+     "kind": "commit",
+     "subject": "fix(billing): make payment_intent.succeeded create payout ledger (#797)",
+     "refs": [
+      "#797"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4ca364ff92",
+     "sha": "4ca364ff92e4ae0c3d8acd9fe9921bf67212cb1a",
+     "kind": "commit",
+     "subject": "fix(ci): remove root pytest stubs, repair billing/content repo tests, regen billing lock",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4cebcfe747",
+     "sha": "4cebcfe74716395c4ff47a031c9fa46978c9a30c",
+     "kind": "commit",
+     "subject": "fix(media-pipeline): fail closed on production stub adapter (#804)",
+     "refs": [
+      "#804"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4d98e5b887",
+     "sha": "4d98e5b887bfc3ea783ee12041ec2a9c10667429",
+     "kind": "commit",
+     "subject": "fix(security): cross-service JWT audience verification, pipeline auth, and integration test layer",
+     "refs": [
+      "#63"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4e6396ce87",
+     "sha": "4e6396ce877c6fe0275b8008e32c913e7938c3c5",
+     "kind": "commit",
+     "subject": "fix(e2e): fix unterminated string in auth.spec.ts",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4f25c2eb93",
+     "sha": "4f25c2eb939d6b0c991a578c75ff1c6b201c4de3",
+     "kind": "commit",
+     "subject": "fix(lint): use window.location.href with eslint disable for Next.js compatibility",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "4fe67d5583",
+     "sha": "4fe67d558327a2eb5bd99906fe2adbca721b6b8f",
+     "kind": "commit",
+     "subject": "fix: initialize publisher lazily in get_event_publisher",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "539179c5d8",
+     "sha": "539179c5d8c4eff1f9f802ecadcffe5f45f4cd6f",
+     "kind": "commit",
+     "subject": "fix(e2e): fix signup page test expectations",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5652daa063",
+     "sha": "5652daa063ac9b52f2504d3b061116fe5cfe146d",
+     "kind": "commit",
+     "subject": "fix(frontend): remove unsafe-inline from production CSP script-src",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "56794e12c2",
+     "sha": "56794e12c22d817718a18f32c0fd7ddd4a1a25af",
+     "kind": "commit",
+     "subject": "fix(mypy): move aiokafka import to module level with type ignore",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "56e278c8a6",
+     "sha": "56e278c8a6817b22dad1c79aa1c1617b26dcf5d5",
+     "kind": "commit",
+     "subject": "fix(recommendations): fetch genre rail from GET /api/v1/content?genre_id (#1293)",
+     "refs": [
+      "#1268",
+      "#1293"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "571eacbb29",
+     "sha": "571eacbb29ce61cb56a3030c2b23c5d5e53adc01",
+     "kind": "commit",
+     "subject": "fix(mypy): ignore untyped aiokafka import in consumer",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5932e36f94",
+     "sha": "5932e36f9478cfa84682c48eb269a4c4ca9c3aaf",
+     "kind": "commit",
+     "subject": "fix(streaming,web): idle playback-session reaping; admin API host-derived base",
+     "refs": [
+      "#490"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "59be7b572c",
+     "sha": "59be7b572c2e7bff69e735addeaa4e1b61c78799",
+     "kind": "commit",
+     "subject": "fix(ci): add .pyc file cleanup before mypy runs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5a3f8ee699",
+     "sha": "5a3f8ee6990d181178d6d506ca5c98061845e607",
+     "kind": "commit",
+     "subject": "fix(mypy): fix JWT exception imports in user-service manager.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5a74e1ebe4",
+     "sha": "5a74e1ebe497849c32f6b79412ec960097b15402",
+     "kind": "commit",
+     "subject": "fix(security): resolve critical billing issue #787 - TVOD purchases now fetch canonical price from content service",
+     "refs": [
+      "#787"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5b03e5d4e3",
+     "sha": "5b03e5d4e3844a71e9c9207be0ca7f4c566a90b7",
+     "kind": "commit",
+     "subject": "fix(lint): fix all lint issues across codebase",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5b954a39aa",
+     "sha": "5b954a39aa20c2294cf1caa06edfdc07ddcd3998",
+     "kind": "commit",
+     "subject": "fix(auth): increment failed login attempts atomically (#1122) (#1148)",
+     "refs": [
+      "#1122",
+      "#1148"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5c5eb4af8a",
+     "sha": "5c5eb4af8a43e6c403b5009221af2341a2f0c605",
+     "kind": "commit",
+     "subject": "fix(admin): return 403 for step-up authorization failures (#1106)",
+     "refs": [
+      "#1052",
+      "#1106"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5c98aa4d8f",
+     "sha": "5c98aa4d8f1d0320db3ee0fc602c88a304dfe298",
+     "kind": "commit",
+     "subject": "fix(ci): use tag references for actions instead of commit SHAs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5d1c00753f",
+     "sha": "5d1c00753f4d34783a7840405976f3bce6a13812",
+     "kind": "commit",
+     "subject": "fix(ci): make wildframe-events and wildframe-observability optional in wildframe_compliance",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5dd9f4d62d",
+     "sha": "5dd9f4d62ddf5bea38a0db9d5b731e86b8362157",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore to aiokafka import in event_consumer.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5e7ef9b800",
+     "sha": "5e7ef9b800922cccf4d62e9b1f83a7c632dc3ba3",
+     "kind": "commit",
+     "subject": "fix: update test imports for creators-service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "5f6db4832c",
+     "sha": "5f6db4832c1d32673488b90fc21df61a90549b8f",
+     "kind": "commit",
+     "subject": "fix(security): remove superseded insecure auth implementations (#803)",
+     "refs": [
+      "#803"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "60094a3c60",
+     "sha": "60094a3c6011d4c6f216d20e7f9a2790718120f7",
+     "kind": "commit",
+     "subject": "fix(ruff): remove unused imports in streaming-service test",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "602fa0155f",
+     "sha": "602fa0155fcdeeffcd984d503a6f33c061491845",
+     "kind": "commit",
+     "subject": "fix(black): format creators-service test files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "605649cee2",
+     "sha": "605649cee28a1689ed551b7c135a2b06c75bb3a0",
+     "kind": "commit",
+     "subject": "fix: make Event payload optional with default factory",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "608278b51c",
+     "sha": "608278b51cae7a1824948e76f80e138303d90ad9",
+     "kind": "commit",
+     "subject": "fix(mypy): fix billing webhook_routes call to purchase_title with new signature",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "60d1ff9715",
+     "sha": "60d1ff97153ccceda3a96a14f7d3b821e05aa131",
+     "kind": "commit",
+     "subject": "fix(lint): use window.location.assign instead of href for Next.js compatibility",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "61f41e8c13",
+     "sha": "61f41e8c135040f17b81c8383e5c7471b1898c94",
+     "kind": "commit",
+     "subject": "fix(analytics): [#90] require authentication on creator/content analytics",
+     "refs": [
+      "#90"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "634a8a8346",
+     "sha": "634a8a834631c0834c82ef6cd91db51d08fd3d3b",
+     "kind": "commit",
+     "subject": "fix(recommendation-service): mypy strict 0 errors + 14 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "63a80a8286",
+     "sha": "63a80a82860532bd73a3a8293e6e2a97d793e082",
+     "kind": "commit",
+     "subject": "fix(search): survive poison events in the content-sync consumer (#1121)",
+     "refs": [
+      "#1114",
+      "#1121"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "63aa758131",
+     "sha": "63aa758131d408b3a976c2903f14d534e981a664",
+     "kind": "commit",
+     "subject": "fix(security): clear CodeQL HIGH alerts",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "647f28b92f",
+     "sha": "647f28b92f39775274c4bd22c14beaa23b5a4659",
+     "kind": "commit",
+     "subject": "fix(billing): read plain env vars; COMPLIANCE_ prefix hid DATABASE_URL/STRIPE/JWT config (#1226)",
+     "refs": [
+      "#1086",
+      "#1226"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "64a80f8089",
+     "sha": "64a80f8089c92a6588bf1fe67e670b798e40f561",
+     "kind": "commit",
+     "subject": "fix: address 150+ security/reliability audit issues across services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "652a2da44f",
+     "sha": "652a2da44fb4ecc4e58c056cb1807fba2eda482e",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignore for JWTError exception",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "658a4b00da",
+     "sha": "658a4b00da7e91c82de7acba34f3384b33f5b50e",
+     "kind": "commit",
+     "subject": "fix(deps): add missing runtime deps to service pyproject files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "65a58491d6",
+     "sha": "65a58491d6609556a7a35512ac97c9f4fcf50061",
+     "kind": "commit",
+     "subject": "fix(mypy): remove duplicate tests.* overrides",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "65c6778ce2",
+     "sha": "65c6778ce2df91681d3f1edff990db87d5519dec",
+     "kind": "commit",
+     "subject": "fix(security): close IDOR on streaming-service user-scoped routes",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "666563981a",
+     "sha": "666563981ab34775263f74ca0ff41ed9abf9b184",
+     "kind": "commit",
+     "subject": "fix(mypy/ruff): remove invalid ignore_untyped from pyproject.toml and fix type: ignore syntax",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "66769db952",
+     "sha": "66769db952853ad04dbb28aed896c97fc6a00713",
+     "kind": "commit",
+     "subject": "fix(ci): remove compliance SDK test step since tests were removed",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "671d3f7f0d",
+     "sha": "671d3f7f0db4ac83802029d31818ec219ecca9af",
+     "kind": "commit",
+     "subject": "fix: auth-service — login_audit.email nullable, register response_model=UserResponse",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "67e95e9cb7",
+     "sha": "67e95e9cb761b74712ab7501b90cefa3dc94b609",
+     "kind": "commit",
+     "subject": "fix(ci): add dedicated frontend SCA gate instead of disabling npm audit (#807)",
+     "refs": [
+      "#807"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "68190d6daf",
+     "sha": "68190d6dafb80b1e880d102a5920fe060e24751a",
+     "kind": "commit",
+     "subject": "fix(ci): resolve creators-service mypy errors",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "6951609b27",
+     "sha": "6951609b27006243aa453d9ea13975483a227d8d",
+     "kind": "commit",
+     "subject": "fix(test): update billing service tests for new purchase_title signature",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "69f124aec6",
+     "sha": "69f124aec6b20b1a6caba38596c7d7e7e1bb4e69",
+     "kind": "commit",
+     "subject": "Fix critical bugs across all services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "69f14da327",
+     "sha": "69f14da327f2256878001f26c2f00e6350f5113c",
+     "kind": "commit",
+     "subject": "fix(web): __Host- cookie prefix for the refresh session (#525)",
+     "refs": [
+      "#525"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "6a48e4ba3d",
+     "sha": "6a48e4ba3da51eaedf6694b932479f7bca223f3b",
+     "kind": "commit",
+     "subject": "fix(redis): fail-open rate limiter + fault-injection tests for all Redis consumers (#214)",
+     "refs": [
+      "#214"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "6acc5948b2",
+     "sha": "6acc5948b202f7c5a77a0cb7bfe0f48af7f1015a",
+     "kind": "commit",
+     "subject": "fix(mypy): add mypy config to auth-service with jose.* override",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "6c79b2cd1e",
+     "sha": "6c79b2cd1e7dcf7e58867ef78302abe5216b5308",
+     "kind": "commit",
+     "subject": "Fix notification-service test failures: health check contract, soft_delete idempotency",
+     "refs": [
+      "#124",
+      "#210"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "6f32e65a23",
+     "sha": "6f32e65a23d38cec3adede33b24b2c3194d947d4",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type: ignore on clear_for_user",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "6fe78d96df",
+     "sha": "6fe78d96dfebeadb05a9b292f00920f1d5034e8b",
+     "kind": "commit",
+     "subject": "fix(moderation): [#93] strike targets real creator, not content_id",
+     "refs": [
+      "#93"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "70294b3e7a",
+     "sha": "70294b3e7a081a2978025d8457d37740b7d5ff20",
+     "kind": "commit",
+     "subject": "Fix remaining ruff issues: add missing imports (Annotated, timedelta, timezone, enum), remove unused imports, fix datetime.utcnow",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "70af9da245",
+     "sha": "70af9da2452e6d352a1ef443389cfda3a982d038",
+     "kind": "commit",
+     "subject": "fix(security): disable EKS public endpoint access",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7175106600",
+     "sha": "7175106600cf75e682200aa5d39d715153dd3719",
+     "kind": "commit",
+     "subject": "fix(security): creators-service admin authz, gateway routing for creators/moderation/uploads, and silent-write data loss (#43)",
+     "refs": [
+      "#43"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7209197b5c",
+     "sha": "7209197b5c8cae8f015fc5f561b64fbc3942d56e",
+     "kind": "commit",
+     "subject": "fix(billing): lock down milestone auth (#786) and TVOD payment proof (#787)",
+     "refs": [
+      "#786",
+      "#787"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "72bf9d2987",
+     "sha": "72bf9d2987821906fdb1f5e83b3c244b7dc24c74",
+     "kind": "commit",
+     "subject": "fix(streaming): export repo names routes expect + add missing models",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "73ca31a080",
+     "sha": "73ca31a08089f96c59933d57d8c442fe7a1fa2f5",
+     "kind": "commit",
+     "subject": "fix(ci): unbreak PR CI — PYTHONPATH under set -u, trivy-action ref, black 26.5.1 formatting",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7488d7a896",
+     "sha": "7488d7a896f8da39475b6e734ef3266f2d6b9edd",
+     "kind": "commit",
+     "subject": "fix(rec): logging after removing unused variable",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "74bcd61157",
+     "sha": "74bcd61157416bae9390907d3066367173d4d181",
+     "kind": "commit",
+     "subject": "fix(content): exclude soft-deleted content from every catalog listing",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "766caa86b3",
+     "sha": "766caa86b396fc487b806920d54975f8a08dd0e4",
+     "kind": "commit",
+     "subject": "fix(content): type conditions list as ColumnElement[bool] (mypy strict)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "76a66ce4ef",
+     "sha": "76a66ce4efec4227573dd229e24cd057d02f7155",
+     "kind": "commit",
+     "subject": "fix(ruff/black): resolve all lint errors in dsar modules across services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "78682a7eba",
+     "sha": "78682a7eba410b6799d682a10a3471f276b48481",
+     "kind": "commit",
+     "subject": "Fix all backend service tests, SDK tests, frontend build, and pytest.ini async mode",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "78d2f17bcb",
+     "sha": "78d2f17bcb0e83220e2eb7ad2b6a85dcd6265f66",
+     "kind": "commit",
+     "subject": "fix(infra): require external managed PG/Redis for production (#796)",
+     "refs": [
+      "#796"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "793c177b9b",
+     "sha": "793c177b9bc3e3435fcfb1b61576f9a8e7d50247",
+     "kind": "commit",
+     "subject": "fix(gateway): require expiration on bearer JWTs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "79aa338072",
+     "sha": "79aa3380722184f8ecce740ff1b37f256bdc566f",
+     "kind": "commit",
+     "subject": "fix(grafana): Services down count, runtime panels by instance, Postgres max_connections (#1134) (#1173)",
+     "refs": [
+      "#1134",
+      "#1173"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "79b4c3b221",
+     "sha": "79b4c3b221fd0bcfee936464789db1ba7e732e5e",
+     "kind": "commit",
+     "subject": "fix(streaming): restore timedelta import, remove unused patch import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7a1208e184",
+     "sha": "7a1208e184f8e10463a01a785d0271d943430642",
+     "kind": "commit",
+     "subject": "fix(mypy): fix UserService instantiation in user-service event_consumer; remove unused type ignore",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7b46ba4766",
+     "sha": "7b46ba4766729554cf35f5e10a1ffa22a3fc2729",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore for jose imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7b770ff175",
+     "sha": "7b770ff17522fab341b7b7f4d5e95dfb40095da7",
+     "kind": "commit",
+     "subject": "fix(user-service): make profile provisioning idempotent and scope write failures (#1046)",
+     "refs": [
+      "#1043",
+      "#1046"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7c6b2a0890",
+     "sha": "7c6b2a0890b438a1967b87a78ee2968566412161",
+     "kind": "commit",
+     "subject": "Fix ruff issues: BLE001, HTTPException imports, datetime.utcnow, Python 3.13",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7d702205d0",
+     "sha": "7d702205d06ff957f17e8582c660c33b3a565fcc",
+     "kind": "commit",
+     "subject": "fix(auth-service,ci): fix E402/E711 lint, pin ruff version",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7e7c37099d",
+     "sha": "7e7c37099d9280f395d89d5fa82ce60a16a8b781",
+     "kind": "commit",
+     "subject": "fix(ci): add wildframe-compliance to user, billing, moderation services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7eb466fa60",
+     "sha": "7eb466fa607c9ba13885f0c6134465c236b4215c",
+     "kind": "commit",
+     "subject": "fix(frontend): update CSP nonce test regex",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "7ebd4846d1",
+     "sha": "7ebd4846d14fc9b1bacf1efe0d87135556af8644",
+     "kind": "commit",
+     "subject": "fix(security): remove committed TLS key and harden Kafka with TLS/SASL ACLs (#788, #795)",
+     "refs": [
+      "#788",
+      "#795"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8042ec7dc0",
+     "sha": "8042ec7dc0816f8d19e5092b9c564129b82805f8",
+     "kind": "commit",
+     "subject": "fix(mypy): add assertion for session_factory null check",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "80d6b016d4",
+     "sha": "80d6b016d449f6f992d4be48616b9ff92f966a12",
+     "kind": "commit",
+     "subject": "fix(mypy): fix subscriber.py type issues and publisher.py type ignores",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "81d32816ad",
+     "sha": "81d32816ada574ac360dcf978403fbc9f5845b2b",
+     "kind": "commit",
+     "subject": "fix(contract): add known frontend-only paths to route drift test",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "820d8b5f08",
+     "sha": "820d8b5f08256a85e222798ae2bea497750f9ef9",
+     "kind": "commit",
+     "subject": "fix(frontend): add upgrade-insecure-requests only for production CSP",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8234345d44",
+     "sha": "8234345d445cb3b316df54a6e97cf5de95d8cc25",
+     "kind": "commit",
+     "subject": "fix(ci): unblock Backend Lint, admin/gateway/notification tests",
+     "refs": [
+      "#618"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "828f962973",
+     "sha": "828f9629733b809899a2ab42733e852501a9befe",
+     "kind": "commit",
+     "subject": "fix: resolve creators-service test import issues",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "82ad88f397",
+     "sha": "82ad88f3976bf805bc7b1ac0253b6af2d25a0868",
+     "kind": "commit",
+     "subject": "fix(security): remove fixed demo credentials, make seeding production-safe (#805)",
+     "refs": [
+      "#805"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8453fed1e9",
+     "sha": "8453fed1e97d7c03d3b8df1f053e615b6fc01e6e",
+     "kind": "commit",
+     "subject": "fix(auth-service): ruff F821 + isort on email/MFA routes",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "84bf90c11b",
+     "sha": "84bf90c11baa400231e889a52ccd305752c569cd",
+     "kind": "commit",
+     "subject": "fix: resolve all F821 undefined imports and F401 unused imports across services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "84d4d04715",
+     "sha": "84d4d04715fadaf7a5426a5fa092e4c08e2b9f0a",
+     "kind": "commit",
+     "subject": "fix(deps): bump fastapi 0.141/starlette 1.6, setuptools 84, pytest/black, nanoid across all services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "84e9e062a7",
+     "sha": "84e9e062a7303ee6230f8de01a6561d2cb8eb231",
+     "kind": "commit",
+     "subject": "fix(auth-service): make datetime columns tz-aware to match tz-aware writes",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "85689da7cf",
+     "sha": "85689da7cf9e28d39e5168418ec47dbf987a60d3",
+     "kind": "commit",
+     "subject": "fix(security): harden streaming/billing authorization, wire gateway rate limiter",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8594826b82",
+     "sha": "8594826b82932a8e93b37b8bed75724aec096395",
+     "kind": "commit",
+     "subject": "fix(mypy): add jose.exceptions override block",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "86221a4824",
+     "sha": "86221a4824bab447c8a36669e99b9a854687eeab",
+     "kind": "commit",
+     "subject": "fix(ci): add mypy overrides for search-service (aiokafka, jose)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "86bd438cd5",
+     "sha": "86bd438cd50e78085cbd2a0a97e8302637c7b32b",
+     "kind": "commit",
+     "subject": "fix(admin-service): mypy strict 0 errors + 47 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8876dc264e",
+     "sha": "8876dc264ec81e1a339ef6ed55079892a9622304",
+     "kind": "commit",
+     "subject": "fix(creators-service): mypy strict 0 errors + 16 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "88d6d561bf",
+     "sha": "88d6d561bfaad96dc674c3c2127b4aaccdb25f25",
+     "kind": "commit",
+     "subject": "fix(auth): add types-aiokafka stub to satisfy mypy",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "88fff7348c",
+     "sha": "88fff7348cc9a88cab3f7180e402515bd70beed1",
+     "kind": "commit",
+     "subject": "fix(e2e): update auth test to match actual app behavior",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "89a780123b",
+     "sha": "89a780123b014bcb601d8cf81d9f86714c7049f3",
+     "kind": "commit",
+     "subject": "fix(ci): ruff/black clean, streaming pending route order, user-service lifespan-safe client",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8a504475ff",
+     "sha": "8a504475ffb4b9a6177a7bc57a25fe55589306fe",
+     "kind": "commit",
+     "subject": "fix(ci): make trivy security scan non-blocking and add more skip directories",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8ab222ab18",
+     "sha": "8ab222ab18f318b13b042afec0bf806e9b620c50",
+     "kind": "commit",
+     "subject": "fix(mypy): remove type ignore from JWTError import (handled by mypy config)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8ac3ffe063",
+     "sha": "8ac3ffe0633fecd7d09a000de44e1d265d07d17f",
+     "kind": "commit",
+     "subject": "fix(notifications): return unread records and add ownership-scoped read endpoint",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8d753c4c69",
+     "sha": "8d753c4c6978653a0c006a8dae6d50e45df1b594",
+     "kind": "commit",
+     "subject": "fix(mypy): add ignore_errors to jose overrides in auth service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8d9b8be292",
+     "sha": "8d9b8be29220c2e59d0c2fd39f73fdd0b47417d6",
+     "kind": "commit",
+     "subject": "fix(streaming): reap to COMPLETED (no ENDED member in PlaybackSessionStatus)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8f5f4d859b",
+     "sha": "8f5f4d859b637c8d2fe63758864133faf65d52ae",
+     "kind": "commit",
+     "subject": "fix(mypy): adjust JWTError ignore comment",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "8fe2b56432",
+     "sha": "8fe2b5643220041634f2062e8270e4593615826d",
+     "kind": "commit",
+     "subject": "fix: poetry — remove requires-python from [tool.poetry] in content/streaming (invalid key)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9001de2027",
+     "sha": "9001de2027b0f0a0a0a7b24640906fba6f1a93f2",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type: ignore on aiokafka producer start",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9155b9b999",
+     "sha": "9155b9b99998a3caf235034b2f5aed45e339419e",
+     "kind": "commit",
+     "subject": "fix: make dev stack runnable — portable mounts, missing deps, DB fixes",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "917e64af3a",
+     "sha": "917e64af3ad1a2a2848d37b2dcf04eb85193ad37",
+     "kind": "commit",
+     "subject": "fix(auth,user): health-check SQL, telemetry import, get_db aliases, insecure stubs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "91c0e59323",
+     "sha": "91c0e593232897f7f57ac174313269b6d45d9a99",
+     "kind": "commit",
+     "subject": "fix(auth): make refresh-token rotation atomic (#789)",
+     "refs": [
+      "#789"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "92dbc174f8",
+     "sha": "92dbc174f8c07bbbeeedd0892380d373c78a7a43",
+     "kind": "commit",
+     "subject": "fix(billing): durable webhook/payout idempotency",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "942929683d",
+     "sha": "942929683d87b93f29eb1e60f00ded571a4c40e6",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore to JWTError import for CI compatibility",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9432f8e810",
+     "sha": "9432f8e810267cef2235710dd83bbd816f7fab78",
+     "kind": "commit",
+     "subject": "fix: import settings dynamically in _build_publisher for testability",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9442d820d3",
+     "sha": "9442d820d328a51f4c6cd979f68831b9bd9d08c3",
+     "kind": "commit",
+     "subject": "fix(ci): use ${PYTHONPATH:-} in all test invocations",
+     "refs": [
+      "#37"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "959775d161",
+     "sha": "959775d161fd20aa234fd12b39dd7113cbeef91d",
+     "kind": "commit",
+     "subject": "fix(ci): remove api-gateway poetry.lock to allow fresh dependency resolution",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "95ba920c81",
+     "sha": "95ba920c8159582d2d4803bcb5e16fc18b362690",
+     "kind": "commit",
+     "subject": "fix: CI — re-pin setuptools <81 (Dependabot PR #8 re-bumped to 83 which removes pkg_resources)",
+     "refs": [
+      "#8"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "95d2ac492f",
+     "sha": "95d2ac492fa3284ed6477ff14484a4b87c804724",
+     "kind": "commit",
+     "subject": "Fix docker-compose: fix networks parsing issue; add packages/sdk volume to all services; add missing services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9765c3d720",
+     "sha": "9765c3d7209653565d9ea80ca4451a185c6a8365",
+     "kind": "commit",
+     "subject": "fix(black): format media-pipeline events.py imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9805cc5238",
+     "sha": "9805cc523810bf84005753ac08f077efb3c1ed1e",
+     "kind": "commit",
+     "subject": "fix(gateway): exact-match public routes to prevent auth prefix bypass",
+     "refs": [
+      "#36"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "98547609d7",
+     "sha": "98547609d7bcbafae4e8181aa6c58aced35a81e1",
+     "kind": "commit",
+     "subject": "fix(security): make docs impossible to expose in production (#808)",
+     "refs": [
+      "#808"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "987f8f8c75",
+     "sha": "987f8f8c75093b39e968adb7d9024199baf277a1",
+     "kind": "commit",
+     "subject": "fix(mypy): remove now-unused type ignores on aiokafka imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "997ccf6497",
+     "sha": "997ccf649780957a1163626ec2a21f614d7e373b",
+     "kind": "commit",
+     "subject": "fix: CI round-1 failures — settings validators, async pool, SDK tests, cache poisoning",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9a0cb585b4",
+     "sha": "9a0cb585b47a3a5e351ece24ddcb504a7f883aaf",
+     "kind": "commit",
+     "subject": "fix(auth): enforce the registration attempt ceiling in Redis (#1044) (#1048)",
+     "refs": [
+      "#1044",
+      "#1048"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9b7b23018a",
+     "sha": "9b7b23018a2620a6c47483c44cb4d31ffccd4640",
+     "kind": "commit",
+     "subject": "fix(black): format creators-service files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9c19928a32",
+     "sha": "9c19928a32fd5d22c031053356e20323bd46d98e",
+     "kind": "commit",
+     "subject": "fix(lint): remove unused AsyncMock import in recommendation conftest",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9cddfdbf57",
+     "sha": "9cddfdbf5746b6412b86b69eff9b4a8c035bb25c",
+     "kind": "commit",
+     "subject": "fix(test): remove unused variable in model test",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9d0b48cd98",
+     "sha": "9d0b48cd98fcc3fb018399c4b2dc7f6b82321ff6",
+     "kind": "commit",
+     "subject": "fix: add wildframe-observability-sdk to all services, fix test imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "9ee9e1146d",
+     "sha": "9ee9e1146d97d81fbd349bde6511ea856e9e6b24",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type: ignore on aiokafka import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a14676f976",
+     "sha": "a14676f976fe7f5511fc0bdf64da489bf8b2ee0f",
+     "kind": "commit",
+     "subject": "Fix CI failures across 15 services: JWT issuer, shutdown/lock/health, signed URLs, mypy, tests",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a284d7fbc0",
+     "sha": "a284d7fbc04ad5aa5f42e7412069b85cd43345f4",
+     "kind": "commit",
+     "subject": "fix(user-service): row-lock read-modify-write reads (#1123) (#1151)",
+     "refs": [
+      "#1123",
+      "#1151"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a2991a041a",
+     "sha": "a2991a041a123e0c07a8e03339915ff9ba19a47c",
+     "kind": "commit",
+     "subject": "fix(mypy): remove duplicate annotation in uploads-service close method",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a2c6dc53b9",
+     "sha": "a2c6dc53b9c9c903ce786c02b068cab1ecc1ff36",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore to JWTError import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a329709c93",
+     "sha": "a329709c93a74ed1410df5ef80de544d50d35ae3",
+     "kind": "commit",
+     "subject": "fix(black): format creators-service models.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a4d3f6fb95",
+     "sha": "a4d3f6fb958dc48e945879836e8dd1c68aac6600",
+     "kind": "commit",
+     "subject": "fix(user-service): mypy ignore on assignment line",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a561818723",
+     "sha": "a561818723ea404fb1cd2f181daa704564b5643d",
+     "kind": "commit",
+     "subject": "fix(creators): [#48] current_user verifies JWT signature; reject anon",
+     "refs": [
+      "#48"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a64f021785",
+     "sha": "a64f021785e485169322ad83dafba416d962fc67",
+     "kind": "commit",
+     "subject": "fix(ci): update poetry.lock for content-service and streaming-service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a78a21bac6",
+     "sha": "a78a21bac625fcd8492d5e434e003add2bc2dc1c",
+     "kind": "commit",
+     "subject": "fix(auth): enforce auth-version downstream consistently (#791)",
+     "refs": [
+      "#791"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a7a481952e",
+     "sha": "a7a481952edfdabb904e5353b9cbb3503c30c824",
+     "kind": "commit",
+     "subject": "fix(ci): update Semgrep action to v1 to fix MEDIUM severity error",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "a804dc0025",
+     "sha": "a804dc0025488459f333fab26360ead929f2eea2",
+     "kind": "commit",
+     "subject": "fix(ci): fix SDK test command to use correct test directory",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ac752fd213",
+     "sha": "ac752fd21398bd7c403e2ad3445fb4de5f612e32",
+     "kind": "commit",
+     "subject": "fix: pin poetry to 1.8.3 in Dockerfiles (poetry 2.x requires Python 3.14)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "aea56583f8",
+     "sha": "aea56583f8a44cca9520a25c06dfb91e7d3bb872",
+     "kind": "commit",
+     "subject": "fix(billing): reset database state on shutdown (#1086)",
+     "refs": [
+      "#1086"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "aebaa6f6b5",
+     "sha": "aebaa6f6b590999209fa59ddf54d8b7bcedaa632",
+     "kind": "commit",
+     "subject": "fix(ruff): add noqa for dataclasses import in media-pipeline events",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "aff8dda332",
+     "sha": "aff8dda332709e0f0a659c04ca3c33a0a37f4a3a",
+     "kind": "commit",
+     "subject": "fix(mypy): add aiokafka override to root pyproject.toml",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b02b185707",
+     "sha": "b02b18570764150b85829f5e622bee0c1faf3097",
+     "kind": "commit",
+     "subject": "fix(content): make Genre.content a many-to-many collection (#1292)",
+     "refs": [
+      "#1266",
+      "#1292"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b075d65947",
+     "sha": "b075d659471bcfb0f43832501b0d2ffa41e112d6",
+     "kind": "commit",
+     "subject": "fix(lint): remove unused imports in model tests",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b07c9f134a",
+     "sha": "b07c9f134a435c4fe2a326192fd2aca7e2ad6d7e",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore to JWTError except clause",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b093f97345",
+     "sha": "b093f973453553c8fdafa763b71fa04daacd83e8",
+     "kind": "commit",
+     "subject": "fix(mypy): explicit type for bootstrap_servers in media-pipeline",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b136ed2aee",
+     "sha": "b136ed2aeeb1480fe1e8a7a9a6e37875c2221da3",
+     "kind": "commit",
+     "subject": "fix: CI — add requires-python to [project] (poetry python range), pytest-cov api-gateway, move creators/moderation tests to top-level",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b1a7717487",
+     "sha": "b1a7717487669d3bd0f946c1f6b429126f37c13e",
+     "kind": "commit",
+     "subject": "fix(mypy): fix Optional type in api-gateway privacy_proxy.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b1f2e2e52c",
+     "sha": "b1f2e2e52c396ac89fcc1506d6dd953725589e4d",
+     "kind": "commit",
+     "subject": "fix(terraform): define missing resources and inline VPC module",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b2a6542e32",
+     "sha": "b2a6542e320bac98bac187cf6080019d6cb37fd1",
+     "kind": "commit",
+     "subject": "fix(ruff): resolve all lint errors across services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b392da3c3b",
+     "sha": "b392da3c3b1be10ed73b1e85aa77f4a0ce5a32e4",
+     "kind": "commit",
+     "subject": "fix(e2e): simplify content and subscription tests to match auth redirects",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b3f551cb91",
+     "sha": "b3f551cb91f50810624d869b70fba685fc830e66",
+     "kind": "commit",
+     "subject": "fix: docker build fixes — SDK path deps, Dockerfile pip install, DB init",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b47813e8e4",
+     "sha": "b47813e8e4be3204017f56f8fd01ae4a3c388823",
+     "kind": "commit",
+     "subject": "fix(mypy): add overrides for analytics service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b495f69557",
+     "sha": "b495f6955721e0aa9ff7ae35f4041a564b30f314",
+     "kind": "commit",
+     "subject": "fix(contract): add more known frontend-only paths for auth, analytics, admin",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b4bf1e7ac6",
+     "sha": "b4bf1e7ac69b69ee6b7dd4327ece28ed4598f7ce",
+     "kind": "commit",
+     "subject": "fix: force CI refresh for media-pipeline events",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b4cb5a8629",
+     "sha": "b4cb5a8629bb297b9ca6e9f325089c84a79c320f",
+     "kind": "commit",
+     "subject": "fix(mypy): remove duplicate JWTError import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b4e536d371",
+     "sha": "b4e536d37130acb600ae78e4d6647c698f3b20e1",
+     "kind": "commit",
+     "subject": "fix(mypy): add overrides for creators-service models",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b531e687af",
+     "sha": "b531e687af67f6db9fc72f11fcaecd98db98bf0c",
+     "kind": "commit",
+     "subject": "fix(streaming): coerce oldest.id to UUID for mark_completed (mypy strict)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b60cff4b4b",
+     "sha": "b60cff4b4be3dc510fff1f4fef38b75d6a0b659e",
+     "kind": "commit",
+     "subject": "fix: resolve ruff lint errors in admin-service and analytics-service tests",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b769fc3f59",
+     "sha": "b769fc3f599ac812bafcee9c4958a68b49510515",
+     "kind": "commit",
+     "subject": "fix: FastAPI deprecations, missing routes, test fixtures, optional deps",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b82445c38e",
+     "sha": "b82445c38e591d440bef8038f65e7d1006418522",
+     "kind": "commit",
+     "subject": "fix(mypy): clean up remaining type ignores in events modules",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b82e81fc8c",
+     "sha": "b82e81fc8c78059b1298ec1a29a1e7f8b42eaa04",
+     "kind": "commit",
+     "subject": "fix(ruff/black): resolve all lint errors across all services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "b91aa182c9",
+     "sha": "b91aa182c99c7a74aa6913f369a7569cde6dc0bc",
+     "kind": "commit",
+     "subject": "fix(mypy): add types-jose stub for auth-service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bc34947882",
+     "sha": "bc349478829eb2014ce1d8d572613ba20aa73d8b",
+     "kind": "commit",
+     "subject": "fix(content): bound description length (5000 chars) on create",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bc35a01fee",
+     "sha": "bc35a01feeefa9a40f8bc926fbc3fa9ee55fc129",
+     "kind": "commit",
+     "subject": "fix(black): format media-pipeline events.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bc7c05368a",
+     "sha": "bc7c05368a0ea0f9eec8db6dec5e60ff68960369",
+     "kind": "commit",
+     "subject": "fix: move invalid requires-python out of [tool.poetry]",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bcefa82979",
+     "sha": "bcefa829797ceec7ca2cb2256c3976db92c218ba",
+     "kind": "commit",
+     "subject": "fix(billing): keep earlier refunds when a refund-id race is lost (#1144) (#1166)",
+     "refs": [
+      "#1144",
+      "#1166"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bdc1b96504",
+     "sha": "bdc1b9650448f67ead36e3df8526925b707da2b4",
+     "kind": "commit",
+     "subject": "fix(e2e): use id selectors for login form inputs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "be30daa3cb",
+     "sha": "be30daa3cb7b39eb4e06809bed240194d6f63e9b",
+     "kind": "commit",
+     "subject": "fix(ci): type Kafka consumer options as dict[str, Any] so mypy accepts SSLContext (#1162) (#1164)",
+     "refs": [
+      "#1162",
+      "#1164"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bec24aa818",
+     "sha": "bec24aa818c8b6261fb3494087d9c0a7c4b6a1fb",
+     "kind": "commit",
+     "subject": "fix(ruff): remove unused PayoutLedger import from creators-service test",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bf2ca0f557",
+     "sha": "bf2ca0f557859afc3df8338effa754b27ff681eb",
+     "kind": "commit",
+     "subject": "fix(billing): declare payout_ledger once so the schema bootstraps (#999) (#1230)",
+     "refs": [
+      "#717",
+      "#999",
+      "#1230"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "bffca5c1c4",
+     "sha": "bffca5c1c4caee6fc4b63477fe881e4192d7b9fb",
+     "kind": "commit",
+     "subject": "fix(uploads,moderation): claim outbox rows exclusively; publish outside any transaction (#1145) (#1169)",
+     "refs": [
+      "#295",
+      "#1142",
+      "#1145",
+      "#1169"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c02feba1c8",
+     "sha": "c02feba1c827259317c790aadb964522812d4637",
+     "kind": "commit",
+     "subject": "fix(analytics-service): mypy strict 0 errors + 14 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c1692e29d9",
+     "sha": "c1692e29d90f97999fc6a999b6992a94304e2005",
+     "kind": "commit",
+     "subject": "fix(ci): fix slowest tests command to use correct test directory",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c1ea031838",
+     "sha": "c1ea031838a8a8948f07a745e5fb8f9c6f58672b",
+     "kind": "commit",
+     "subject": "fix(notifications): implement unread and mark-read service operations",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c52d5aa903",
+     "sha": "c52d5aa903fe8bf217c57fd227b031e45bf2ded8",
+     "kind": "commit",
+     "subject": "fix(ci): add supply-chain invariant to reject mutable actions and scan suppressions (#809)",
+     "refs": [
+      "#809"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c54b2eadc3",
+     "sha": "c54b2eadc3ea17a7305aff4cfb571e017047061c",
+     "kind": "commit",
+     "subject": "fix(mypy): add ignore_untyped to aiokafka overrides",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c58a762296",
+     "sha": "c58a76229652b13e753080f951c0832abae11f4d",
+     "kind": "commit",
+     "subject": "fix: critical microservices bugs across all services (#22)",
+     "refs": [
+      "#22"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c5ad6d8449",
+     "sha": "c5ad6d84490c4fde79ca4361d584c6c3977bceb5",
+     "kind": "commit",
+     "subject": "fix(black): format api-gateway middleware __init__.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c67212badb",
+     "sha": "c67212badb13773d2dd3177a03f14904ec13bc03",
+     "kind": "commit",
+     "subject": "fix(ci): convert uploads-service models to Mapped/mapped_column (#836)",
+     "refs": [
+      "#836"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c8d4591286",
+     "sha": "c8d45912864f4e1843b1d6723f4b7a99e2a3f901",
+     "kind": "commit",
+     "subject": "fix(mypy): clean up type ignores - only auth-service needs it (KAFKA_BOOTSTRAP_SERVERS is str | None)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c8ee22b12d",
+     "sha": "c8ee22b12d7ac9f8763047fbfc64bce52a1453d8",
+     "kind": "commit",
+     "subject": "fix(ci): fix SDK test command to use root pyproject.toml config",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "c941d7eac0",
+     "sha": "c941d7eac04ae66fc2981636f5f06bd26b3d37cc",
+     "kind": "commit",
+     "subject": "fix(security): enforce per-user auth on billing/analytics/notification/recommendation",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "caa119c1b7",
+     "sha": "caa119c1b791081ed5a3b05014b99edec0a223ca",
+     "kind": "commit",
+     "subject": "fix(ci): add pycache cleanup before mypy runs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "cab279bc6f",
+     "sha": "cab279bc6f3b5ddc2f07dba77d3a367e8581781f",
+     "kind": "commit",
+     "subject": "fix(black/ruff): format auth-service privacy.py and fix function signatures",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "caf0df556b",
+     "sha": "caf0df556b39e8fa1eb87f4a993d9ccfa1eaf97e",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore for JWTError import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "cc0c93ecd4",
+     "sha": "cc0c93ecd42d880d572151030523b41b253c4a8e",
+     "kind": "commit",
+     "subject": "fix: CI round-3 — shutdown state, SDK redaction, gateway chunk typing",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "cd1768d39f",
+     "sha": "cd1768d39ff2a2012ed6906f19739915d5d370f6",
+     "kind": "commit",
+     "subject": "fix: update test to check models.py exists",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "cd2e7591d0",
+     "sha": "cd2e7591d0e249fd945ac27636882816d606f07a",
+     "kind": "commit",
+     "subject": "fix(auth-service): mypy strict 0 errors + 117 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "cd584fecf0",
+     "sha": "cd584fecf0d265b98513ef75f086c1bd8f39d4f3",
+     "kind": "commit",
+     "subject": "fix(lint): resolve remaining ruff issues",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ce0d75ff6c",
+     "sha": "ce0d75ff6c75b8dcab3ac8f2b562e49d89fa9958",
+     "kind": "commit",
+     "subject": "fix(auth-service): restore UTC import dropped by UI-wiring rewrite (NameError in token gen)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "cea4941db3",
+     "sha": "cea4941db3ccc5ba3410de01aafd2554d845753a",
+     "kind": "commit",
+     "subject": "fix(security): tamper-resistant admin audit logs, alert actions now audited (#168)",
+     "refs": [
+      "#168"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "cee09e4cfa",
+     "sha": "cee09e4cfa3b573288eae299e8ec4d1905dc9898",
+     "kind": "commit",
+     "subject": "fix: resolve B008 Depends in defaults and most lint errors; fix schemas with ConfigDict",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d06c2e6dbe",
+     "sha": "d06c2e6dbef68616a6d7d2dd3c76038f04e4d994",
+     "kind": "commit",
+     "subject": "fix(auth): MFA challenges single-use, encryption keyring, pending-enrollment lock, drop plaintext recovery-code path (#222)",
+     "refs": [
+      "#222"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d09ad2d28f",
+     "sha": "d09ad2d28f79f9be526168e74541ed07c4e070ab",
+     "kind": "commit",
+     "subject": "fix(user-service): mypy single-line assignment with ignore",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d142ade395",
+     "sha": "d142ade3959c703652e93e2c1f5f2bf7cc23b817",
+     "kind": "commit",
+     "subject": "fix(web,auth): host-derived API base, runtime CSP, NIST password policy, drop next-themes",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d175dfc5fa",
+     "sha": "d175dfc5fad61ff3e5b4680cf328d8bd2daf63ea",
+     "kind": "commit",
+     "subject": "fix(mypy): add assertion for session_factory null check",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d179116957",
+     "sha": "d179116957f6ce133e928b3707143b5f3011d31c",
+     "kind": "commit",
+     "subject": "fix(auth): require auth and ownership on consent routes (#1136) (#1152)",
+     "refs": [
+      "#1136",
+      "#1152"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d213c899a1",
+     "sha": "d213c899a1608ef83e58b26b143e170819c7c5b8",
+     "kind": "commit",
+     "subject": "fix: CI — pin setuptools <81 (pkg_resources removed in 81+) for opentelemetry services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d23f646d08",
+     "sha": "d23f646d0857f765a6831e2679c8fbb331e3a300",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore for media-pipeline bootstrap_servers",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d3b1a4f627",
+     "sha": "d3b1a4f627119162d25ed68e28c3c093577f9279",
+     "kind": "commit",
+     "subject": "fix(recommendations): cache invalidation on preference change, event-driven eviction of removed content, bounded generation (#228)",
+     "refs": [
+      "#228"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d46ac2baa6",
+     "sha": "d46ac2baa684adc46b32b75c6a8f15fa989ad5d6",
+     "kind": "commit",
+     "subject": "fix(compose, gateway): point Dockerfiles at real dirs, fix service ports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d48932cf8e",
+     "sha": "d48932cf8e6a2d5487010375c1ebdf862307ef4c",
+     "kind": "commit",
+     "subject": "fix(mypy): move JWTError type ignore to usage site",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d49d52441f",
+     "sha": "d49d52441f0dfe205f0cf2ddc480034e43260ebb",
+     "kind": "commit",
+     "subject": "fix(helm): render production config that services' Settings accept, add contract test (#1286)",
+     "refs": [
+      "#1228",
+      "#1286"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d4d9a3300f",
+     "sha": "d4d9a3300f290faf61e99fe72096aa5edd0cb49d",
+     "kind": "commit",
+     "subject": "fix(mypy): add py.typed marker to wildframe_compliance",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d59f8a65dd",
+     "sha": "d59f8a65dd0ce1706fedffa61e0a810a667a81c5",
+     "kind": "commit",
+     "subject": "fix(mypy): annotate conditions list type in content repo",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "d8bf257675",
+     "sha": "d8bf25767501b58d9c2e35e912a9ec16005ffa56",
+     "kind": "commit",
+     "subject": "Fix ruff issues: datetime.utcnow -> datetime.now(timezone.utc), add TokenBlacklistRepository import, fix media-pipeline Dockerfile, fix ruff configs",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "db713e18b1",
+     "sha": "db713e18b18b7c6ad74bd1e83558ff06755be1f3",
+     "kind": "commit",
+     "subject": "fix(mypy): ignore missing stubs for aiokafka in root config",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "dc95bf17a0",
+     "sha": "dc95bf17a08db32804fa3a899533be4beb6c9646",
+     "kind": "commit",
+     "subject": "fix(models): update imports and conftest for model tests",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "dcee9b2850",
+     "sha": "dcee9b2850b939e934088fb518db01fe9dac3a56",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignore and duplicate annotation in close method",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "dd7fb9a7a5",
+     "sha": "dd7fb9a7a56c4cec74dea4a3fd87680513831d2a",
+     "kind": "commit",
+     "subject": "fix(web): reduce oversized UI icons (hero, card placeholders, chevrons, empty state)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "deba593675",
+     "sha": "deba59367524e05c405d48a4d29f9754961b4825",
+     "kind": "commit",
+     "subject": "Fix Python version: 3.14 -> 3.13 in all pyproject.toml files",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "df4423c751",
+     "sha": "df4423c75187e11c15db2c1ee4fa2827e330ebea",
+     "kind": "commit",
+     "subject": "fix(gateway): enforce real decompressed-byte budget (#802)",
+     "refs": [
+      "#802"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "dfdd6683d5",
+     "sha": "dfdd6683d5aab896c891e53df9a0be1c6aeedd28",
+     "kind": "commit",
+     "subject": "fix: python-jose import crash, search async-ES dep, genre 409",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e028f122e3",
+     "sha": "e028f122e3ab0a66eaf20bf9bd9d43aaae574fbf",
+     "kind": "commit",
+     "subject": "fix(admin): bound request strings to their database columns (#1050) (#1104)",
+     "refs": [
+      "#1050",
+      "#1104"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e036bd96db",
+     "sha": "e036bd96dbe0cb2b6742885412aded6bcc5e5154",
+     "kind": "commit",
+     "subject": "fix(mypy): fix metadata field names in privacy.py routes",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e0433a68be",
+     "sha": "e0433a68be2cf818ede939798d9609f6bab314e2",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignore and add null check for catalog",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e10be71f4a",
+     "sha": "e10be71f4a0d899596d549ff24bf8f198a7b2a44",
+     "kind": "commit",
+     "subject": "fix(ci): resolve recommendation preference types, drop invalid mypy override key",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e1c13dc4be",
+     "sha": "e1c13dc4be11f76548010351a116186e6ecc665d",
+     "kind": "commit",
+     "subject": "fix(notifications): add ownership-scoped mark-read repository operation",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e2f337c6db",
+     "sha": "e2f337c6dbab3b235efe14321fab4d2670debe10",
+     "kind": "commit",
+     "subject": "fix(mypy): add overrides for uploads-service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e444358a7d",
+     "sha": "e444358a7d60d0dc5a3b1ede98137c7a709af60b",
+     "kind": "commit",
+     "subject": "fix(security): address audit issues #38 #40 #59 #130 #618 #622 #626 #627",
+     "refs": [
+      "#38",
+      "#40",
+      "#59",
+      "#130",
+      "#618",
+      "#622",
+      "#626",
+      "#627"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e4538fd6c3",
+     "sha": "e4538fd6c3848fa996d76cc153dacff9c66e654c",
+     "kind": "commit",
+     "subject": "fix(ci): pnpm@9 -> pnpm@10 in frontend Dockerfile (lockfile pnpmfileChecksum is v10 format)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e55d6a267a",
+     "sha": "e55d6a267a1d9749e1c31c341a215cf1e548b3fc",
+     "kind": "commit",
+     "subject": "fix(helm): inject METRICS_TOKEN from runtime Secret, fail production render without it (#1133) (#1171)",
+     "refs": [
+      "#1133",
+      "#1171"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e57aabe3c3",
+     "sha": "e57aabe3c3088f4a5a28b95971192259a5711e84",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignore from JWTError import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e57dbd2303",
+     "sha": "e57dbd230398805473c2c62b4ca3226651d3665b",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignore to JWTError import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e6e049cf67",
+     "sha": "e6e049cf672dccbc8acf8cd868efb7b6b9b46dc6",
+     "kind": "commit",
+     "subject": "fix(docker): mount wildframe_compliance inner package for all 15 services - runtime import fix (auth 500 -> 200, all health 200)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e6e5a1839b",
+     "sha": "e6e5a1839bb183eb013db626fb20e369a017e5cf",
+     "kind": "commit",
+     "subject": "fix(ci): fix Semgrep action version to v1",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e72904cd67",
+     "sha": "e72904cd678192aa925f6f178e567ffd1df8ea84",
+     "kind": "commit",
+     "subject": "fix(web): wire step-up authentication into admin actions (#1107)",
+     "refs": [
+      "#1053",
+      "#1107"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e7bdc91f1d",
+     "sha": "e7bdc91f1dcb2bc9eff4168318f2990598f8607d",
+     "kind": "commit",
+     "subject": "fix(web,streaming,dev): HTTPS-everywhere dev stack, auth-gate race, playback 500; docs",
+     "refs": [
+      "#281"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e89b1bae4d",
+     "sha": "e89b1bae4d72ab688c6b9014cdf866f1078c9549",
+     "kind": "commit",
+     "subject": "fix(k8s): readiness probe must hit /health not /ready",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e9904b9826",
+     "sha": "e9904b98269638b5d585c9edb4aa4aeb3ed58d79",
+     "kind": "commit",
+     "subject": "fix(gateway): replace full body buffering with bounded streaming (#801)",
+     "refs": [
+      "#801"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "e9a6e1b051",
+     "sha": "e9a6e1b0518fd9eb5326443325d7580fde6caf76",
+     "kind": "commit",
+     "subject": "fix(billing-service): mypy strict 0 errors + 54 tests green",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "eb7ab96d4b",
+     "sha": "eb7ab96d4b93643ec5f34587b4b576a8344bddef",
+     "kind": "commit",
+     "subject": "fix: write naive-UTC datetimes into naive columns (500s)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ebb9b41385",
+     "sha": "ebb9b413855e1813ac3f5653f781ddadab5b399b",
+     "kind": "commit",
+     "subject": "fix(mypy): remove unused type ignore for JWTError",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ecf6601cdd",
+     "sha": "ecf6601cdd372f07a39db314c020f69c90794aea",
+     "kind": "commit",
+     "subject": "fix(lint): remove unused asyncio.Lock import in notification-service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ef0d4c3c13",
+     "sha": "ef0d4c3c13705750b48b374058f69088d51b9481",
+     "kind": "commit",
+     "subject": "fix(e2e): simplify content tests to match actual page loading behavior",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ef694add0b",
+     "sha": "ef694add0b5949a90f7c0d5446548ba9ca12e2aa",
+     "kind": "commit",
+     "subject": "fix: resolve SDK test failures and frontend Docker build",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "efe27fd687",
+     "sha": "efe27fd6870543bb492c2228a279461e4d5ece1f",
+     "kind": "commit",
+     "subject": "fix(mypy): fix Depends parameter types in auth-service privacy.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "efe6bd277d",
+     "sha": "efe6bd277d2a9c4d5d386d33a9efc9a6a3d2e5fb",
+     "kind": "commit",
+     "subject": "fix(e2e): simplify subscription test to match actual page loading behavior",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f01f2f9e8b",
+     "sha": "f01f2f9e8b5f7e7f32744d4bb079ad3e3e4c00fc",
+     "kind": "commit",
+     "subject": "fix: CI Docker builds — regenerate 14 Dockerfiles, add requirements.txt per service",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f1b747bc17",
+     "sha": "f1b747bc179b00fc6c0367643fa527558717cf3b",
+     "kind": "commit",
+     "subject": "fix(deps): move OpenTelemetry family to 1.45.2/0.66b2 (#1163) (#1200)",
+     "refs": [
+      "#978",
+      "#1163",
+      "#1200"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f1ce8c381b",
+     "sha": "f1ce8c381ba5b15fb93c720b3ac5cafffdf7c813",
+     "kind": "commit",
+     "subject": "fix(auth): pass session-maker instance (re-apply after rebase)",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f1f5c3cc11",
+     "sha": "f1f5c3cc1153a1a29600c2aa37599394c84c1e38",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignores to aiokafka imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f27ad4f03d",
+     "sha": "f27ad4f03dccbf9a355e06939a5d97030c96a5c6",
+     "kind": "commit",
+     "subject": "fix(search): use zero-arg timestamp factory in index upsert",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f2d4c6cd7b",
+     "sha": "f2d4c6cd7b2735312c0265fec4af0d383558122f",
+     "kind": "commit",
+     "subject": "fix(mypy): add Optional types to auth-service privacy.py Depends parameters",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f359a5cbf8",
+     "sha": "f359a5cbf8f711f6549ecc17efa4afc018274bba",
+     "kind": "commit",
+     "subject": "Fix more ruff issues: type annotations, datetime.utcnow, imports",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f36cf5e64b",
+     "sha": "f36cf5e64b1975eade5d90c7953cc6b33ffceea8",
+     "kind": "commit",
+     "subject": "fix(ci): repair remaining service test failures and dependency findings",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f48e4eb27a",
+     "sha": "f48e4eb27a58b04c011e417e8c3a0bc6ab8aeaa6",
+     "kind": "commit",
+     "subject": "fix(ci): production/staging deploy jobs actually runnable",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f490b302b7",
+     "sha": "f490b302b7ddf7a04074272e0f4178dc536d049b",
+     "kind": "commit",
+     "subject": "fix(black): format analytics-service dsar.py",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f51be2923e",
+     "sha": "f51be2923e9a5a32b8ee9544a9e8609085701116",
+     "kind": "commit",
+     "subject": "fix: add SDK test directories and fix user-service privacy repository",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f531b72f77",
+     "sha": "f531b72f77e1a1f499006069cc8da4ff74d080e8",
+     "kind": "commit",
+     "subject": "fix: update test to check correct middleware file",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f683f38cac",
+     "sha": "f683f38cac2f48eb6ba3e5874fbef308da04eec0",
+     "kind": "commit",
+     "subject": "fix(mypy): add @dataclass decorator to Event class in media-pipeline",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f755b23851",
+     "sha": "f755b23851e50a81ab31f12c1a90de1f4d7bf9e6",
+     "kind": "commit",
+     "subject": "fix(auth-service): restore explicit sub claim in access/refresh tokens",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f8cb664aa4",
+     "sha": "f8cb664aa41ccacc45528df6b413e7d02f1184fe",
+     "kind": "commit",
+     "subject": "fix(gateway): exact-match public routes to prevent auth prefix bypass (#640)",
+     "refs": [
+      "#36",
+      "#640"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f976575a1a",
+     "sha": "f976575a1aaad51113837cec4629daf7c752685b",
+     "kind": "commit",
+     "subject": "fix(mypy): add type ignores for KafkaEventPublisher bootstrap_servers across all services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f980e9857c",
+     "sha": "f980e9857c53861900119dbbe7a6d6d6f95eb7af",
+     "kind": "commit",
+     "subject": "fix(ci): add wildframe-compliance dependency to 4 services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "f9e82e5063",
+     "sha": "f9e82e50634c3cea360953c4060a3ddf0e8a19e0",
+     "kind": "commit",
+     "subject": "fix(black): format 5 files to match black style",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "fa74d746a5",
+     "sha": "fa74d746a5009f8d8474a3355eaf83311d062060",
+     "kind": "commit",
+     "subject": "fix(models): import mapped_column from sqlalchemy.orm in 13 services",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "fac62ea090",
+     "sha": "fac62ea0902e1712d1871c0ca02f964af34c3a80",
+     "kind": "commit",
+     "subject": "fix(mypy): add TYPE_CHECKING import for AIOKafkaProducer",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "fb2a9f5606",
+     "sha": "fb2a9f560621dad6ea4f867ae0239d05f6cbbf70",
+     "kind": "commit",
+     "subject": "fix(mypy): add jose.exceptions override to root pyproject.toml",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "fb3bfefeaa",
+     "sha": "fb3bfefeaa294d85be0bd1808e3b55f59b2db187",
+     "kind": "commit",
+     "subject": "fix(e2e): fix auth test expectations to match UI text",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "fcb328ff21",
+     "sha": "fcb328ff21a32246f1baca42da270858c9f087a8",
+     "kind": "commit",
+     "subject": "fix(mypy): drop inline aiokafka ignore — config override covers 1.x and 2.x",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "fd5130cedd",
+     "sha": "fd5130cedd70d3d4f0f72032c489212e59c9f6f4",
+     "kind": "commit",
+     "subject": "fix(notifications): remove unused import",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "fd88996fbb",
+     "sha": "fd88996fbb7f912a9de8763802ee0922f1d7e3a4",
+     "kind": "commit",
+     "subject": "fix(billing): serialise milestone kill and tranche release on the milestone row (#1142) (#1165)",
+     "refs": [
+      "#1142",
+      "#1165"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ffc5ade3e5",
+     "sha": "ffc5ade3e50d3e3d6af314ee824e32527290111f",
+     "kind": "commit",
+     "subject": "fix(deps): bump pyasn1 to 0.6.5 (HIGH CVE-2026-119194..119197) (#1201)",
+     "refs": [
+      "#1201"
+     ],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ffc8b92bb2",
+     "sha": "ffc8b92bb20f037f7db9670b70cf6906e8b880e7",
+     "kind": "commit",
+     "subject": "fix: remove unused import from auth-service conftest",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    },
+    {
+     "id": "ffd5540488",
+     "sha": "ffd5540488e9e8daca9361cf42f762b382ff9eeb",
+     "kind": "commit",
+     "subject": "fix(admin): republish user.moderated on idempotent re-moderation",
+     "refs": [],
+     "cells": {
+      "regression": null
+     }
+    }
+   ]
+  },
+  "invariants": {
+   "columns": [
+    "tested"
+   ],
+   "rows": [
+    {
+     "id": "AUTH-001",
+     "area": "auth",
+     "statement": "A logged-out access or refresh token is rejected immediately by every service (logout revokes tokens at once).",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "AUTH-002",
+     "area": "auth",
+     "statement": "A refresh token is single-use; replaying a rotated refresh token revokes the whole token family.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "AUTH-003",
+     "area": "auth",
+     "statement": "No service verifies a JWT with a shared secret; tokens are verified only against the auth service JWKS.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "AUTH-004",
+     "area": "auth",
+     "statement": "Admin endpoints reject any token whose role is not admin; a user token never reaches admin data.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "AUTH-005",
+     "area": "auth",
+     "statement": "A user can never read or modify another user's resource (no IDOR) on any /users, /billing, /creators or /notifications route.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "AUTH-006",
+     "area": "auth",
+     "statement": "Credential endpoints (login, refresh, register, step-up) are rate limited per bucket and the limiter fails closed.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "AUTH-007",
+     "area": "auth",
+     "statement": "Clients cannot spoof trusted identity headers; the gateway strips them before proxying.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "BILL-001",
+     "area": "billing",
+     "statement": "A Stripe webhook event is applied at most once under concurrent or replayed delivery (event id is the idempotency key).",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "BILL-002",
+     "area": "billing",
+     "statement": "A webhook with a missing or invalid Stripe-Signature is rejected before any state change.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "BILL-003",
+     "area": "billing",
+     "statement": "Refund processing is idempotent; a refund never makes a ledger balance negative or double credits.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "BILL-004",
+     "area": "billing",
+     "statement": "Creator payout ledger entries are append-only and reconcile (sum of entries equals payout total) under concurrent payouts.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "CONS-001",
+     "area": "consent",
+     "statement": "Every consent grant or withdrawal writes an audit record (who, what, when) in the same transaction as the change.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "CONS-002",
+     "area": "consent",
+     "statement": "Tracking and ads are never served or recorded for a user without consent or for a minor (age gate).",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "CONS-003",
+     "area": "consent",
+     "statement": "A DSAR export contains all of a user's data across services, and a completed erasure leaves no personal data behind.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "REM-001",
+     "area": "removed-content",
+     "statement": "Content marked removed stays in object storage but is hidden from every user-facing endpoint (content, search, recommendations, streaming).",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "REM-002",
+     "area": "removed-content",
+     "statement": "A removed or unpublished content id is deleted from the search index and never returned by search after the event is consumed.",
+     "cells": {
+      "tested": null
+     }
+    },
+    {
+     "id": "REM-003",
+     "area": "removed-content",
+     "statement": "A removed content id never yields a playback manifest or signed streaming URL.",
+     "cells": {
+      "tested": null
+     }
+    }
+   ]
+  },
+  "web": {
+   "columns": [
+    "axe",
+    "lighthouse",
+    "journey"
+   ],
+   "rows": [
+    {
+     "id": "/account",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/admin/alerts",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/admin/audit",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/admin/config",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/admin/flags",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/admin",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/admin/users",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/billing",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/browse",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/creator",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/login",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/my-list",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/signup",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    },
+    {
+     "id": "/watch/[id]",
+     "cells": {
+      "axe": null,
+      "lighthouse": null,
+      "journey": null
+     }
+    }
+   ]
+  },
+  "supply": {
+   "columns": [
+    "status"
+   ],
+   "rows": [
+    {
+     "id": "sbom",
+     "cells": {
+      "status": null
+     }
+    },
+    {
+     "id": "provenance",
+     "cells": {
+      "status": null
+     }
+    },
+    {
+     "id": "digest_pins",
+     "cells": {
+      "status": null
+     }
+    },
+    {
+     "id": "dependabot",
+     "cells": {
+      "status": null
+     }
+    }
+   ]
+  },
+  "compliance": {
+   "columns": [
+    "status"
+   ],
+   "rows": [
+    {
+     "id": "dsar_export_e2e",
+     "cells": {
+      "status": null
+     }
+    },
+    {
+     "id": "dsar_delete_e2e",
+     "cells": {
+      "status": null
+     }
+    },
+    {
+     "id": "retention_jobs",
+     "cells": {
+      "status": null
+     }
+    },
+    {
+     "id": "consent_audit",
+     "cells": {
+      "status": null
+     }
+    }
+   ]
+  }
+ }
+}
