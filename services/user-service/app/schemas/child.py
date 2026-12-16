@@ -24,6 +24,7 @@ class ChildAccountResponse(BaseModel):
     parental_consent_verified: bool
     verification_method: str
     verified_at: datetime | None
+    confirmed_at: datetime | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime

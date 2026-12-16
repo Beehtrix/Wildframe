@@ -80,6 +80,7 @@ def test_routes_are_mounted_on_the_real_app():
     for p in (
         "/api/v1/child-accounts",
         "/api/v1/child-accounts/{child_id}/verify",
+        "/api/v1/child-accounts/{child_id}/confirm",
         "/api/v1/child-accounts/{user_id}",
         "/api/v1/dsar",
         "/api/v1/dsar/{dsar_id}",
@@ -144,15 +145,64 @@ def test_child_cannot_link_self(client):
     assert _link(client, u, u).status_code == 400
 
 
-def test_child_verify_401_403_2xx(client):
+def test_new_link_is_pending_until_the_child_confirms(client):
+    parent, child = uuid4(), uuid4()
+    rec = _link(client, parent, child).json()
+    assert rec["confirmed_at"] is None
+    url = f"/api/v1/child-accounts/{rec['id']}/confirm"
+    assert client.post(url).status_code == 401
+    # neither the requesting parent nor a stranger can confirm on the child's behalf
+    assert client.post(url, headers=hdr(parent)).status_code == 403
+    assert client.post(url, headers=hdr(uuid4())).status_code == 403
+    ok = client.post(url, headers=hdr(child))
+    assert ok.status_code == 200 and ok.json()["confirmed_at"] is not None
+    # an admin may also confirm
+    other = _link(client, parent, uuid4()).json()
+    assert (
+        client.post(
+            f"/api/v1/child-accounts/{other['id']}/confirm", headers=hdr(uuid4(), "admin")
+        ).status_code
+        == 200
+    )
+
+
+def test_parent_cannot_self_verify_consent(client):
+    """The exploit: link any child_user_id, then mark parental consent verified yourself."""
     parent, child, other = uuid4(), uuid4(), uuid4()
     rec = _link(client, parent, child).json()
+    client.post(f"/api/v1/child-accounts/{rec['id']}/confirm", headers=hdr(child))
     url = f"/api/v1/child-accounts/{rec['id']}/verify"
     assert client.post(url).status_code == 401
-    assert client.post(url, headers=hdr(other)).status_code == 403
-    assert client.post(url, headers=hdr(child)).status_code == 403
-    ok = client.post(url, headers=hdr(parent))
+    for caller in (parent, child, other):
+        r = client.post(url, headers=hdr(caller))
+        assert r.status_code == 403, caller
+    got = client.get(f"/api/v1/child-accounts/{parent}", headers=hdr(parent)).json()
+    assert got[0]["parental_consent_verified"] is False
+    ok = client.post(url, headers=hdr(uuid4(), "admin"))
     assert ok.status_code == 200 and ok.json()["parental_consent_verified"] is True
+
+
+def test_admin_cannot_verify_a_link_the_child_has_not_confirmed(client):
+    parent, child = uuid4(), uuid4()
+    rec = _link(client, parent, child).json()
+    r = client.post(f"/api/v1/child-accounts/{rec['id']}/verify", headers=hdr(uuid4(), "admin"))
+    assert r.status_code == 409
+
+
+def test_child_can_decline_a_squatted_link_and_parent_can_cancel_pending(client):
+    squatter, parent, child = uuid4(), uuid4(), uuid4()
+    rec = _link(client, squatter, child).json()
+    assert _link(client, parent, child).status_code == 409  # squat blocks the real parent
+    url = f"/api/v1/child-accounts/{rec['id']}"
+    assert client.delete(url).status_code == 401
+    assert client.delete(url, headers=hdr(uuid4())).status_code == 403
+    assert client.delete(url, headers=hdr(child)).status_code == 204
+    assert _link(client, parent, child).status_code == 201
+    pend = client.get(f"/api/v1/child-accounts/{parent}", headers=hdr(parent)).json()[0]
+    assert (
+        client.delete(f"/api/v1/child-accounts/{pend['id']}", headers=hdr(parent)).status_code
+        == 204
+    )
 
 
 # ------------------------------------------------------------------------------ DSAR

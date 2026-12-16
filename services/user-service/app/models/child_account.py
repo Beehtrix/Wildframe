@@ -30,6 +30,8 @@ class ChildAccount(Base):
         String(50), default="email_otp", nullable=False
     )  # email_otp, document, credit_card
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Null until the child (or an admin) confirms the link; an unconfirmed link is pending.
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False

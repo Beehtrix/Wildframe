@@ -69,8 +69,10 @@ def _stub_auth(app):
     async def _uid(x_test_subject: str = Header()) -> UUID:
         return UUID(x_test_subject)
 
-    async def _principal(x_test_subject: str = Header()) -> Principal:
-        return Principal(user_id=UUID(x_test_subject))
+    async def _principal(
+        x_test_subject: str = Header(), x_test_role: str | None = Header(default=None)
+    ) -> Principal:
+        return Principal(user_id=UUID(x_test_subject), role=x_test_role)
 
     app.dependency_overrides[get_current_user_id] = _uid
     app.dependency_overrides[get_current_principal] = _principal
@@ -209,7 +211,10 @@ def test_verify_parental_consent_sets_the_timestamp(child_client):
         json={"child_user_id": str(child_id), "parent_user_id": str(parent_id)},
     ).json()
 
-    response = child_client.post(f"/child-accounts/{created['id']}/verify")
+    # Verification is admin-only and needs a confirmed link.
+    admin = {"X-Test-Role": "admin"}
+    child_client.post(f"/child-accounts/{created['id']}/confirm", headers=admin)
+    response = child_client.post(f"/child-accounts/{created['id']}/verify", headers=admin)
 
     assert response.status_code == 200
     body = response.json()
@@ -218,7 +223,9 @@ def test_verify_parental_consent_sets_the_timestamp(child_client):
 
 
 def test_verify_parental_consent_404s_for_an_unknown_child(child_client):
-    response = child_client.post(f"/child-accounts/{uuid4()}/verify")
+    response = child_client.post(
+        f"/child-accounts/{uuid4()}/verify", headers={"X-Test-Role": "admin"}
+    )
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Child account not found"
