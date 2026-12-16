@@ -467,7 +467,7 @@ async def get_current_user_info(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
         data = UserResponse.model_validate(user).model_dump()
-        data["role"] = role_for_email(user.id)
+        data["role"] = role_for_email(user.email)
         return data
 
     except HTTPException:
@@ -658,7 +658,7 @@ async def resend_verification(
         logger.info("Resend-verification requested (no email issued)")
         return {"message": _ENUMERATION_SAFE_MESSAGE}
 
-    token = TokenManager.create_email_verification_token(user.id, user.id)
+    token = TokenManager.create_email_verification_token(user.id, user.email)
     logger.info("Email verification token issued for %s", user.id)
 
     # Production already returned 503 above, so this is always non-production:
@@ -817,7 +817,7 @@ async def step_up(
             detail="Too many step-up attempts. Try again later.",
         )
     user = await UserRepository(db).get_by_id(user_id)
-    if not user or role_for_email(user.id) != "admin":
+    if not user or role_for_email(user.email) != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required"
         )

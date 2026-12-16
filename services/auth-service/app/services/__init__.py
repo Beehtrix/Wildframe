@@ -86,7 +86,7 @@ class AuthService:
             from app.core.events import get_event_publisher, user_registered_event
 
             try:
-                await get_event_publisher().publish(user_registered_event(str(user.id), user.id))
+                await get_event_publisher().publish(user_registered_event(str(user.id), user.email))
             except Exception:  # noqa: BLE001
                 logger.exception("failed to publish user.registered for %s", user.id)
 
@@ -218,7 +218,7 @@ class AuthService:
 
         # MFA gate: password verified, but the user must prove TOTP possession
         if user.mfa_enabled:
-            challenge = self.token_manager.create_mfa_challenge_token(user.id, user.id)
+            challenge = self.token_manager.create_mfa_challenge_token(user.id, user.email)
             logger.info(f"Login awaiting MFA challenge for user: {user.id}")
             raise MfaChallengeRequired(challenge)
 
