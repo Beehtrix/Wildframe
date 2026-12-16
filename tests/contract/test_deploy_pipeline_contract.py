@@ -257,7 +257,12 @@ def _smoke(routes):
     try:
         return subprocess.run(
             [str(SCRIPTS / "smoke.sh")],
-            env={**os.environ, "SMOKE_BASE_URL": srv.url, "SMOKE_RETRIES": "1", "SMOKE_RETRY_DELAY": "0"},
+            env={
+                **os.environ,
+                "SMOKE_BASE_URL": srv.url,
+                "SMOKE_RETRIES": "1",
+                "SMOKE_RETRY_DELAY": "0",
+            },
             capture_output=True,
             text=True,
             timeout=60,
@@ -288,7 +293,9 @@ def test_smoke_fails_when_anonymous_requests_are_not_rejected():
 
 def _prom(rps: str, err: str, p95: str, series: str = "3"):
     def vec(v):
-        return json.dumps({"status": "success", "data": {"result": [{"value": [0, v]}] if v else []}})
+        return json.dumps(
+            {"status": "success", "data": {"result": [{"value": [0, v]}] if v else []}}
+        )
 
     class H(BaseHTTPRequestHandler):
         def _answer(self, query: str):
