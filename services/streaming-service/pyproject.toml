@@ -65,6 +65,16 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "--tb=short --strict-markers"
+# Kept in step with tests/pytest.ini (which CI's `pytest tests` picks up), so
+# a plain `pytest` from this directory collects too: --strict-markers rejects
+# any marker that is not declared in the ini file that is actually in effect.
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "e2e: End-to-end tests",
+    "slow: Slow running tests",
+    "db: Tests requiring database",
+]
 
 [build-system]
 requires = ["poetry-core"]
