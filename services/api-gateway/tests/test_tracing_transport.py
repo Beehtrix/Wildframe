@@ -1,7 +1,6 @@
 import pytest
 
 
-
 @pytest.mark.asyncio
 async def test_shared_upstream_client_propagates_trace_context():
     """The shared client must go through TracingTransport (sends traceparent)."""
