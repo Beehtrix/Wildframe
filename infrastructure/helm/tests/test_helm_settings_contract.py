@@ -109,7 +109,13 @@ def publishes_events(service: str) -> bool:
 @pytest.mark.parametrize("name", list(VALUES_FILES))
 def test_rendered_env_satisfies_every_service_settings(name, tmp_path):
     values_file, namespace, expected_env = VALUES_FILES[name]
-    deployments = [d for d in render(values_file, namespace) if d["kind"] == "Deployment"]
+    deployments = [
+        d
+        for d in render(values_file, namespace)
+        if d["kind"] == "Deployment"
+        # Infrastructure (the in-chart Jaeger backend) has no service Settings (#1298).
+        and d["metadata"].get("labels", {}).get("app.kubernetes.io/component") != "tracing-backend"
+    ]
     assert deployments, "chart rendered no Deployments"
     failures = []
     for dep in deployments:
