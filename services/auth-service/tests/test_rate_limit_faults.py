@@ -74,7 +74,7 @@ async def test_under_limit_allowed_with_ttl_and_namespace():
     key = pipe.incr.call_args.args[0]
     assert key.startswith("rl:token:")
     assert PROBE_IP not in key  # PII/raw keys are hashed
-    pipe.expire.assert_called_once_with(key, 60)
+    pipe.expire.assert_called_once_with(key, 60, nx=True)
 
 
 async def test_cooldown_spacing():

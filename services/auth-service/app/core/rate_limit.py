@@ -335,8 +335,10 @@ async def allow(
     satisfy that is a wiring mistake, and it is refused rather than hashed;
     see the module docstring.
 
-    Requests are counted in a sliding-ish window via INCR + EXPIRE; when
-    ``cooldown_seconds`` is set, the key is allowed only if the cooldown
+    Requests are counted in a fixed window via INCR + EXPIRE NX. The TTL is
+    set only when the key has no expiry yet, so a throttled call does not
+    push the window forward and the bucket reopens after ``window_seconds``.
+    When ``cooldown_seconds`` is set, the key is allowed only if the cooldown
     flag was just created -- i.e. send attempts are spaced at least
     cooldown_seconds apart.
     """
@@ -373,7 +375,9 @@ async def allow(
     try:
         async with client.pipeline(transaction=True) as pipe:
             pipe.incr(token_key)
-            pipe.expire(token_key, window_seconds)
+            # NX: set the expiry only when the key has none. A rejected call
+            # must not extend the window (#1242).
+            pipe.expire(token_key, window_seconds, nx=True)
             count = (await pipe.execute())[0]
         if int(count) > max_requests:
             return False

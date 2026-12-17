@@ -69,7 +69,7 @@ class _FakePipeline:
 
     def __init__(self, connection: "_FakeRedis") -> None:
         self._connection = connection
-        self._queued: list[tuple[str, str, int | None]] = []
+        self._queued: list[tuple[str, str, int | None, bool]] = []
 
     async def __aenter__(self) -> "_FakePipeline":
         return self
@@ -78,18 +78,18 @@ class _FakePipeline:
         return False
 
     def incr(self, key: str) -> None:
-        self._queued.append(("incr", key, None))
+        self._queued.append(("incr", key, None, False))
 
-    def expire(self, key: str, ttl: int) -> None:
-        self._queued.append(("expire", key, ttl))
+    def expire(self, key: str, ttl: int, nx: bool = False) -> None:
+        self._queued.append(("expire", key, ttl, nx))
 
     async def execute(self) -> list[int]:
         results: list[int] = []
-        for op, key, arg in self._queued:
+        for op, key, arg, nx in self._queued:
             if op == "incr":
                 results.append(self._connection._incr(key))
             else:
-                self._connection._expire(key, arg)
+                self._connection._expire(key, arg, nx=nx)
         self._queued.clear()
         return results
 
@@ -122,8 +122,10 @@ class _FakeRedis:
         self._server.counts[key] = self._server.counts.get(key, 0) + 1
         return self._server.counts[key]
 
-    def _expire(self, key: str, ttl: int | None) -> None:
+    def _expire(self, key: str, ttl: int | None, nx: bool = False) -> None:
         assert ttl is not None  # allow() always passes a window
+        if nx and key in self._server.expiry:
+            return
         self._server.expiry[key] = ttl
 
 

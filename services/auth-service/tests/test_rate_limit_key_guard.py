@@ -92,7 +92,7 @@ class _Pipeline:
 
     def __init__(self, redis: "_FakeRedis") -> None:
         self._redis = redis
-        self._queued: list[tuple[str, str, int | None]] = []
+        self._queued: list[tuple[str, str, int | None, bool]] = []
 
     async def __aenter__(self) -> "_Pipeline":
         return self
@@ -101,18 +101,18 @@ class _Pipeline:
         return False
 
     def incr(self, key: str) -> None:
-        self._queued.append(("incr", key, None))
+        self._queued.append(("incr", key, None, False))
 
-    def expire(self, key: str, ttl: int) -> None:
-        self._queued.append(("expire", key, ttl))
+    def expire(self, key: str, ttl: int, nx: bool = False) -> None:
+        self._queued.append(("expire", key, ttl, nx))
 
     async def execute(self) -> list[int]:
         results: list[int] = []
-        for op, key, arg in self._queued:
+        for op, key, arg, nx in self._queued:
             if op == "incr":
                 results.append(self._redis._incr(key))
             else:
-                self._redis._expire(key, arg)
+                self._redis._expire(key, arg, nx=nx)
         self._queued.clear()
         return results
 
@@ -156,8 +156,10 @@ class _FakeRedis:
         self._counts[key] = self._counts.get(key, 0) + 1
         return self._counts[key]
 
-    def _expire(self, key: str, ttl: int | None) -> None:
+    def _expire(self, key: str, ttl: int | None, nx: bool = False) -> None:
         assert ttl is not None  # allow() always passes a window
+        if nx and key in self._expiry:
+            return
         self._expiry[key] = self.now + ttl
 
     async def set(self, key: str, value: str, *, nx: bool = False, ex: int | None = None) -> bool:
